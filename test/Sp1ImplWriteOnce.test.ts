@@ -219,23 +219,66 @@ describe("SP1 implementation lane — records are created once, never checked an
         expect(readFileSync(sentinel, "utf8")).to.equal("keep me\n");
       });
 
-      it("validates the opened descriptor before truncating an existing file", function () {
+      it("refuses a hard-linked destination and preserves both names", function () {
         const other = join(dir, "other.json");
-        writeFileSync(output, "original receipt\n");
         writeFileSync(other, "other file\n");
-        const openSync = fs.openSync;
-        const stub = mock.method(fs, "openSync", (_path: fs.PathLike, flags: number, mode?: number) =>
-          openSync(other, flags, mode),
-        );
+        fs.linkSync(other, output);
+
+        expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("Output must have a single link");
+        expect(readFileSync(other, "utf8")).to.equal("other file\n");
+        expect(readFileSync(output, "utf8")).to.equal("other file\n");
+        expect(fs.lstatSync(output).nlink).to.equal(2);
+      });
+
+      it("publishes a complete replacement without truncating the old inode", function () {
+        if (process.platform === "win32") this.skip();
+        writeFileSync(output, "original receipt\n");
+        fs.chmodSync(output, 0o640);
+        const entries = fs.readdirSync(dirname(output));
+        const oldReceipt = fs.openSync(output, "r");
         try {
-          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw(
-            "could not be verified before rewriting",
-          );
+          rewriteEvidenceFile(output, "{}\n", checkout);
+          expect(readFileSync(oldReceipt, "utf8")).to.equal("original receipt\n");
+          expect(readFileSync(output, "utf8")).to.equal("{}\n");
+          expect(fs.statSync(output).mode & 0o777).to.equal(0o640);
         } finally {
-          stub.mock.restore();
+          fs.closeSync(oldReceipt);
+        }
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
+      });
+
+      it("keeps the old receipt and removes staging when a write fails partway", function () {
+        writeFileSync(output, "original receipt\n");
+        const entries = fs.readdirSync(dirname(output));
+        const writer = mock.method(fs, "writeFileSync", (fd: number) => {
+          fs.writeSync(fd, "partial");
+          throw new Error("synthetic write failure");
+        });
+        try {
+          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("synthetic write failure");
+        } finally {
+          writer.mock.restore();
         }
         expect(readFileSync(output, "utf8")).to.equal("original receipt\n");
-        expect(readFileSync(other, "utf8")).to.equal("other file\n");
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
+      });
+
+      it("keeps the old receipt and removes staging when publication fails", function () {
+        writeFileSync(output, "original receipt\n");
+        const entries = fs.readdirSync(dirname(output));
+        const publisher = mock.method(fs, "renameSync", (pending: string, destination: string) => {
+          expect(destination).to.equal(fs.realpathSync(output));
+          expect(readFileSync(destination, "utf8")).to.equal("original receipt\n");
+          expect(readFileSync(pending, "utf8")).to.equal("{}\n");
+          throw new Error("synthetic publication failure");
+        });
+        try {
+          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("synthetic publication failure");
+        } finally {
+          publisher.mock.restore();
+        }
+        expect(readFileSync(output, "utf8")).to.equal("original receipt\n");
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
       });
     });
   }

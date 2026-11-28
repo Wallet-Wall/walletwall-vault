@@ -79,39 +79,35 @@ export function writeNewEvidenceFile(path: string, data: string, what: string, c
   writeNewFiles([[path, data]], what, checkoutRoot);
 }
 
-function sameRegularFile(entry: BigIntStats | undefined, opened: BigIntStats): boolean {
-  return entry?.isFile() === true && opened.ino !== 0n && entry.dev === opened.dev && entry.ino === opened.ino;
-}
-
 /**
- * Legacy receipt rewrite on a trusted, stable local filesystem that reports file identities.
- * Windows has no portable O_NOFOLLOW through Node. It relies on the leaf checks and descriptor
- * identity comparison, and requires restricted ACLs on the directory and its ancestors.
- * Path checks cannot guarantee race-free containment in a hostile namespace on any platform.
+ * Publishes a completed legacy receipt with a same-filesystem rename. The destination is
+ * only inspected and replaced as a directory entry. Its inode is never opened for writing.
+ * The canonical parent and its ancestors must stay trusted, including their ACLs on Windows.
+ * Rename gives atomic visibility, without compare-and-swap or crash durability guarantees.
  */
 export function rewriteEvidenceFile(path: string, data: string, checkoutRoot: string): void {
   const leaf = outputLeaf(path);
   const root = resolve(checkoutRoot);
   const parent = resolve(dirname(path));
   createEvidenceOutputDirectory(parent, root);
-  const canonical = resolve(trustedDirectory(parent, root), leaf);
-  const previous = fs.lstatSync(canonical, { bigint: true, throwIfNoEntry: false });
-  if (previous && !previous.isFile()) throw new Error(`Output is not a regular file: ${path}`);
-
-  const { O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
-  const leafFlags = process.platform === "win32" ? 0 : (O_NOFOLLOW ?? 0) | (O_NONBLOCK ?? 0);
-  const flags = O_WRONLY | leafFlags | (previous ? 0 : O_CREAT | O_EXCL);
-  const fd = fs.openSync(canonical, flags, 0o666);
+  const directory = trustedDirectory(parent, root);
+  const destination = resolve(directory, leaf);
+  const staging = fs.mkdtempSync(resolve(directory, ".receipt-"));
+  const pending = resolve(staging, "receipt");
   try {
-    const opened = fs.fstatSync(fd, { bigint: true });
-    const current = fs.lstatSync(canonical, { bigint: true, throwIfNoEntry: false });
-    if (!opened.isFile() || !sameRegularFile(current, opened) || (previous && !sameRegularFile(previous, opened))) {
-      throw new Error(`Output changed or could not be verified before rewriting: ${path}`);
+    const fd = fs.openSync(pending, "wx", 0o666);
+    try {
+      fs.writeFileSync(fd, data);
+      const previous = fs.lstatSync(destination, { throwIfNoEntry: false });
+      if (previous && !previous.isFile()) throw new Error(`Output is not a regular file: ${path}`);
+      if (previous && previous.nlink !== 1) throw new Error(`Output must have a single link: ${path}`);
+      if (previous && process.platform !== "win32") fs.fchmodSync(fd, previous.mode & 0o777);
+    } finally {
+      fs.closeSync(fd);
     }
-    fs.ftruncateSync(fd, 0);
-    fs.writeFileSync(fd, data);
+    fs.renameSync(pending, destination);
   } finally {
-    fs.closeSync(fd);
+    fs.rmSync(staging, { recursive: true, force: true });
   }
 }
 
