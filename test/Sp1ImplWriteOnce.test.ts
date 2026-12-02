@@ -7,10 +7,18 @@ import { expect } from "chai";
 import { spawnSync } from "node:child_process";
 import fs, { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { mock } from "node:test";
 
-import { createEvidenceOutputDirectory, writeNewFiles } from "../scripts/lib/write-once";
+import { IMPL_RECEIPT_REL } from "../scripts/lib/sp1-impl-receipt";
+import { IMPL_RECEIPT_INTEGRATION_REL } from "../scripts/lib/sp1-impl-receipt-integration";
+import { PROOF_EXERCISES_DIR } from "../scripts/lib/sp1-proof-exercise";
+import {
+  createEvidenceOutputDirectory,
+  rewriteEvidenceFile,
+  writeNewEvidenceFile,
+  writeNewFiles,
+} from "../scripts/lib/write-once";
 
 describe("SP1 implementation lane — records are created once, never checked and then written", function () {
   let dir: string;
@@ -129,6 +137,151 @@ describe("SP1 implementation lane — records are created once, never checked an
     expect(() => writeNewFiles([[output, "{}"]], "keep observations")).to.throw("not group- or world-writable");
     expect(existsSync(output)).to.equal(false);
   });
+
+  for (const [mode, relativePath, rewrite] of [
+    ["proof-exercise record", `${PROOF_EXERCISES_DIR}/record.json`, false],
+    ["receipt integration", IMPL_RECEIPT_INTEGRATION_REL, true],
+    ["default receipt", IMPL_RECEIPT_REL, true],
+  ] as const) {
+    const write = (path: string, content: string) =>
+      rewrite
+        ? rewriteEvidenceFile(path, content, dir)
+        : writeNewEvidenceFile(path, content, "a proof-exercise record is never overwritten", dir);
+
+    it(`${mode} refuses a redirected evidence ancestor before creating any directories`, function () {
+      const other = join(dir, "other");
+      fs.mkdirSync(other);
+      fs.mkdirSync(join(dir, "evidence"));
+      fs.symlinkSync(other, join(dir, "evidence", "zk"), process.platform === "win32" ? "junction" : "dir");
+
+      expect(() => write(join(dir, relativePath), "{}\n")).to.throw("outside its expected evidence directory");
+      expect(fs.readdirSync(other)).to.deep.equal([]);
+    });
+
+    it(`${mode} creates missing parents, writes exact bytes and preserves its existing-file contract`, function () {
+      const path = join(dir, relativePath);
+      const original = '{\n  "result": "é"\n}\n';
+      const replacement = "{}\n";
+      write(path, original);
+      expect(readFileSync(path)).to.deep.equal(Buffer.from(original));
+      if (rewrite) {
+        write(path, replacement);
+        expect(readFileSync(path)).to.deep.equal(Buffer.from(replacement));
+      } else {
+        expect(() => write(path, replacement)).to.throw("a proof-exercise record is never overwritten");
+        expect(readFileSync(path)).to.deep.equal(Buffer.from(original));
+      }
+    });
+  }
+
+  for (const [mode, relativePath] of [
+    ["receipt integration", IMPL_RECEIPT_INTEGRATION_REL],
+    ["default receipt", IMPL_RECEIPT_REL],
+  ] as const) {
+    describe(mode, function () {
+      let checkout: string;
+      let output: string;
+      beforeEach(function () {
+        checkout = join(dir, "checkout");
+        output = join(checkout, relativePath);
+        fs.mkdirSync(dirname(output), { recursive: true });
+      });
+
+      for (const targetExists of [true, false]) {
+        it(`refuses a ${targetExists ? "live" : "dangling"} leaf symlink and leaves its external target alone`, function () {
+          const target = join(dir, "outside.json");
+          if (targetExists) writeFileSync(target, "external bytes\n");
+          try {
+            fs.symlinkSync(target, output, "file");
+          } catch (error) {
+            if (
+              process.platform === "win32" &&
+              ["EPERM", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")
+            ) {
+              this.skip(); // Windows may require Developer Mode for file symlinks.
+            }
+            throw error;
+          }
+
+          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("Output is not a regular file");
+          expect(fs.lstatSync(output).isSymbolicLink()).to.equal(true);
+          if (targetExists) expect(readFileSync(target, "utf8")).to.equal("external bytes\n");
+          else expect(existsSync(target)).to.equal(false);
+        });
+      }
+
+      it("refuses a directory at the destination and preserves its contents", function () {
+        fs.mkdirSync(output);
+        const sentinel = join(output, "sentinel");
+        writeFileSync(sentinel, "keep me\n");
+
+        expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("Output is not a regular file");
+        expect(readFileSync(sentinel, "utf8")).to.equal("keep me\n");
+      });
+
+      it("refuses a hard-linked destination and preserves both names", function () {
+        const other = join(dir, "other.json");
+        writeFileSync(other, "other file\n");
+        fs.linkSync(other, output);
+
+        expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("Output must have a single link");
+        expect(readFileSync(other, "utf8")).to.equal("other file\n");
+        expect(readFileSync(output, "utf8")).to.equal("other file\n");
+        expect(fs.lstatSync(output).nlink).to.equal(2);
+      });
+
+      it("publishes a complete replacement without truncating the old inode", function () {
+        if (process.platform === "win32") this.skip();
+        writeFileSync(output, "original receipt\n");
+        fs.chmodSync(output, 0o640);
+        const entries = fs.readdirSync(dirname(output));
+        const oldReceipt = fs.openSync(output, "r");
+        try {
+          rewriteEvidenceFile(output, "{}\n", checkout);
+          expect(readFileSync(oldReceipt, "utf8")).to.equal("original receipt\n");
+          expect(readFileSync(output, "utf8")).to.equal("{}\n");
+          expect(fs.statSync(output).mode & 0o777).to.equal(0o640);
+        } finally {
+          fs.closeSync(oldReceipt);
+        }
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
+      });
+
+      it("keeps the old receipt and removes staging when a write fails partway", function () {
+        writeFileSync(output, "original receipt\n");
+        const entries = fs.readdirSync(dirname(output));
+        const writer = mock.method(fs, "writeFileSync", (fd: number) => {
+          fs.writeSync(fd, "partial");
+          throw new Error("synthetic write failure");
+        });
+        try {
+          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("synthetic write failure");
+        } finally {
+          writer.mock.restore();
+        }
+        expect(readFileSync(output, "utf8")).to.equal("original receipt\n");
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
+      });
+
+      it("keeps the old receipt and removes staging when publication fails", function () {
+        writeFileSync(output, "original receipt\n");
+        const entries = fs.readdirSync(dirname(output));
+        const publisher = mock.method(fs, "renameSync", (pending: string, destination: string) => {
+          expect(destination).to.equal(fs.realpathSync(output));
+          expect(readFileSync(destination, "utf8")).to.equal("original receipt\n");
+          expect(readFileSync(pending, "utf8")).to.equal("{}\n");
+          throw new Error("synthetic publication failure");
+        });
+        try {
+          expect(() => rewriteEvidenceFile(output, "{}\n", checkout)).to.throw("synthetic publication failure");
+        } finally {
+          publisher.mock.restore();
+        }
+        expect(readFileSync(output, "utf8")).to.equal("original receipt\n");
+        expect(fs.readdirSync(dirname(output))).to.deep.equal(entries);
+      });
+    });
+  }
 
   it("caps the POSIX file mode and honors a private umask for observations", function () {
     if (!process.geteuid) this.skip();
