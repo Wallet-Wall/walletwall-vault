@@ -2,8 +2,8 @@
   "schema": "vnext-kernel-gen2-stateful-authority-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "e37a2c60a340d0596de4f6914e42da1a1ded20f9",
-    "tree": "431f163f7a5439baa67c81693234492ee7187d8d"
+    "head": "dc69255775103293f11a945434396d0e50c2e116",
+    "tree": "ddb1cceb9033a2c426792378b2914e547405f18d"
   },
   "question": "Can individually-valid transitions be composed over time, on the Generation-2 candidate with ERC-20 state in the history, into an outcome below its declared authority cut?",
   "notInherited": "Generation 1's receipt covers Generation 1. This campaign ran on the candidate: same seeds and depths, same global invariants imported unchanged, same cut model.",

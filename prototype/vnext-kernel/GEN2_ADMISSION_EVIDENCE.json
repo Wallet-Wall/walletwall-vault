@@ -2,14 +2,14 @@
   "schema": "vnext-kernel-gen2-admission-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "e37a2c60a340d0596de4f6914e42da1a1ded20f9",
-    "tree": "431f163f7a5439baa67c81693234492ee7187d8d"
+    "head": "dc69255775103293f11a945434396d0e50c2e116",
+    "tree": "ddb1cceb9033a2c426792378b2914e547405f18d"
   },
   "subjectInputs": {
     "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "eba27f3fb85f6993d805b398decf27aaf6e41bdb4bddba35a91091ac4e485a6f",
     "prototype/vnext-kernel/generation-2/GEN2_GAS_RECORD.json": "e4323c6b90e4db989e60a4e0bcb62a9a1882299edf6e33d3ed59ab0ac6afd1d5",
     "prototype/vnext-kernel/generation-2/GEN2_RUN_RECORD.json": "5d2df475754e82c75f4db341cf4b4f7cc49cf34bc53a82055f6b8d55805777dc",
-    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "9acebeeb46a9c1a641b0c08779471d311cc4b1d4f4bf7f52c1b514e869678859",
+    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "bc3af38c22d48586623a677efea150be1bf5e56d8accee722e8c6dd968ef98b2",
     "prototype/vnext-kernel/generation-2/authority/census.ts": "0d1042f73d7bbdaffd0fd2ff4c55c88cca0a71acb189a54d1bc8963a528d14a6",
     "prototype/vnext-kernel/generation-2/authority/gen2-authority-manifest.json": "69946ea1adc964315a8e4a0db775ef4436811933628975485440ab1d18b09172",
     "prototype/vnext-kernel/generation-2/compile.ts": "56b5025d6e272aa32e33df8e52276cb63c2d4049233c56fe06a845ecee07eca7",
@@ -31,7 +31,7 @@
     "prototype/vnext-kernel/generation-2/test/Gen2StatefulCampaign.test.ts": "2f7ed847d4dc4bf09167d28930c40aa18e9c978dcc9121945474e47b10b802ea",
     "prototype/vnext-kernel/generation-2/world.ts": "6b1002c8d7d6623757e0374d603c02afd30fd55f6d15ed1de96f925bb9592762"
   },
-  "verdict": "GEN2_ADMISSION_BLOCKED",
+  "verdict": "GEN2_NOT_ADMITTED",
   "executionProblems": [],
   "separately": {
     "PRODUCTION_BASE_USDC": "NOT_ADMITTED",
@@ -42,7 +42,7 @@
     "SANCTIONS_CONTROL_REVIEW_REQUIRED",
     "PAYMENTS_PROVIDER_APPROVAL_REQUIRED_IF_APPLICABLE"
   ],
-  "evidenceRoot": "c57f747429a47f392eca18c66bd31fea78406669d3421004c1987c9607406c5d",
+  "evidenceRoot": "3eed04a70de71dd5618bcb9de4c4f74b1865496faf19b4337ff566e828460209",
   "identity": {
     "schema": "vnext-kernel-gen2-candidate-identity.v1",
     "warning": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. An admission candidate is not approved for any network or any real value.",
@@ -2339,7 +2339,7 @@
       "measuredReason": "MEASURED: a flat four-field struct, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is one, and no document says whether the deferral carries over.",
       "addedAfterRegistration": "Second fresh-context review.",
       "measuredOnCandidate": "FAIL",
-      "note": "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so. The owner answered on 14 December 2026: one bound security profile per generation, NIST category 3 minimum (OD-SECURITY-PROFILE, now answered). These bytes still carry four flat fields, so the row now waits on the candidate that answer requires (OD-PQ-CANDIDATE).",
+      "note": "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so. The owner answered on 14 December 2026: one bound security profile per generation, NIST category 3 minimum (OD-SECURITY-PROFILE, now answered). These bytes still carry four flat fields: an implementation failure, which no owner decision answers, so the row names none (the owner's final decision of 14 December 2026).",
       "evidence": {
         "tests": [
           [
@@ -2353,7 +2353,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2381,7 +2381,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2413,7 +2413,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2441,7 +2441,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2469,7 +2469,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2497,7 +2497,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2521,7 +2521,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2549,7 +2549,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2577,7 +2577,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2605,7 +2605,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2629,7 +2629,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     },
     {
@@ -2657,7 +2657,7 @@
       },
       "residuals": [],
       "admissionDelta": null,
-      "blockedOnDecision": "OD-PQ-CANDIDATE",
+      "blockedOnDecision": null,
       "whyTheT0Holds": null
     }
   ],
@@ -2888,7 +2888,7 @@
         "K-SECURITY-PROFILE",
         "G2-PQ-PROFILE"
       ],
-      "note": "Not implemented, on any kernel here. Blocking: the owner's 14 December 2026 direction binds one profile per generation, and both rows wait on OD-PQ-CANDIDATE."
+      "note": "Not implemented, on any kernel here. The owner's 14 December 2026 direction binds one profile per generation, and both rows FAIL on the implementation, which no owner decision answers."
     },
     "H-10": {
       "rows": [
@@ -3117,7 +3117,7 @@
       "previousState": "KERNEL_ADMISSION K-15: SECURITY_PROFILE_DISPOSITION = DEFERRED_TO_FUTURE_GENERATION; Generation 1 'claims no strength policy at all'. Custody's list of what the production-asset generation needs does not mention it. 24.2 still says a silent downgrade is refused by section 12's partial order",
       "measurementEvidence": "None. #237 did not reach it.",
       "admissionEvidence": "K-SECURITY-PROFILE FAIL: the floor is four flat fields, as on Generation 1, and H-05's Prevention is not implemented. K-15 passes on what it states: requirePq is one-way, and the metadata authorises nothing.",
-      "recommendation": "ANSWERED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5): one explicitly bound security profile per admitted generation, NIST security category 3 as the post-quantum minimum, algorithm agility only by authorized migration, and no silent downgrade, fallback or reassignment. Neither earlier option stands: (A) is superseded, and (B)'s section 12 lattice is not required, because a fixed profile has no transition to judge. These bytes carry four flat fields, so K-SECURITY-PROFILE and G2-PQ-PROFILE stay FAIL until a candidate directed under OD-PQ-CANDIDATE binds a profile. The earlier recommendation, kept for the record: (A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
+      "recommendation": "ANSWERED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5): one explicitly bound security profile per admitted generation, NIST security category 3 as the post-quantum minimum, algorithm agility only by authorized migration, and no silent downgrade, fallback or reassignment. Neither earlier option stands: (A) is superseded, and (B)'s section 12 lattice is not required, because a fixed profile has no transition to judge. These bytes carry four flat fields, so K-SECURITY-PROFILE and G2-PQ-PROFILE stay FAIL: implementation failures, which no owner decision answers (the owner's final decision of 14 December 2026). The earlier recommendation, kept for the record: (A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
       "ownerDecisionRequired": false,
       "blocksAdmission": false
     },
@@ -3153,13 +3153,13 @@
     },
     {
       "id": "OD-PQ-CANDIDATE",
-      "decision": "NEW (14 December 2026), AND BLOCKING. Direct a post-quantum candidate: a verifier class and the provenance root that creates it, key registration, the emergency recovery mechanism and the bound security profile. The specification lane may select none of them",
-      "previousState": "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11)",
+      "decision": "NEW (14 December 2026). Direct a post-quantum candidate: a verifier class and the provenance root that creates it, key registration, the emergency recovery mechanism and the bound security profile. The specification lane may select none of them",
+      "previousState": "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11). An earlier revision of this entry (commit e37a2c60) marked it blocking and named it on every G2-PQ row and on K-SECURITY-PROFILE, so the verdict read GEN2_ADMISSION_BLOCKED; the owner's final decision of 14 December 2026 corrected that",
       "measurementEvidence": "None for any post-quantum candidate. The verifier spike measures one third-party ML-DSA-65 verifier alone, connected to no kernel.",
-      "admissionEvidence": "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and K-SECURITY-PROFILE waits here too. Under the same direction these bytes are transitional-classical: no answer to this decision makes them pass, and the candidate it directs is a new identity that re-runs this whole suite.",
-      "recommendation": "None from the specification lane. Until a candidate is directed, built and measured, Generation 2 is Specified and nothing more and the verdict stays blocked; if no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
-      "ownerDecisionRequired": true,
-      "blocksAdmission": true
+      "admissionEvidence": "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and so does K-SECURITY-PROFILE. Each is an implementation failure, which no owner decision answers, so none names this decision or any other: the owner directed that this decision not be used to classify definitive implementation failures as decision-blocked. These bytes are transitional-classical, and a candidate built under this approval is a new identity that re-runs this whole suite.",
+      "recommendation": "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
+      "ownerDecisionRequired": false,
+      "blocksAdmission": false
     }
   ]
 }
