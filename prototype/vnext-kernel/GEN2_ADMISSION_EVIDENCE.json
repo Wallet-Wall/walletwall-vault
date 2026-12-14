@@ -2,14 +2,14 @@
   "schema": "vnext-kernel-gen2-admission-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "dc69255775103293f11a945434396d0e50c2e116",
-    "tree": "ddb1cceb9033a2c426792378b2914e547405f18d"
+    "head": "f42a8e6eba0921cdc34152853987f546c7cdffbc",
+    "tree": "cb4ea231ecc112e30ba31f786543883b9ba4f73e"
   },
   "subjectInputs": {
-    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "eba27f3fb85f6993d805b398decf27aaf6e41bdb4bddba35a91091ac4e485a6f",
+    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "e8cfbb9857b4a92844aa71989c92a573427038f732635604bd36ffa7e3364dd5",
     "prototype/vnext-kernel/generation-2/GEN2_GAS_RECORD.json": "e4323c6b90e4db989e60a4e0bcb62a9a1882299edf6e33d3ed59ab0ac6afd1d5",
     "prototype/vnext-kernel/generation-2/GEN2_RUN_RECORD.json": "5d2df475754e82c75f4db341cf4b4f7cc49cf34bc53a82055f6b8d55805777dc",
-    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "bc3af38c22d48586623a677efea150be1bf5e56d8accee722e8c6dd968ef98b2",
+    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "89a9bcd3376f64dbab4913f7d62259ef9dda12f7a9505730d91eb44ac4c03a95",
     "prototype/vnext-kernel/generation-2/authority/census.ts": "0d1042f73d7bbdaffd0fd2ff4c55c88cca0a71acb189a54d1bc8963a528d14a6",
     "prototype/vnext-kernel/generation-2/authority/gen2-authority-manifest.json": "69946ea1adc964315a8e4a0db775ef4436811933628975485440ab1d18b09172",
     "prototype/vnext-kernel/generation-2/compile.ts": "56b5025d6e272aa32e33df8e52276cb63c2d4049233c56fe06a845ecee07eca7",
@@ -42,7 +42,7 @@
     "SANCTIONS_CONTROL_REVIEW_REQUIRED",
     "PAYMENTS_PROVIDER_APPROVAL_REQUIRED_IF_APPLICABLE"
   ],
-  "evidenceRoot": "3eed04a70de71dd5618bcb9de4c4f74b1865496faf19b4337ff566e828460209",
+  "evidenceRoot": "694daaef28701922062356b6dab56e7c0484b4eea271b5dcca47c2ef00e7a9bc",
   "identity": {
     "schema": "vnext-kernel-gen2-candidate-identity.v1",
     "warning": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. An admission candidate is not approved for any network or any real value.",
@@ -196,7 +196,7 @@
   "matrixSummary": {
     "PASS_WITH_DECLARED_RESIDUAL": 7,
     "PASS": 46,
-    "FAIL": 17,
+    "FAIL": 18,
     "NOT_APPLICABLE": 2
   },
   "matrix": [
@@ -2659,6 +2659,38 @@
       "admissionDelta": null,
       "blockedOnDecision": null,
       "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-MESSAGE-BINDING",
+      "concern": "the signed authorization message (narrows G2-PQ-SCOPE)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md PQR-1 and section 5b (owner decision of 14 December 2026); architecture 4.3b I-PQ-MESSAGE-BINDING, I-PQ-AUTHORIZATION-MANDATORY; FIPS 204 section 5.4; G2-PQ-SCOPE",
+      "statement": "Narrows G2-PQ-SCOPE, whose registered statement is unchanged: the post-quantum signature every independently sufficient path requires covers the act's complete, canonical, domain-separated authorization message, either directly (pure ML-DSA, preferred where feasible) or through an explicitly specified cryptographic construction that preserves the bound security profile. The message has one unambiguous canonical encoding, binds every field of the act, and names the signature mode and algorithm, the security profile, the chain, the vault, the generation and the acting authority, with a one-time nonce domain against replay. Where the message is hashed before it is signed (HashML-DSA, or a digest at the application level), the hash is an approved function or XOF with at least the profile's classical collision and second-preimage strength under FIPS 204 section 5.4: at least 192 bits, from a digest of at least 384 bits, for category 3. A generic 256-bit digest is never the sole binding to the message, no commitment is truncated, and a hash, SHA-512 included, establishes no post-quantum authorization by itself. Pure ML-DSA, HashML-DSA, an externally computed message representative and application-level digest signing are distinct constructions, not interchangeable, and the bound profile names exactly one.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS: no post-quantum signature over any authorization message is verified. On an armed floor the kernel hands its verifier the act's 32-byte Keccak-256 EIP-712 digest (VaultKernelGen2Prototype.sol, _authorise: verify(digest, pqKey, pqSig)), a generic 256-bit digest as the sole binding, and the only class the root creates checks a classical attestation (G2-PQ-SOUND-CLASS).",
+      "addedAfterRegistration": "Owner decision of 14 December 2026 correcting PQR-1 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5b): explicitly scoped narrowing of G2-PQ-SCOPE. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "No post-quantum signature over any authorization message is verified. On an armed floor _authorise hands the verifier the act's 32-byte Keccak-256 EIP-712 digest, verify(digest, pqKey, pqSig): a generic 256-bit digest as the sole binding, which section 5b forbids, and the only class the root creates checks a classical attestation in any case.",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "REAL ROOT: spend, policy, verifier change"
+          ],
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "CONSULT 2, FIXTURE ROOT, ARMED"
+          ],
+          [
+            "Gen2CarriedDefects.test.ts",
+            "the armed spend under the real root still needs the admitted class's real relation"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
     }
   ],
   "residuals": [
@@ -3157,7 +3189,7 @@
       "previousState": "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11). An earlier revision of this entry (commit e37a2c60) marked it blocking and named it on every G2-PQ row and on K-SECURITY-PROFILE, so the verdict read GEN2_ADMISSION_BLOCKED; the owner's final decision of 14 December 2026 corrected that",
       "measurementEvidence": "None for any post-quantum candidate. The verifier spike measures one third-party ML-DSA-65 verifier alone, connected to no kernel.",
       "admissionEvidence": "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and so does K-SECURITY-PROFILE. Each is an implementation failure, which no owner decision answers, so none names this decision or any other: the owner directed that this decision not be used to classify definitive implementation failures as decision-blocked. These bytes are transitional-classical, and a candidate built under this approval is a new identity that re-runs this whole suite.",
-      "recommendation": "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
+      "recommendation": "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission. Clarified the same day: isolated research prototyping is permitted (offline experiments, independent verifier comparisons, synthetic authorization messages, standards-conformance testing, local execution and gas measurements, adversarial test vectors, reproducible feasibility evidence); production deployment, real-value custody, production authorization changes and the admission of an unverified candidate are not.",
       "ownerDecisionRequired": false,
       "blocksAdmission": false
     }
