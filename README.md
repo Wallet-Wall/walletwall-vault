@@ -50,6 +50,11 @@ EIP-712 signature, not ML-DSA on-chain. Its security depends on the attestor cor
 verifying ML-DSA off-chain with a real FIPS 204-compatible implementation. This
 repository is still not production custody.
 
+Generation 2 of the vault kernel must use post-quantum authorization on every path that can move assets or change
+authority. That requirement is specified in
+[docs/GEN2_POST_QUANTUM_REQUIREMENT.md](docs/GEN2_POST_QUANTUM_REQUIREMENT.md) (14 December 2026). Nothing in this
+repository meets it yet.
+
 ## Architecture
 
 Withdrawals are authorized by an **EIP-712** typed `Withdrawal` message. Depending on the

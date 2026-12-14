@@ -61,6 +61,7 @@ scope and must not be modified as part of work on this prototype.
 | Treasury guardian quorum                                        | Implemented for queued large withdrawals                       |
 | Trusted off-chain ML-DSA attestation                            | Implemented; relies on an authorized EVM attestor              |
 | On-chain ML-DSA verification                                    | Not implemented                                                |
+| Post-quantum authorization for Generation 2                     | Required (specified 14 December 2026, [docs/GEN2_POST_QUANTUM_REQUIREMENT.md](docs/GEN2_POST_QUANTUM_REQUIREMENT.md)); not implemented |
 
 With the mock verifier, the PQ layer provides no meaningful cryptographic authorization.
 With `AttestationPQCVerifier`, the additional authorization is only as reliable as the

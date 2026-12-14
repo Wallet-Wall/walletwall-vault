@@ -135,6 +135,7 @@ independently reviewed or audited, and merging a file is not a statement that it
 | Merged verifiers | `MockMLDSAVerifier` is structural only: it requires a non-zero digest, a 1952-byte public key, a 3309-byte signature, and at least one non-zero byte among the signature's first 32 bytes. It binds the signature to neither the key nor the digest. `AttestationPQCVerifier` and `ImmutableAttestationPQCVerifier` check an attestor's ECDSA signature and do not run ML-DSA on chain. `ZKMLDSAVerifier` wraps an external SP1 proof verifier. | The attestation path is trusted, not trustless. No SP1 wrapper is deployed or registered, and its production binding is not established ([ZK_PQ_Status_Matrix.md](ZK_PQ_Status_Matrix.md)). |
 | Experimental candidates | `prototype/vnext-kernel/`: the kernel prototypes, including the Generation-2 candidate | Outside the production compilation unit. Never deployed. The Generation-2 candidate's admission record reads `GEN2_ADMISSION_BLOCKED` ([GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md)). |
 | Research spike | `prototype/vnext-kernel/pq-verifier-spike/`: a pinned third-party on-chain ML-DSA-65 verifier with its test vectors | Connected to no vault and no kernel. Unaudited. Its open items are listed in [UNRESOLVED.md](../prototype/vnext-kernel/pq-verifier-spike/UNRESOLVED.md). |
+| Specified requirement | Generation-2 post-quantum authorization ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)) | Specified on 14 December 2026. It is a requirement only: no contract, prototype or verifier here meets it. |
 | Independently reviewed design | None | No contract, prototype, verifier or design in this repository has had an independent security or cryptographic review. |
 
 ## Quantum-Capable Adversary
@@ -250,6 +251,11 @@ following must hold together:
 
 No merged contract and no prototype in this repository meets these conditions.
 
+Since 14 December 2026 these conditions are also a requirement. The owner directed that Generation-2 readiness
+requires mandatory post-quantum authorization across every independently sufficient path capable of moving
+protected assets or changing effective authority ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)).
+Rows 10 to 13 above are why the Generation-2 candidate does not meet it. The requirement is stated, not met.
+
 ### What a vault cannot protect
 
 A vault's authorization can at most protect the assets held in that vault. It does not
@@ -273,6 +279,13 @@ submit a transaction; it cannot forge one.
 
 - No vault path verifies ML-DSA on chain. A pinned on-chain ML-DSA-65 verifier exists only
   as an unaudited research spike, connected to no vault and no kernel.
+- The Generation-2 post-quantum requirement (14 December 2026) is specified and not implemented:
+  - no candidate meets it;
+  - the only verifier class a Generation-2 kernel can admit checks a classical attestation;
+  - no emergency recovery mechanism of the required kind exists;
+  - production gate PG-16 is open.
+
+  See [GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md).
 - The SP1 proof path is an unaudited scaffold. No wrapper is deployed or registered, its
   production binding is not established, and its on-chain check does not withstand the
   adversary described above.

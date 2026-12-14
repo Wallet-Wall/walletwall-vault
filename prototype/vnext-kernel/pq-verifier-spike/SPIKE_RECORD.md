@@ -194,7 +194,7 @@ the compiler's output; the helper pin is enforced; the recorded gas and size fig
 May not: that the verifier is sound, that it has no defect outside these inputs, that the helper bytes implement
 Keccak-f[1600] for all inputs, that the shared hash layer is acceptable, that any registration rule short of seed
 binding or the centred-lift floor stops the degenerate-key class, that a kernel can consume it without an adapter
-and a publisher, or that any of this is approved. Those are the open items of `UNRESOLVED.md` and the owner
-decisions of the feasibility record.
+and a publisher, or that any of this is approved. Those are the open items of `UNRESOLVED.md`, against the
+requirement in `docs/GEN2_POST_QUANTUM_REQUIREMENT.md`, and the owner decision OD-PQ-CANDIDATE in `GEN2_ADMISSION.md`.
 
 Stop line of this lane: `GEN2-PQ-CONFORMANCE-1_HUMAN_REVIEW_REQUIRED`.

@@ -240,12 +240,14 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
   {
     id: "10.2",
     decision: "Ship v1 with requirePq = false",
-    previousState: "Recommended yes, owner-reserved (custody 10.2)",
+    previousState:
+      "Recommended yes, owner-reserved (custody 10.2). This record recommended 'Yes, unchanged. Admission does not depend on the answer.'",
     measurementEvidence: "None directly. #237 kept both floors available.",
     admissionEvidence:
       "Kernel-neutral: the candidate admits both floors and is tested on both. On a dormant floor no attestor statement is needed anywhere (G2-VERIFIER-3,8). An armed floor stakes spending on the installed verifier's attestor, and its recovery on some attestor's statement, which the recovering party can make itself (K-7's third test). Migration by quorum and ECDSA needs none.",
-    recommendation: "Yes, unchanged. Admission does not depend on the answer.",
-    ownerDecisionRequired: true,
+    recommendation:
+      "SUPERSEDED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md): Generation 2 does not ship with requirePq = false. A configuration that verifies no post-quantum signature is transitional-classical, not Generation 2 (that document, section 5a). The G5 independence requirement custody 7.2 argued from stands (PQR-8).",
+    ownerDecisionRequired: false,
     blocksAdmission: false,
   },
   {
@@ -345,9 +347,9 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
     admissionEvidence:
       "K-SECURITY-PROFILE FAIL: the floor is four flat fields, as on Generation 1, and H-05's Prevention is not implemented. K-15 passes on what it states: requirePq is one-way, and the metadata authorises nothing.",
     recommendation:
-      "(A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
-    ownerDecisionRequired: true,
-    blocksAdmission: true,
+      "ANSWERED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5): one explicitly bound security profile per admitted generation, NIST security category 3 as the post-quantum minimum, algorithm agility only by authorized migration, and no silent downgrade, fallback or reassignment. Neither earlier option stands: (A) is superseded, and (B)'s section 12 lattice is not required, because a fixed profile has no transition to judge. These bytes carry four flat fields, so K-SECURITY-PROFILE and G2-PQ-PROFILE stay FAIL until a candidate directed under OD-PQ-CANDIDATE binds a profile. The earlier recommendation, kept for the record: (A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
+    ownerDecisionRequired: false,
+    blocksAdmission: false,
   },
   {
     id: "OD-EGRESS-DELAY",
@@ -384,6 +386,21 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
     recommendation: "Either is safe. Decide in the deployment lane.",
     ownerDecisionRequired: true,
     blocksAdmission: false,
+  },
+  {
+    id: "OD-PQ-CANDIDATE",
+    decision:
+      "NEW (14 December 2026), AND BLOCKING. Direct a post-quantum candidate: a verifier class and the provenance root that creates it, key registration, the emergency recovery mechanism and the bound security profile. The specification lane may select none of them",
+    previousState:
+      "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11)",
+    measurementEvidence:
+      "None for any post-quantum candidate. The verifier spike measures one third-party ML-DSA-65 verifier alone, connected to no kernel.",
+    admissionEvidence:
+      "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and K-SECURITY-PROFILE waits here too. Under the same direction these bytes are transitional-classical: no answer to this decision makes them pass, and the candidate it directs is a new identity that re-runs this whole suite.",
+    recommendation:
+      "None from the specification lane. Until a candidate is directed, built and measured, Generation 2 is Specified and nothing more and the verdict stays blocked; if no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
+    ownerDecisionRequired: true,
+    blocksAdmission: true,
   },
 ];
 
@@ -757,9 +774,9 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
   },
   "K-SECURITY-PROFILE": {
     classification: "FAIL",
-    note: "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so.",
+    note: "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so. The owner answered on 14 December 2026: one bound security profile per generation, NIST category 3 minimum (OD-SECURITY-PROFILE, now answered). These bytes still carry four flat fields, so the row now waits on the candidate that answer requires (OD-PQ-CANDIDATE).",
     evidence: { tests: [[KR, "the floor is four flat fields"]], properties: ["G-FLOOR-NO-DOWNGRADE"] },
-    blockedOnDecision: "OD-SECURITY-PROFILE",
+    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "K-INGRESS": {
     classification: "PASS",
@@ -1169,6 +1186,124 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
     note: "Observatory by architecture 16.1: no assurance here. Recorded so absence is not read as coverage.",
     evidence: {},
   },
+  // ---- Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md). ----
+  // Each row FAILs on these bytes, by tests that already execute the candidate, and waits on OD-PQ-CANDIDATE.
+  // These bytes are transitional-classical: no answer makes them pass, and a post-quantum candidate re-runs this suite.
+  "G2-PQ-GENESIS": {
+    classification: "FAIL",
+    note: "A genesis with requirePq unset is accepted, and on it spend, policy, verifier change, rotation, recovery and migration all complete with no post-quantum material at all. Arming is optional, never required at birth.",
+    evidence: {
+      tests: [
+        [
+          VA,
+          "REAL ROOT: spend, policy, verifier change, rotation, recovery and migration all complete with NO attestor statement anywhere, and no PQ material at all",
+        ],
+        [KR, "no vault is born with a mandatory conjunct nothing can satisfy"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-SCOPE": {
+    classification: "FAIL",
+    note: "Even armed, a binding by the quorum and the credential's ECDSA key succeeds and its egress moves everything with the verifier down; recovery, roster replacement and containment are classical on every floor.",
+    evidence: {
+      tests: [
+        [MI, "the credential alone is refused, the quorum alone is refused, both succeed"],
+        [VA, "FIXTURE ROOT, ARMED, VERIFIER DOWN"],
+        [VA, "REAL ROOT: spend, policy, verifier change"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-SOUND-CLASS": {
+    classification: "FAIL",
+    note: "The only class the root creates checks an attestor's ECDSA signature over a statement about a verification done elsewhere, and a verifier under an attacker's own attestor is admissible: a classical attestation, which is never post-quantum verification.",
+    evidence: {
+      tests: [
+        [VA, "REAL ROOT, ARMED: a verifier under an attacker's own attestor IS admissible"],
+        [CD, "the armed spend under the real root still needs the admitted class's real relation"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-FAIL-CLOSED": {
+    classification: "FAIL",
+    note: "With the verifier down, spending stops but a binding by quorum and ECDSA does not, and the egress moves everything; with the attestor gone the same two exits work. The same effect completes on classical signatures alone.",
+    evidence: {
+      tests: [
+        [VA, "FIXTURE ROOT, ARMED, VERIFIER DOWN"],
+        [VA, "REAL ROOT, ARMED, ATTESTOR GONE"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-NO-DOWNGRADE": {
+    classification: "FAIL",
+    note: "The only downgrade rule is the one-way requirePq flag. Recovery installs the verifier a classical quorum proposes, so the strength of the post-quantum relation can move under classical authority.",
+    evidence: {
+      tests: [
+        [VA, "requirePq is one-way"],
+        [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-MIGRATION-FLOOR": {
+    classification: "FAIL",
+    note: "A binding commits to the destination's code hash and a signed generation label that nothing else checks, so nothing compares the destination's post-quantum profile with the source's.",
+    evidence: { tests: [[MI, "a destination's generation is signed, and otherwise a label"]] },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-GUARDIAN": {
+    classification: "FAIL",
+    note: "A quorum is ECDSA signatures or ERC-1271 answers under a 30,000-gas cap, and a binding needs only the quorum and the credential's ECDSA key.",
+    evidence: {
+      tests: [
+        [KR, "the roster arrives as untrusted calldata"],
+        [MI, "the credential alone is refused, the quorum alone is refused, both succeed"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-EMERGENCY": {
+    classification: "FAIL",
+    note: "Narrows K-14, which still PASSes on its registered statement. The escape is guardian recovery under a classical quorum, which names the next verifier; a dead proposal stops only that request and the quorum's next proposal escapes. That is a classical-only escape.",
+    evidence: {
+      tests: [
+        [VA, "the guardian recovery escapes to a live verifier"],
+        [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-KEY": {
+    classification: "FAIL",
+    note: "The kernel stores the keccak256 of the key bytes and checks only that a caller exhibits that preimage: a statement about identity, not about the key (R-SD8). No encoding, derived identity, expanded-key binding or degenerate-key check exists.",
+    evidence: {
+      tests: [
+        [VA, "arming needs the exact preimage of the committed key"],
+        [CD, "PRESERVED: a deliberately empty key commits"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-PROFILE": {
+    classification: "FAIL",
+    note: "The floor is four flat fields that record no scheme and no category, as K-SECURITY-PROFILE measured. No profile is bound.",
+    evidence: { tests: [[KR, "the floor is four flat fields"]] },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
+  "G2-PQ-INDEPENDENCE": {
+    classification: "FAIL",
+    note: "The escapes need no particular attestor, and a recovering party can run its own. On an armed floor, though, spending stakes on the installed verifier's attestor, which custody 7.2 reads as a WalletWall-operated service: a mandatory authorization path that depends on an operator.",
+    evidence: {
+      tests: [
+        [VA, "REAL ROOT, ARMED, ATTESTOR GONE"],
+        [VA, "WHAT THE WORDS ARE FOR STILL HOLDS"],
+      ],
+    },
+    blockedOnDecision: "OD-PQ-CANDIDATE",
+  },
 };
 
 /**
@@ -1190,15 +1325,18 @@ export const HAZARD_COVERAGE: Readonly<Record<string, { rows: readonly string[];
     note: "Its Prevention reads 'guardian-quorum authority only'. D1 superseded that with a bounded credential challenge, and that is what K-9 holds the kernel to.",
   },
   "H-04": { rows: ["K-4"], note: "Possession of every incoming credential, on both write paths." },
-  "H-05": { rows: ["K-SECURITY-PROFILE"], note: "Not implemented, on any kernel here. Blocking." },
+  "H-05": {
+    rows: ["K-SECURITY-PROFILE", "G2-PQ-PROFILE"],
+    note: "Not implemented, on any kernel here. Blocking: the owner's 14 December 2026 direction binds one profile per generation, and both rows wait on OD-PQ-CANDIDATE.",
+  },
   "H-10": { rows: ["K-12-SCOPE", "K-13-DEAD-BINDING"], note: "The binding's fields, and the code hash at both ends." },
   "H-11": { rows: ["K-12", "K-12-TIME"], note: "Decomposed authority, and the warning window it promises." },
   "H-12": { rows: ["K-11", "K-10"], note: "Containment self-expires, and recovery stays live through it." },
   "H-13": { rows: ["K-10", "K-11"], note: "No capability exists only in CONTAINED." },
   "H-15": { rows: ["K-6"], note: "Not prevented: accepted by owner decision D1, and K-6 does not claim otherwise." },
   "H-17": {
-    rows: ["G2-VERIFIER-3", "G2-VERIFIER-8"],
-    note: "No infrastructure dependency, on a dormant floor or for exit.",
+    rows: ["G2-VERIFIER-3", "G2-VERIFIER-8", "G2-PQ-INDEPENDENCE"],
+    note: "No infrastructure dependency, on a dormant floor or for exit. On an armed floor spending stakes on an attestor, which G2-PQ-INDEPENDENCE records as FAIL.",
   },
   "H-18": { rows: ["OBSERVATORY-CLAIMS"], note: "An assurance plane this prototype does not contain." },
   "H-19": { rows: ["K-6"], note: "Guardian membership is kernel state, with no plane to take over." },

@@ -10,6 +10,16 @@
 > architecture raises is **gated, not answered, here**: see the `LEGAL_REVIEW_REQUIRED` gates in
 > [BASE_MAINNET_PRODUCTION_GATES.md](BASE_MAINNET_PRODUCTION_GATES.md).
 
+> **Superseded in part on 14 December 2026.** The owner directed that Generation-2 readiness requires mandatory
+> post-quantum authorization ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)).
+>
+> - Superseded for Generation 2: §7.2's conclusion (a `requirePq = false` floor) and §10 item 2.
+> - Moot for Generation 2: §10 item 6.
+> - Still standing: §7.2's G5 independence requirement and its reasoning about operational dependencies, and every
+>   other conclusion of this record.
+>
+> The superseded text stays in place, with a notice where it occurs.
+
 Lane: `design/base-mainnet-custody-adjudication`. Every **OBSERVED** fact below was read firsthand at
 `origin/main` `b9fcd4d5` (package `0.13.31`). Line numbers refer to that commit.
 
@@ -275,6 +285,28 @@ to `contracts/`.
 
 ### 7.2 Floor for v1: `requirePq = false` (REQUIRED for the operational-independence goal)
 
+> **SUPERSEDED FOR GENERATION 2 (owner direction, 14 December 2026;
+> [GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)).**
+>
+> **What stands:**
+>
+> - Goal G5, and the reasoning below about operational dependencies.
+> - No mandatory authorization or emergency recovery path may depend on the availability, permission, signature or
+>   continued operation of WalletWall as an organization.
+> - WalletWall-operated services may provide optional assistance, but must not become indispensable authorization
+>   authorities.
+> - An attestation signed with a classical key remains inadmissible as post-quantum evidence.
+>
+> **What is superseded:**
+>
+> - The conclusion that the real-value generation ships with `requirePq = false`. Generation 2 requires post-quantum
+>   authorization on every path that can move assets or change authority.
+> - The marketing consequence that no "quantum" claim of any kind can attach. Gates PG-05 and PG-13 now govern how
+>   post-quantum authorization is described: accurately, by its maturity state, and still never as "quantum-proof".
+>
+> A configuration with `requirePq = false` is transitional-classical, not Generation 2. The text below is the record as
+> adjudicated on 2 November 2026.
+
 - The prototype's `_requireSaneFloor` and `initialize` accept a genesis with `requirePq == false`
   (L478-480, L409). `_authorise` then returns after the ECDSA floor (L651-654) and the verifier is never
   consulted on a spend.
@@ -364,7 +396,9 @@ authority census passes with the Generation-1 manifest unchanged. Record and rec
 1. Pin the admitted asset in immutable args (recommended: **yes**; alternative: storage, rejected because
    a storage value is an OBSERVATION, not a PROOF, §15.2).
 2. Ship v1 with `requirePq = false` (recommended: **yes**; alternative: Hybrid with a WalletWall attestor,
-   rejected under G5).
+   rejected under G5). **Superseded for Generation 2 (owner direction, 14 December 2026):** Generation 2 does not
+   ship with `requirePq = false`. Its post-quantum authorization must not depend on a WalletWall attestor or any
+   other WalletWall-operated service ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)).
 3. WalletWall guardian seats in v1 (recommended: **none**).
 4. Production constants (§7.3).
 5. Chain scope: **Base Mainnet (8453) only** in v1 (recommended; the relayer's chain allowlist and the
@@ -373,7 +407,8 @@ authority census passes with the Generation-1 manifest unchanged. Record and rec
    2026-11-02: the null-verifier variant is **57 bytes larger**, not smaller, and it buys a verifier-less
    state every later edge must special-case, while the kept requirement costs one permissionless root call
    to create a verifier the ECDSA floor never consults; recommended: **keep the requirement**;
-   `prototype/vnext-kernel/ERC20_SPEND_PLANE_MEASUREMENT.md` §9).
+   `prototype/vnext-kernel/ERC20_SPEND_PLANE_MEASUREMENT.md` §9). **Moot for Generation 2 (14 December 2026),**
+   which has no dormant floor. It applies only to a transitional-classical candidate.
 
 ---
 

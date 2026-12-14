@@ -3,8 +3,10 @@
 > **DESIGN NOTE ONLY. Nothing here is implemented.** This lane does not build the publisher, does not change
 > any kernel credential commitment, and does not approve any production component. The design exists so the
 > owner and a reviewer can judge the gap the conformance evidence exposed before any implementation is proposed.
-> Owner decisions it depends on: OD-G2PQ-19 (handle identity), OD-G2PQ-21 (publisher), OD-G2PQ-20 (degenerate-key
-> refusal) in `C:/dev/GEN2-PQ-FEASIBILITY-1.md` §3 (owner copy; not in this repository).
+> Owner decisions it depends on, none made yet: the key handle's identity, the publisher, and degenerate-key refusal.
+> All three are part of OD-PQ-CANDIDATE in [`GEN2_ADMISSION.md`](../GEN2_ADMISSION.md), against the requirement in
+> [`docs/GEN2_POST_QUANTUM_REQUIREMENT.md`](../../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md) (PQR-9). Earlier versions
+> of this note pointed to a record outside the repository.
 >
 > Revised after the fresh-context review (`REVIEW.md`, A-1 and A-4): an earlier draft of this note claimed that
 > a proof of possession excludes degenerate keys and that the handle is recomputable from the key "without
@@ -26,7 +28,7 @@ records, on the local simulated EVM:
 | The verifier never receives the canonical 1,952-byte FIPS 204 public key. | Nothing on-chain today ties a handle to a canonical key, a seed, or a user. Degenerate keys are accepted; only a gate that sees the canonical key can refuse them. |
 
 The kernel in `prototype/vnext-kernel/generation-2` commits to `keccak256(publicKey bytes)` and is scheme-agnostic
-(feasibility correction CR-4: the handle can be the committed bytes with no kernel change). What is missing is
+(the handle can be the committed bytes with no kernel change). What is missing is
 the authenticated chain **canonical pk → expanded blobs → handle**, and a registration criterion that excludes
 degenerate keys. That is the publisher's job.
 
@@ -97,8 +99,8 @@ The kernel already commits to `keccak256(publicKey)` (CR-4). Under this design t
 chosen with the mapping omitted, by recomputing `H(pk)` (which means recomputing `E(pk)` on-chain at every use,
 and is therefore not what anyone would build). Committing to `pk` removes the handle-encoding malleability
 observed above (the adapter never hashes a handle), keeps the kernel scheme-agnostic, and lets anyone audit a
-registration off-chain from the canonical key alone. Whether to commit to `pk` or to `H(pk)` is OD-G2PQ-19 and stays
-with the owner. Note also the kernel's rotation proof of possession (`VaultKernelGen2Prototype.sol`,
+registration off-chain from the canonical key alone. Whether to commit to `pk` or to `H(pk)` is an owner decision
+(part of OD-PQ-CANDIDATE) and stays with the owner. Note also the kernel's rotation proof of possession (`VaultKernelGen2Prototype.sol`,
 `_requireIncomingPossession`): under a degenerate key it, too, is answerable by anyone, which is one more reason the
 criterion of rule 3 must sit at registration.
 
@@ -106,6 +108,6 @@ criterion of rule 3 must sit at registration.
 
 - No `P` contract, no CREATE2 factory, no adapter, no kernel change, no test of any of them.
 - No decision between seed binding and the centred-lift floor: it depends on whether clients retain ξ (an owner
-  decision with a product cost, OD-G2PQ-20).
+  decision with a product cost, part of OD-PQ-CANDIDATE).
 - No one-time emergency escape credential (excluded by the brief).
 - No Base cost figure: every gas number above is from the local simulated EVM in `results/measurements.json`.

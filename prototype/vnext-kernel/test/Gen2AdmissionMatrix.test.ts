@@ -155,6 +155,18 @@ describe("Generation-2 admission — the matrix", function () {
         .map((c) => c.id)
         .sort();
       expect(failedOnA).to.deep.equal([
+        // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
         "G2-SEM-KERNEL",
         "K-12-SCOPE",
         "K-12-TIME",
@@ -187,6 +199,18 @@ describe("Generation-2 admission — the matrix", function () {
       const blocking = new Set(OWNER_DECISIONS.filter((d) => d.blocksAdmission).map((d) => d.id));
       const failing = Object.entries(MATRIX).filter(([, r]) => r.classification === "FAIL");
       expect(failing.map(([id]) => id).sort()).to.deep.equal([
+        // Appended for the owner's direction of 14 December 2026: each waits on OD-PQ-CANDIDATE.
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
         "K-12-VETO",
         "K-13",
         "K-13-NONFUNGIBLE",
@@ -288,6 +312,7 @@ describe("Generation-2 admission — the matrix", function () {
         "OD-EGRESS-DELAY",
         "OD-DEAD-BINDING",
         "OD-ROOT",
+        "OD-PQ-CANDIDATE",
       ])
         expect(ids.has(id), id).to.equal(true);
     });
@@ -395,15 +420,30 @@ describe("Generation-2 admission — the matrix", function () {
         OWNER_DECISIONS.filter((d) => d.blocksAdmission)
           .map((d) => d.id)
           .sort(),
-      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY", "OD-SECURITY-PROFILE"]);
+      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-PQ-CANDIDATE", "OD-RECOVERY-LOCALITY"]);
     });
 
-    it("IF amended text made every blocked row pass, nothing else in this matrix stands between these bytes and an admission with residuals. A hypothetical over the function: the amended rows are not written here", function () {
+    it("IF amended text made every row blocked on a text decision pass, the post-quantum rows would still block these bytes, and answering OD-PQ-CANDIDATE could not admit them: they are transitional-classical. A hypothetical over the function: the amended rows are not written here", function () {
+      const textDecisions = new Set(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
       const amended = Object.values(MATRIX).map((r) =>
+        r.classification === "FAIL" && textDecisions.has(r.blockedOnDecision ?? "")
+          ? { ...r, classification: "PASS" as const, blockedOnDecision: undefined }
+          : r,
+      );
+      const textAnswered = OWNER_DECISIONS.map((d) => (textDecisions.has(d.id) ? { ...d, blocksAdmission: false } : d));
+      expect(deriveAdmissionVerdict(amended, textAnswered, []), "the post-quantum rows still block").to.equal(
+        "GEN2_ADMISSION_BLOCKED",
+      );
+      const allAnswered = OWNER_DECISIONS.map((d) => ({ ...d, blocksAdmission: false }));
+      expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
+        "GEN2_NOT_ADMITTED",
+      );
+      // The function-level hypothetical this test held before 14 December 2026, kept: were every failing row to pass,
+      // nothing else in the matrix would stand between a candidate and an admission with residuals.
+      const everyRowPasses = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" ? { ...r, classification: "PASS" as const, blockedOnDecision: undefined } : r,
       );
-      const answered = OWNER_DECISIONS.map((d) => ({ ...d, blocksAdmission: false }));
-      expect(deriveAdmissionVerdict(amended, answered, [])).to.equal("GEN2_ADMITTED_WITH_DECLARED_RESIDUALS");
+      expect(deriveAdmissionVerdict(everyRowPasses, allAnswered, [])).to.equal("GEN2_ADMITTED_WITH_DECLARED_RESIDUALS");
     });
   });
 
