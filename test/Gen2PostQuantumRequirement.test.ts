@@ -51,10 +51,12 @@ const PQ_ROWS = [
   "G2-PQ-KEY",
   "G2-PQ-PROFILE",
   "G2-PQ-INDEPENDENCE",
+  "G2-PQ-MESSAGE-BINDING",
 ];
 
 const INVARIANTS = [
   "I-PQ-AUTHORIZATION-MANDATORY",
+  "I-PQ-MESSAGE-BINDING",
   "I-PQ-CHECK-IS-SIGNATURE-VERIFICATION",
   "I-PQ-FAIL-CLOSED",
   "I-PQ-NO-DOWNGRADE",
@@ -63,6 +65,78 @@ const INVARIANTS = [
   "I-PQ-KEY-WELL-FORMED",
   "I-NO-INDISPENSABLE-OPERATOR",
 ];
+
+/**
+ * The surfaces whose words are normative for this requirement, and the admission criteria's statements. The appended
+ * row G2-PQ-SCOPE keeps its registered words ("over that act's digest") and is narrowed by G2-PQ-MESSAGE-BINDING, so
+ * the digest detector skips that one row and nothing else.
+ */
+const NORMATIVE = [
+  REQUIREMENT,
+  ARCHITECTURE,
+  GATES,
+  "docs/THREAT_MODEL.md",
+  "SECURITY.md",
+  "docs/ZK_PQ_Status_Matrix.md",
+  "docs/Security_Assumptions.md",
+  "README.md",
+  ADMISSION,
+];
+
+/** Rough sentences: split at sentence ends, blank lines and table bars, so that a table cell is its own unit. */
+const units = (text: string): string[] =>
+  text
+    .split(/(?<=[.!?])\s+|\n\s*\n|\|/)
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter((s) => s.length > 0);
+
+const NEGATION = /\b(?:not|never|no|none|cannot|insufficient|below|neither|nor)\b/i;
+
+/**
+ * Detectors for the defects the owner's decision of 14 December 2026 names. Each takes one unit and says whether it
+ * asserts the defect. A negated unit ("MUST NOT", "never", "no") asserts nothing. Every detector has positive and
+ * negative controls below, so a clean scan means the detector could have fired.
+ */
+const DETECT = {
+  unconstrainedDigest: (s: string): boolean =>
+    /\bsignature\b.{0,120}?\bover (?:that act's|the act's|an act's|its|the) digest\b/i.test(s) &&
+    /post-quantum|ML-DSA|\bPQ\b/i.test(s) &&
+    !/Corrected 14 December 2026|as first written|first required|first read/i.test(s),
+  weakExternalHash: (s: string): boolean =>
+    (/(?:\b(?:SHA-256|SHA3-256|Keccak-256|keccak256|SHA-224)\b|\b(?:256|224|160|128)-bit (?:digest|hash)\b|\b32-byte (?:digest|hash)\b|\b128 bits of (?:classical )?(?:collision|second-preimage)).{0,120}?\b(?:suffic\w*|acceptable|is enough|meets?|satisf\w*|qualif\w*|may (?:serve|be used|bind|stand))\b/i.test(
+      s,
+    ) ||
+      /\b(?:suffic\w*|acceptable|enough|satisf\w*)\b.{0,60}\b(?:SHA-256|Keccak-256|256-bit digest|32-byte digest)\b/i.test(
+        s,
+      )) &&
+    !NEGATION.test(s),
+  truncatedCommitment: (s: string): boolean =>
+    /\btruncat\w*/i.test(s) &&
+    /\b(?:may|can|is permitted|are permitted|allowed|acceptable)\b/i.test(s) &&
+    !NEGATION.test(s),
+  ambiguousModes: (s: string): boolean =>
+    /pure ML-DSA|HashML-DSA|pre-hash|message representative|digest signing/i.test(s) &&
+    /\b(?:interchangeab\w*|equivalent|the same (?:thing|construction|signature)|either (?:one|construction|mode) (?:may|can|will))\b/i.test(
+      s,
+    ) &&
+    !NEGATION.test(s),
+  sha512Establishes: (s: string): boolean =>
+    /\bSHA-?512\b/i.test(s) &&
+    /(?:post-quantum|quantum)[- ](?:authori[sz]ation|secur\w*|verification|safe|resistant|proof|ready)/i.test(s) &&
+    /\b(?:establish\w*|provid\w*|is|are|gives?|ensur\w*|achiev\w*|makes?|guarantee\w*|counts? as)\b/i.test(s) &&
+    !NEGATION.test(s),
+};
+
+/** Every unit of every normative surface and of every criteria statement (G2-PQ-SCOPE's only if asked) that fires. */
+function scan(detector: (s: string) => boolean, includeScope: boolean): string[] {
+  const criteria = (JSON.parse(raw(CRITERIA)) as { criteria: { id: string; statement: string }[] }).criteria;
+  const hits: string[] = [];
+  for (const path of NORMATIVE) for (const u of units(raw(path))) if (detector(u)) hits.push(`${path}: ${u}`);
+  for (const c of criteria)
+    if (includeScope || c.id !== "G2-PQ-SCOPE")
+      for (const u of units(c.statement)) if (detector(u)) hits.push(`criteria ${c.id}: ${u}`);
+  return hits;
+}
 
 /** A gate table row's cells, trimmed; fails if the gate has no row. */
 function gateCells(doc: string, rowStart: string): string[] {
@@ -195,11 +269,11 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       criteria: { id: string; measuredVariantA: string; statement: string; addedAfterRegistration?: string }[];
     };
 
-    it("end with the eleven post-quantum rows, appended and marked, none measured as passing", function () {
+    it("end with the twelve post-quantum rows, appended and marked, none measured as passing", function () {
       const ids = criteria.criteria.map((c) => c.id);
       expect(ids.slice(-PQ_ROWS.length)).to.deep.equal(PQ_ROWS);
       for (const c of criteria.criteria.slice(-PQ_ROWS.length)) {
-        expect(c.addedAfterRegistration, c.id).to.include("Owner direction of 14 December 2026");
+        expect(c.addedAfterRegistration, c.id).to.match(/^Owner (?:direction|decision) of 14 December 2026/);
         expect(c.measuredVariantA, c.id).to.equal("FAIL");
       }
     });
@@ -298,6 +372,135 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       expect(overclaim.test("Generation 2 is now post-quantum secure.")).to.equal(true);
       expect(overclaim.test("The Generation-2 kernel is quantum-resistant.")).to.equal(true);
       for (const [path] of surfaces) expect(overclaim.test(flat(path)), path).to.equal(false);
+    });
+  });
+
+  describe("the authorization message and the signing construction (corrected 14 December 2026)", function () {
+    const req = flat(REQUIREMENT);
+    const criteria = (JSON.parse(raw(CRITERIA)) as { criteria: { id: string; statement: string }[] }).criteria;
+    const binding = criteria.find((c) => c.id === "G2-PQ-MESSAGE-BINDING")!;
+    const MESSAGE = "complete, canonical, domain-separated authorization message";
+
+    it("PQR-1 and I-PQ-AUTHORIZATION-MANDATORY require the complete, canonical, domain-separated authorization message, and keep the old words only in a correction notice", function () {
+      const pqr1 = req.slice(req.indexOf("| **PQR-1** "), req.indexOf("| **PQR-2** "));
+      expect(pqr1).to.include(`over that act's ${MESSAGE}`);
+      expect(pqr1).to.include(
+        '_Corrected 14 December 2026: as first written, this requirement read "over that act\'s digest"',
+      );
+      const inv = gateCells(raw(ARCHITECTURE), "| **I-PQ-AUTHORIZATION-MANDATORY** |")[2]!;
+      expect(inv).to.include(`over that act's ${MESSAGE}`);
+      expect(inv).to.include('_Corrected 14 December 2026: as first written, it read "over that act\'s digest"._');
+    });
+
+    it("an appended row narrows G2-PQ-SCOPE, whose registered statement is left as it was", function () {
+      const scope = criteria.find((c) => c.id === "G2-PQ-SCOPE")!;
+      expect(scope.statement).to.include("a post-quantum signature verified on chain over that act's digest");
+      expect(binding.statement).to.include("Narrows G2-PQ-SCOPE, whose registered statement is unchanged");
+      expect(binding.statement).to.include(MESSAGE);
+      expect(criteria[criteria.length - 1]!.id).to.equal("G2-PQ-MESSAGE-BINDING");
+    });
+
+    it("no normative statement requires a post-quantum signature over an unconstrained digest", function () {
+      // Positive controls: the detector fires on the defect, including the registered words it narrows.
+      expect(
+        DETECT.unconstrainedDigest("Every path verifies a post-quantum signature over that act's digest."),
+      ).to.equal(true);
+      expect(scan(DETECT.unconstrainedDigest, true).some((h) => h.startsWith("criteria G2-PQ-SCOPE:"))).to.equal(true);
+      // Negative controls: a classical signature over a digest, the corrected words, and the correction notice.
+      expect(DETECT.unconstrainedDigest("An ECDSA signature over the digest is the possession test.")).to.equal(false);
+      expect(DETECT.unconstrainedDigest(`A post-quantum signature over the act's ${MESSAGE}.`)).to.equal(false);
+      expect(scan(DETECT.unconstrainedDigest, false)).to.deep.equal([]);
+    });
+
+    it("states FIPS 204 section 5.4's external-hash strength rule, 192 bits for category 3, and nothing weakens it", function () {
+      expect(req).to.include("FIPS 204 §5.4 requires an approved hash function or XOF");
+      expect(req).to.include("at least 192 bits of classical collision and second-preimage strength");
+      expect(req).to.include("at least 384 bits");
+      expect(req).to.include("MUST NOT be the sole binding to the authorization message");
+      expect(binding.statement).to.include("at least 192 bits, from a digest of at least 384 bits, for category 3");
+      expect(binding.statement).to.include("A generic 256-bit digest is never the sole binding to the message");
+      expect(DETECT.weakExternalHash("A 256-bit digest suffices for category 3.")).to.equal(true);
+      expect(DETECT.weakExternalHash("SHA-256 is acceptable as the external hash.")).to.equal(true);
+      expect(DETECT.weakExternalHash("Category 3 is satisfied by a 32-byte digest.")).to.equal(true);
+      expect(DETECT.weakExternalHash("A generic 256-bit digest MUST NOT be the sole binding.")).to.equal(false);
+      expect(DETECT.weakExternalHash("SHA-512 MAY be evaluated as an external hashing candidate.")).to.equal(false);
+      expect(scan(DETECT.weakExternalHash, true)).to.deep.equal([]);
+    });
+
+    it("lets no authorization-message commitment be truncated", function () {
+      expect(req).to.include("No authorization-message commitment MAY be truncated");
+      expect(binding.statement).to.include("no commitment is truncated");
+      expect(DETECT.truncatedCommitment("The commitment may be truncated to 32 bytes.")).to.equal(true);
+      expect(DETECT.truncatedCommitment("A truncated digest is acceptable.")).to.equal(true);
+      expect(DETECT.truncatedCommitment("No authorization-message commitment MAY be truncated.")).to.equal(false);
+      expect(scan(DETECT.truncatedCommitment, true)).to.deep.equal([]);
+    });
+
+    it("names pure ML-DSA, HashML-DSA, an external message representative and digest signing apart, and never as interchangeable", function () {
+      for (const name of [
+        "| **Pure ML-DSA** (FIPS 204 ML-DSA.Sign, with a context string) |",
+        "| **External message-representative computation** (",
+        "| **HashML-DSA** (FIPS 204 §5.4.1:",
+        "| **Application-level digest signing** (",
+      ])
+        expect(raw(REQUIREMENT), name).to.include(name);
+      expect(req).to.include("**Preferred where feasible.**");
+      expect(req).to.include("They are not interchangeable");
+      expect(binding.statement).to.include(
+        "distinct constructions, not interchangeable, and the bound profile names exactly one",
+      );
+      expect(DETECT.ambiguousModes("Pure ML-DSA and HashML-DSA are interchangeable.")).to.equal(true);
+      expect(DETECT.ambiguousModes("HashML-DSA is equivalent to pure ML-DSA.")).to.equal(true);
+      expect(DETECT.ambiguousModes("They are not interchangeable: each signs a different input.")).to.equal(false);
+      expect(DETECT.ambiguousModes("Binds as pure ML-DSA does only when computed exactly as specified.")).to.equal(
+        false,
+      );
+      expect(scan(DETECT.ambiguousModes, true)).to.deep.equal([]);
+    });
+
+    it("binds the signature mode and algorithm, the security profile, the generation and the authority, against replay", function () {
+      for (const property of [
+        "Unambiguous canonical encoding",
+        "Complete authorization-message binding",
+        "Explicit domain separation",
+        "Signature-mode and algorithm binding",
+        "Security-profile binding",
+        "Generation and authority binding",
+        "Replay resistance",
+        "Collision and second-preimage resistance",
+      ])
+        expect(raw(REQUIREMENT), property).to.include(`| ${property} |`);
+      for (const bound of [
+        "the signature mode and algorithm",
+        "the security profile",
+        "the generation",
+        "the acting authority",
+        "one-time nonce domain against replay",
+        "one unambiguous canonical encoding",
+      ])
+        expect(binding.statement, bound).to.include(bound);
+      const inv = gateCells(raw(ARCHITECTURE), "| **I-PQ-MESSAGE-BINDING** |")[2]!;
+      expect(inv).to.include("names the signature mode and algorithm, the security profile");
+    });
+
+    it("never says SHA-512, or any hash, establishes post-quantum authorization by itself", function () {
+      expect(req).to.include("**A hash establishes no post-quantum authorization by itself**, SHA-512 included");
+      expect(req).to.include(
+        "**SHA-512 MAY be evaluated** as an external hashing candidate. This specification does not select the final signing",
+      );
+      expect(DETECT.sha512Establishes("SHA-512 establishes post-quantum authorization.")).to.equal(true);
+      expect(DETECT.sha512Establishes("Hashing with SHA-512 makes the vault quantum-resistant.")).to.equal(true);
+      expect(
+        DETECT.sha512Establishes("A hash establishes no post-quantum authorization by itself, SHA-512 included."),
+      ).to.equal(false);
+      expect(DETECT.sha512Establishes("SHA-512 MAY be evaluated as an external hashing candidate.")).to.equal(false);
+      expect(scan(DETECT.sha512Establishes, true)).to.deep.equal([]);
+    });
+
+    it("PG-16 requires the same message binding", function () {
+      const pg16 = gateCells(raw(GATES), "| **PG-16** |")[2]!;
+      expect(pg16).to.include(`over each act's ${MESSAGE} with the signing construction its bound profile names`);
+      expect(pg16).to.include("never a generic 256-bit digest as the sole binding");
     });
   });
 });

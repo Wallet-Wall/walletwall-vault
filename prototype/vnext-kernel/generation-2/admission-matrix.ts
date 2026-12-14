@@ -398,7 +398,7 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
     admissionEvidence:
       "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and so does K-SECURITY-PROFILE. Each is an implementation failure, which no owner decision answers, so none names this decision or any other: the owner directed that this decision not be used to classify definitive implementation failures as decision-blocked. These bytes are transitional-classical, and a candidate built under this approval is a new identity that re-runs this whole suite.",
     recommendation:
-      "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
+      "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission. Clarified the same day: isolated research prototyping is permitted (offline experiments, independent verifier comparisons, synthetic authorization messages, standards-conformance testing, local execution and gas measurements, adversarial test vectors, reproducible feasibility evidence); production deployment, real-value custody, production authorization changes and the admission of an unverified candidate are not.",
     ownerDecisionRequired: false,
     blocksAdmission: false,
   },
@@ -1290,6 +1290,19 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
       tests: [
         [VA, "REAL ROOT, ARMED, ATTESTOR GONE"],
         [VA, "WHAT THE WORDS ARE FOR STILL HOLDS"],
+      ],
+    },
+  },
+  // ---- Appended for the owner's decision of 14 December 2026 correcting PQR-1 (section 5b). ----
+  // Narrows G2-PQ-SCOPE, whose registered statement is unchanged. An implementation failure like the rows above.
+  "G2-PQ-MESSAGE-BINDING": {
+    classification: "FAIL",
+    note: "No post-quantum signature over any authorization message is verified. On an armed floor _authorise hands the verifier the act's 32-byte Keccak-256 EIP-712 digest, verify(digest, pqKey, pqSig): a generic 256-bit digest as the sole binding, which section 5b forbids, and the only class the root creates checks a classical attestation in any case.",
+    evidence: {
+      tests: [
+        [VA, "REAL ROOT: spend, policy, verifier change"],
+        [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
+        [CD, "the armed spend under the real root still needs the admitted class's real relation"],
       ],
     },
   },

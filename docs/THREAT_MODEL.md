@@ -255,6 +255,11 @@ Since 14 December 2026 these conditions are also a requirement. The owner direct
 requires mandatory post-quantum authorization across every independently sufficient path capable of moving
 protected assets or changing effective authority ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)).
 Rows 10 to 13 above are why the Generation-2 candidate does not meet it. The requirement is stated, not met.
+Its binding condition is also sharper than the third condition above: the signature covers each act's complete,
+canonical, domain-separated authorization message, which names the chain, the vault, the generation, the acting
+authority, the signature mode and the security profile and carries a one-time nonce. A construction that hashes the
+message first keeps the bound profile's strength, and a generic 256-bit digest is never the sole binding (requirement
+section 5b, corrected 14 December 2026).
 
 ### What a vault cannot protect
 

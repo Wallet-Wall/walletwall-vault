@@ -59,7 +59,7 @@ classical must be bounded in count or time and named in the admission criteria.
 
 | Id | Requirement |
 | --- | --- |
-| **PQR-1** Mandatory post-quantum authorization | Every path of section 2 MUST, in the same call in which it takes effect, verify a post-quantum signature over that act's digest, on chain. |
+| **PQR-1** Mandatory post-quantum authorization | Every path of section 2 MUST, in the same call in which it takes effect, verify on chain a post-quantum signature over that act's complete, canonical, domain-separated authorization message, either directly or through an explicitly specified cryptographic construction that preserves the bound security profile (section 5b). _Corrected 14 December 2026: as first written, this requirement read "over that act's digest", which let a construction fall below the bound profile's strength._ |
 | **PQR-2** Hybrid | Ordinary verifier-dependent authorization MUST be hybrid: the kernel's own ECDSA possession test (row K-5, `I-NO-SOLE-EXTERNAL-AUTHENTICATOR`) AND an ML-DSA signature, unless a later owner decision supersedes this. A configuration in which an external verifier is the sole authenticator (`PqOnly`) stays inadmissible while no kernel-resident post-quantum possession test exists (gate ST-04). |
 | **PQR-3** Only a sound check counts | The post-quantum check MUST verify the signature itself, under a scheme standardised in FIPS 204, FIPS 205 or SP 800-208, at or above the generation's bound security category, under a domain-separation context distinct from other protocols. Section 6 lists what never counts. |
 | **PQR-4** Fail closed | If a required post-quantum check cannot complete (no verifier, a verifier whose code is not the pinned identity, a revert, exhaustion of the gas reserved for it, a malformed or non-canonical key or signature), the act MUST be refused, MUST consume no nonce, and no other path MAY complete the same effect on classical signatures alone. |
@@ -120,6 +120,8 @@ The owner's final decision of 14 December 2026 keeps four things apart:
 - The security category of an algorithm is not the achieved security of the vault. A category describes one
   scheme's parameters; the vault's security also rests on the verifier's correctness, the composition, the keys,
   every alternative path and the chain it runs on.
+- The profile names exactly one signing construction, with its parameters, and the canonical encoding of the
+  authorization message (section 5b).
 
 The architecture's `SecurityProfile` lattice (§12) stays unbuilt. A generation with one fixed profile has no
 transition for it to judge.
@@ -139,6 +141,53 @@ It is therefore classified **transitional-classical**. It does not qualify as Ge
 - Any future real-value deployment of a transitional-classical candidate requires its own explicit admission
   decision, a distinct generation or security-profile identity, and accurate disclosure.
 - This classification authorises no real-value deployment.
+
+## 5b. The authorization message and the signing construction
+
+_Corrected 14 December 2026, by owner decision. PQR-1 first required a signature "over that act's digest", which
+allowed a construction weaker than the bound profile. Section 10 records the change._
+
+Every post-quantum signature PQR-1 requires covers the act's **authorization message**: the complete, canonical,
+domain-separated encoding of everything that determines the act's effect. It is signed either directly, or through an
+explicitly specified cryptographic construction that preserves the bound security profile. The authorization message
+MUST have every property below.
+
+| Property | Requirement |
+| --- | --- |
+| Unambiguous canonical encoding | Exactly one encoding per act, and no two acts with the same encoding: fixed-width or length-prefixed fields in a fixed order |
+| Complete authorization-message binding | Every field that determines the act's effect is inside the signed message: the operation and all of its parameters |
+| Explicit domain separation | A context distinct from every other protocol, every other message type and every other use of the key (PQR-3) |
+| Signature-mode and algorithm binding | The signature's identifier, its context or the message names the algorithm, the parameter set and the signing construction, so that a signature made under one is never accepted as another |
+| Security-profile binding | The message names the bound security profile (section 5) |
+| Generation and authority binding | The chain, the vault, the generation and the acting authority: the credential and guardian generations and the key identity (PQR-9) |
+| Replay resistance | A one-time nonce domain and a deadline, so that one signature authorizes one act, once |
+| Collision and second-preimage resistance | Wherever the message is hashed before it is signed, at least the bound profile's strength, by the rule below |
+
+**The signing constructions are distinct, and the bound profile names exactly one.** They are not interchangeable:
+each signs a different input, and a verifier for one MUST NOT accept a signature made under another.
+
+| Construction | What is signed | Rule |
+| --- | --- | --- |
+| **Pure ML-DSA** (FIPS 204 ML-DSA.Sign, with a context string) | the canonical authorization message itself | **Preferred where feasible.** FIPS 204 §5.4: "In general, the "pure" ML-DSA version is preferred." |
+| **External message-representative computation** (FIPS 204 lets every signing step except the hedged variant's random value run outside the module that generates the signature) | the message representative of the canonical authorization message, computed exactly as FIPS 204 specifies for pure ML-DSA | Binds as pure ML-DSA does only when computed exactly as specified; the profile says so |
+| **HashML-DSA** (FIPS 204 §5.4.1: a pre-hash, with a domain separator and the DER-encoded OID of the hash function or XOF) | the pre-hash of the canonical authorization message | The strength rule below |
+| **Application-level digest signing** (the application hashes the message and signs the digest as the message) | an application digest of the canonical authorization message | The strength rule below, and never a generic 256-bit digest |
+
+**The strength rule.** Where the message is hashed before it is signed, at the application level or by HashML-DSA,
+FIPS 204 §5.4 requires an approved hash function or XOF (for example from FIPS 180 or FIPS 202) that provides at least
+λ bits of classical security strength against both collision and second-preimage attacks, which takes a digest of at
+least 2λ bits. For the category 3 minimum (ML-DSA-65, λ = 192):
+
+- The external hash MUST provide **at least 192 bits of classical collision and second-preimage strength**, from a
+  digest of **at least 384 bits**.
+- **A generic 256-bit digest** (Keccak-256, SHA-256, SHA3-256 or any other) provides at most 128 bits of collision
+  strength, and MUST NOT be the sole binding to the authorization message. The EVM's Keccak-256 is also not FIPS 202's
+  SHA3-256, so it is not an approved function.
+- **No authorization-message commitment MAY be truncated** below the length this rule requires.
+- **SHA-512 MAY be evaluated** as an external hashing candidate. This specification does not select the final signing
+  construction.
+- **A hash establishes no post-quantum authorization by itself**, SHA-512 included. Only the verification of the
+  post-quantum signature does (section 6).
 
 ## 6. What is never evidence of post-quantum verification
 
@@ -189,6 +238,8 @@ The following also apply:
 **NIST.** These are the technical reference:
 
 - FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA) and SP 800-208 (LMS, XMSS).
+- FIPS 204 §5.4 and §5.4.1, for what may be signed in place of a message: "pure" ML-DSA preferred, and the strength
+  an external hash must keep (section 5b).
 - NIST IR 8547, *Transition to Post-Quantum Cryptography Standards* (final, October 2026). It deprecates
   quantum-vulnerable digital signatures, ECDSA included, after 2030 and disallows them after 2035 (§4, Table 2).
 - It describes a hybrid ("dual") signature as one that verifies only if every component verifies (§3.2.2), as
@@ -219,7 +270,7 @@ No engagement is implied.
 
 | Place | What |
 | --- | --- |
-| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`; appended, none relaxing a registered row |
+| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`, and `G2-PQ-MESSAGE-BINDING` (which narrows `G2-PQ-SCOPE`, for section 5b); appended, none relaxing a registered row |
 | [GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md) | the rows FAIL on the candidate as implementation failures, which no owner decision answers, so they name none; the verdict is `GEN2_NOT_ADMITTED` |
 | [Vault_vNext_Architecture.md](Vault_vNext_Architecture.md) §4.3b | the requirements as named invariants |
 | [BASE_MAINNET_PRODUCTION_GATES.md](BASE_MAINNET_PRODUCTION_GATES.md) | PG-01, PG-04, PG-05 and PG-13 amended; new hard gate PG-16 and stop condition ST-11; every gate OPEN |
@@ -240,12 +291,14 @@ Each earlier statement stays in place with a notice. History is not rewritten.
 | Architecture §24.2: its row "Silent crypto downgrade" reads "unreachable" | Corrected: no kernel built so far has the partial order. PQR-5 requires it |
 | GEN2_ADMISSION.md 10.2 ("Yes, unchanged") and OD-SECURITY-PROFILE's recommendation (A), "defer again" | **Superseded:** 10.2 is answered no for Generation 2, and the profile is section 5 above |
 | The verifier spike's README, resting the Generation-2 requirement on a record outside this repository | It now rests on this document |
+| PQR-1, the invariant I-PQ-AUTHORIZATION-MANDATORY and row `G2-PQ-SCOPE` as first written: a post-quantum signature "over that act's digest" | **Corrected 14 December 2026:** over the act's complete, canonical, domain-separated authorization message (section 5b). PQR-1 and the invariant carry a correction notice; the appended row `G2-PQ-SCOPE` keeps its statement and is narrowed by `G2-PQ-MESSAGE-BINDING` |
 
 ## 11. What is not done
 
 These are the remaining engineering dependencies, and none is started here:
 
 - a verifier class, and a provenance root that creates it, that verifies the post-quantum signature itself (PQR-3), with its adapter;
+- a signing construction and a canonical authorization-message encoding that meet section 5b, named by the bound profile;
 - key registration that refuses degenerate keys and binds key identity (PQR-9);
 - the emergency recovery mechanism (PQR-7), evaluated and selected separately;
 - the bound security profile (section 5) in a kernel;

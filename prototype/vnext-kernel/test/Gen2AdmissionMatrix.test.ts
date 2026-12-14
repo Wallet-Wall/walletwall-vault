@@ -162,6 +162,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-GUARDIAN",
         "G2-PQ-INDEPENDENCE",
         "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
@@ -206,6 +207,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-GUARDIAN",
         "G2-PQ-INDEPENDENCE",
         "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
@@ -228,6 +230,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-GUARDIAN",
         "G2-PQ-INDEPENDENCE",
         "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
@@ -437,7 +440,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict([pass, residual], [blocking], ["a violation"])).to.equal("GEN2_NOT_ADMITTED");
     });
 
-    it("on the real matrix it is GEN2_NOT_ADMITTED: twelve rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
+    it("on the real matrix it is GEN2_NOT_ADMITTED: thirteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
       expect(
         deriveAdmissionVerdict(Object.values(MATRIX), OWNER_DECISIONS, executionProblems(readRunRecord())),
       ).to.equal("GEN2_NOT_ADMITTED");
@@ -462,7 +465,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
         "GEN2_NOT_ADMITTED",
       );
-      // A different candidate that passed the twelve implementation failures would still wait on the open decisions.
+      // A different candidate that passed the thirteen implementation failures would still wait on the open decisions.
       const implementationMet = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" && r.blockedOnDecision === undefined
           ? { ...r, classification: "PASS" as const }
