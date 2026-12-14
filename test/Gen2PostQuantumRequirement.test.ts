@@ -214,16 +214,30 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       expect(emergency.statement).to.include("a hash-preimage authorization is not an admitted exception");
     });
 
-    it("the admission record keeps the verdict blocked, every post-quantum row FAILing on OD-PQ-CANDIDATE", function () {
+    it("the admission record reads GEN2_NOT_ADMITTED, with every post-quantum row an implementation failure that names no decision", function () {
       const doc = raw(ADMISSION);
-      expect(/## Verdict\s+```text\s+GEN2_ADMISSION_BLOCKED\s+```/.test(doc)).to.equal(true);
+      expect(/## Verdict\s+```text\s+GEN2_NOT_ADMITTED\s+```/.test(doc)).to.equal(true);
       expect(doc).to.include("**These bytes are transitional-classical.**");
       for (const id of PQ_ROWS)
         expect(doc, id).to.match(
           new RegExp(
-            `\\| ${id} \\(appended 14 Dec 2026\\) \\|[^\\n]*\\| \\*\\*FAIL\\*\\*, blocked on OD-PQ-CANDIDATE \\|`,
+            `\\| ${id} \\(appended 14 Dec 2026\\) \\|[^\\n]*\\| \\*\\*FAIL\\*\\*, an implementation failure \\|`,
           ),
         );
+      expect(doc, "no post-quantum row is decision-blocked").to.not.include("blocked on OD-PQ-CANDIDATE");
+    });
+
+    it("keeps the owner's four states apart: the verdict, the development program, the requirement's maturity, production", function () {
+      for (const path of [ADMISSION, REQUIREMENT]) {
+        const doc = raw(path);
+        expect(doc, path).to.include("admission verdict | `GEN2_NOT_ADMITTED`");
+        expect(doc, path).to.include(
+          "| The Generation-2 development program | BLOCKED, pending a compliant implementation, its verification and its assurance |",
+        );
+        expect(doc, path).to.include("| Production authorization | Not granted |");
+      }
+      expect(raw(REQUIREMENT)).to.include("| This requirement's maturity | Specified |");
+      expect(raw(ADMISSION)).to.include("| The architectural requirement's maturity | Specified (");
     });
   });
 

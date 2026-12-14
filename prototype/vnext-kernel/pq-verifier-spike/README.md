@@ -92,4 +92,6 @@ No kernel adapter, no key publisher, no emergency escape credential, no deployme
 claim of independent review. The requirement these results serve is
 [`docs/GEN2_POST_QUANTUM_REQUIREMENT.md`](../../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md). The owner decision they
 feed is recorded in the repository: OD-PQ-CANDIDATE in [`GEN2_ADMISSION.md`](../GEN2_ADMISSION.md), the direction
-of a post-quantum candidate, which is not yet made.
+of a post-quantum candidate. The owner approved it on 14 December 2026 as a separate candidate engineering effort, for
+research, feasibility, isolated prototyping and evidence only. The specific choices these results feed, such as the
+key handle, the publisher and degenerate-key refusal, are not made by that approval.

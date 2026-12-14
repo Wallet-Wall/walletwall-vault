@@ -347,7 +347,7 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
     admissionEvidence:
       "K-SECURITY-PROFILE FAIL: the floor is four flat fields, as on Generation 1, and H-05's Prevention is not implemented. K-15 passes on what it states: requirePq is one-way, and the metadata authorises nothing.",
     recommendation:
-      "ANSWERED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5): one explicitly bound security profile per admitted generation, NIST security category 3 as the post-quantum minimum, algorithm agility only by authorized migration, and no silent downgrade, fallback or reassignment. Neither earlier option stands: (A) is superseded, and (B)'s section 12 lattice is not required, because a fixed profile has no transition to judge. These bytes carry four flat fields, so K-SECURITY-PROFILE and G2-PQ-PROFILE stay FAIL until a candidate directed under OD-PQ-CANDIDATE binds a profile. The earlier recommendation, kept for the record: (A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
+      "ANSWERED by the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5): one explicitly bound security profile per admitted generation, NIST security category 3 as the post-quantum minimum, algorithm agility only by authorized migration, and no silent downgrade, fallback or reassignment. Neither earlier option stands: (A) is superseded, and (B)'s section 12 lattice is not required, because a fixed profile has no transition to judge. These bytes carry four flat fields, so K-SECURITY-PROFILE and G2-PQ-PROFILE stay FAIL: implementation failures, which no owner decision answers (the owner's final decision of 14 December 2026). The earlier recommendation, kept for the record: (A) Defer again, saying so: this generation claims no strength policy either, and 24.2's row and H-05 are corrected to what is built. No bytes change. (B) Build: a large lane. Recommended: (A) for a generation custody 10.2 recommends shipping with requirePq = false, with the policy as a condition of the first generation that arms PQ for real value.",
     ownerDecisionRequired: false,
     blocksAdmission: false,
   },
@@ -390,17 +390,17 @@ export const OWNER_DECISIONS: readonly OwnerDecision[] = [
   {
     id: "OD-PQ-CANDIDATE",
     decision:
-      "NEW (14 December 2026), AND BLOCKING. Direct a post-quantum candidate: a verifier class and the provenance root that creates it, key registration, the emergency recovery mechanism and the bound security profile. The specification lane may select none of them",
+      "NEW (14 December 2026). Direct a post-quantum candidate: a verifier class and the provenance root that creates it, key registration, the emergency recovery mechanism and the bound security profile. The specification lane may select none of them",
     previousState:
-      "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11)",
+      "None. The owner's direction of 14 December 2026 requires post-quantum authorization for Generation-2 readiness and leaves the verifier architecture, the recovery algorithm and the implementation unselected (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 6a and 11). An earlier revision of this entry (commit e37a2c60) marked it blocking and named it on every G2-PQ row and on K-SECURITY-PROFILE, so the verdict read GEN2_ADMISSION_BLOCKED; the owner's final decision of 14 December 2026 corrected that",
     measurementEvidence:
       "None for any post-quantum candidate. The verifier spike measures one third-party ML-DSA-65 verifier alone, connected to no kernel.",
     admissionEvidence:
-      "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and K-SECURITY-PROFILE waits here too. Under the same direction these bytes are transitional-classical: no answer to this decision makes them pass, and the candidate it directs is a new identity that re-runs this whole suite.",
+      "Every G2-PQ row FAILs on these bytes by the candidate's own executed tests, and so does K-SECURITY-PROFILE. Each is an implementation failure, which no owner decision answers, so none names this decision or any other: the owner directed that this decision not be used to classify definitive implementation failures as decision-blocked. These bytes are transitional-classical, and a candidate built under this approval is a new identity that re-runs this whole suite.",
     recommendation:
-      "None from the specification lane. Until a candidate is directed, built and measured, Generation 2 is Specified and nothing more and the verdict stays blocked; if no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
-    ownerDecisionRequired: true,
-    blocksAdmission: true,
+      "APPROVED by the owner on 14 December 2026: a separate Generation-2 post-quantum candidate engineering effort is authorized for architecture research, feasibility assessment, isolated prototyping and evidence generation. It authorizes no production implementation, real-value deployment, admission, or relaxation of any existing security requirement; the category 3 minimum, hybrid authorization, independent post-quantum recovery, G5 independence, fail-closed behaviour and no-downgrade requirements remain binding. The specification lane recommended and selected nothing. If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission.",
+    ownerDecisionRequired: false,
+    blocksAdmission: false,
   },
 ];
 
@@ -774,9 +774,8 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
   },
   "K-SECURITY-PROFILE": {
     classification: "FAIL",
-    note: "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so. The owner answered on 14 December 2026: one bound security profile per generation, NIST category 3 minimum (OD-SECURITY-PROFILE, now answered). These bytes still carry four flat fields, so the row now waits on the candidate that answer requires (OD-PQ-CANDIDATE).",
+    note: "The floor is four flat fields, the construct section 12 withdrew, as on Generation 1, whose admission deferred the rules to a future generation. This is a future generation, and nothing says whether the deferral carries over. H-05's Prevention, a kernel-recorded strength per scheme, is not here, and 24.2's 'refused by the partial order' describes something no kernel built so far has. K-15 passes on what it states. On a dormant floor there is no PQ strength to rate, so a further deferral is coherent, and the owner has to say so. The owner answered on 14 December 2026: one bound security profile per generation, NIST category 3 minimum (OD-SECURITY-PROFILE, now answered). These bytes still carry four flat fields: an implementation failure, which no owner decision answers, so the row names none (the owner's final decision of 14 December 2026).",
     evidence: { tests: [[KR, "the floor is four flat fields"]], properties: ["G-FLOOR-NO-DOWNGRADE"] },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "K-INGRESS": {
     classification: "PASS",
@@ -1187,7 +1186,8 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
     evidence: {},
   },
   // ---- Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md). ----
-  // Each row FAILs on these bytes, by tests that already execute the candidate, and waits on OD-PQ-CANDIDATE.
+  // Each row FAILs on these bytes, by tests that already execute the candidate. Each is an implementation failure, which
+  // no owner decision answers, so none names one (the owner's final decision of 14 December 2026).
   // These bytes are transitional-classical: no answer makes them pass, and a post-quantum candidate re-runs this suite.
   "G2-PQ-GENESIS": {
     classification: "FAIL",
@@ -1201,7 +1201,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [KR, "no vault is born with a mandatory conjunct nothing can satisfy"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-SCOPE": {
     classification: "FAIL",
@@ -1213,7 +1212,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [VA, "REAL ROOT: spend, policy, verifier change"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-SOUND-CLASS": {
     classification: "FAIL",
@@ -1224,7 +1222,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [CD, "the armed spend under the real root still needs the admitted class's real relation"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-FAIL-CLOSED": {
     classification: "FAIL",
@@ -1235,7 +1232,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [VA, "REAL ROOT, ARMED, ATTESTOR GONE"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-NO-DOWNGRADE": {
     classification: "FAIL",
@@ -1246,13 +1242,11 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-MIGRATION-FLOOR": {
     classification: "FAIL",
     note: "A binding commits to the destination's code hash and a signed generation label that nothing else checks, so nothing compares the destination's post-quantum profile with the source's.",
     evidence: { tests: [[MI, "a destination's generation is signed, and otherwise a label"]] },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-GUARDIAN": {
     classification: "FAIL",
@@ -1263,7 +1257,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [MI, "the credential alone is refused, the quorum alone is refused, both succeed"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-EMERGENCY": {
     classification: "FAIL",
@@ -1274,7 +1267,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-KEY": {
     classification: "FAIL",
@@ -1285,13 +1277,11 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [CD, "PRESERVED: a deliberately empty key commits"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-PROFILE": {
     classification: "FAIL",
     note: "The floor is four flat fields that record no scheme and no category, as K-SECURITY-PROFILE measured. No profile is bound.",
     evidence: { tests: [[KR, "the floor is four flat fields"]] },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
   "G2-PQ-INDEPENDENCE": {
     classification: "FAIL",
@@ -1302,7 +1292,6 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
         [VA, "WHAT THE WORDS ARE FOR STILL HOLDS"],
       ],
     },
-    blockedOnDecision: "OD-PQ-CANDIDATE",
   },
 };
 
@@ -1327,7 +1316,7 @@ export const HAZARD_COVERAGE: Readonly<Record<string, { rows: readonly string[];
   "H-04": { rows: ["K-4"], note: "Possession of every incoming credential, on both write paths." },
   "H-05": {
     rows: ["K-SECURITY-PROFILE", "G2-PQ-PROFILE"],
-    note: "Not implemented, on any kernel here. Blocking: the owner's 14 December 2026 direction binds one profile per generation, and both rows wait on OD-PQ-CANDIDATE.",
+    note: "Not implemented, on any kernel here. The owner's 14 December 2026 direction binds one profile per generation, and both rows FAIL on the implementation, which no owner decision answers.",
   },
   "H-10": { rows: ["K-12-SCOPE", "K-13-DEAD-BINDING"], note: "The binding's fields, and the code hash at both ends." },
   "H-11": { rows: ["K-12", "K-12-TIME"], note: "Decomposed authority, and the warning window it promises." },

@@ -195,11 +195,11 @@ describe("Generation-2 admission — the matrix", function () {
       for (const id of withDelta) expect(MATRIX[id]!.classification, id).to.equal("PASS");
     });
 
-    it("every row that fails names the decision that answers it, the decision blocks, and no other row names one", function () {
+    it("every row that fails either names the open decision that answers it, or is an implementation failure that names none, and no other row names one", function () {
       const blocking = new Set(OWNER_DECISIONS.filter((d) => d.blocksAdmission).map((d) => d.id));
       const failing = Object.entries(MATRIX).filter(([, r]) => r.classification === "FAIL");
       expect(failing.map(([id]) => id).sort()).to.deep.equal([
-        // Appended for the owner's direction of 14 December 2026: each waits on OD-PQ-CANDIDATE.
+        // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
         "G2-PQ-EMERGENCY",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
@@ -218,12 +218,37 @@ describe("Generation-2 admission — the matrix", function () {
         "K-RETIRE",
         "K-SECURITY-PROFILE",
       ]);
-      for (const [id, row] of failing)
-        expect(blocking.has(row.blockedOnDecision ?? ""), `${id} names ${row.blockedOnDecision}`).to.equal(true);
+      // Since the owner's final decision of 14 December 2026, a failure that no owner decision can answer names none:
+      // the post-quantum rows, and K-SECURITY-PROFILE, whose decision (OD-SECURITY-PROFILE) is answered.
+      const implementation = failing.filter(([, r]) => r.blockedOnDecision === undefined).map(([id]) => id);
+      expect(implementation.sort(), "implementation failures").to.deep.equal([
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
+        "K-SECURITY-PROFILE",
+      ]);
+      const decisionBlocked = failing.filter(([, r]) => r.blockedOnDecision !== undefined);
+      expect(decisionBlocked.map(([id]) => id).sort(), "failures an open decision answers").to.deep.equal([
+        "K-12-VETO",
+        "K-13",
+        "K-13-NONFUNGIBLE",
+        "K-7",
+        "K-RETIRE",
+      ]);
+      for (const [id, row] of decisionBlocked)
+        expect(blocking.has(row.blockedOnDecision!), `${id} names ${row.blockedOnDecision}`).to.equal(true);
       for (const [id, row] of Object.entries(MATRIX))
         if (row.classification !== "FAIL") expect(row.blockedOnDecision, id).to.equal(undefined);
       expect([...blocking].sort(), "and every blocking decision answers a row").to.deep.equal(
-        [...new Set(failing.map(([, r]) => r.blockedOnDecision!))].sort(),
+        [...new Set(decisionBlocked.map(([, r]) => r.blockedOnDecision!))].sort(),
       );
     });
 
@@ -412,31 +437,39 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict([pass, residual], [blocking], ["a violation"])).to.equal("GEN2_NOT_ADMITTED");
     });
 
-    it("on the real matrix it is GEN2_ADMISSION_BLOCKED, on the four decisions named", function () {
+    it("on the real matrix it is GEN2_NOT_ADMITTED: twelve rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
       expect(
         deriveAdmissionVerdict(Object.values(MATRIX), OWNER_DECISIONS, executionProblems(readRunRecord())),
-      ).to.equal("GEN2_ADMISSION_BLOCKED");
+      ).to.equal("GEN2_NOT_ADMITTED");
       expect(
         OWNER_DECISIONS.filter((d) => d.blocksAdmission)
           .map((d) => d.id)
           .sort(),
-      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-PQ-CANDIDATE", "OD-RECOVERY-LOCALITY"]);
+      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
+      const approved = OWNER_DECISIONS.find((d) => d.id === "OD-PQ-CANDIDATE")!;
+      expect(approved.blocksAdmission, "OD-PQ-CANDIDATE is approved and blocks nothing").to.equal(false);
+      expect(approved.ownerDecisionRequired).to.equal(false);
     });
 
-    it("IF amended text made every row blocked on a text decision pass, the post-quantum rows would still block these bytes, and answering OD-PQ-CANDIDATE could not admit them: they are transitional-classical. A hypothetical over the function: the amended rows are not written here", function () {
+    it("IF amended text made every row an open decision answers pass, these bytes would still not be admitted, because no answer passes an implementation failure; and IF a candidate passed the implementation failures, the open decisions would still block it. A hypothetical over the function: neither the amended rows nor that candidate is written here", function () {
       const textDecisions = new Set(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
       const amended = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" && textDecisions.has(r.blockedOnDecision ?? "")
           ? { ...r, classification: "PASS" as const, blockedOnDecision: undefined }
           : r,
       );
-      const textAnswered = OWNER_DECISIONS.map((d) => (textDecisions.has(d.id) ? { ...d, blocksAdmission: false } : d));
-      expect(deriveAdmissionVerdict(amended, textAnswered, []), "the post-quantum rows still block").to.equal(
-        "GEN2_ADMISSION_BLOCKED",
-      );
       const allAnswered = OWNER_DECISIONS.map((d) => ({ ...d, blocksAdmission: false }));
       expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
         "GEN2_NOT_ADMITTED",
+      );
+      // A different candidate that passed the twelve implementation failures would still wait on the open decisions.
+      const implementationMet = Object.values(MATRIX).map((r) =>
+        r.classification === "FAIL" && r.blockedOnDecision === undefined
+          ? { ...r, classification: "PASS" as const }
+          : r,
+      );
+      expect(deriveAdmissionVerdict(implementationMet, OWNER_DECISIONS, []), "the open decisions still block").to.equal(
+        "GEN2_ADMISSION_BLOCKED",
       );
       // The function-level hypothetical this test held before 14 December 2026, kept: were every failing row to pass,
       // nothing else in the matrix would stand between a candidate and an admission with residuals.

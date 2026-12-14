@@ -177,8 +177,11 @@ Record: [`ERC20_SPEND_PLANE_MEASUREMENT.md`](ERC20_SPEND_PLANE_MEASUREMENT.md); 
 
 Whether measured Variant A may become the canonical Generation-2 candidate was then adjudicated against a bar
 committed before the candidate existed. The candidate in `generation-2/` is Variant A plus the smallest change for each
-failing row this lane could close. **It is not canonical: the verdict is `GEN2_ADMISSION_BLOCKED`**, on four owner
-decisions where the kernel and the architecture's text disagree, on every kernel here including this one. Record:
+failing row this lane could close. **It is not canonical: the verdict is `GEN2_NOT_ADMITTED`** since 14 December 2026,
+because the candidate fails the post-quantum rows, which no owner decision answers: it is transitional-classical
+([`docs/GEN2_POST_QUANTUM_REQUIREMENT.md`](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md)). Before then the verdict was
+`GEN2_ADMISSION_BLOCKED`, on four owner decisions where the kernel and the architecture's text disagree, on every kernel
+here including this one; three of them are still open. Record:
 [`GEN2_ADMISSION.md`](GEN2_ADMISSION.md); map: [`generation-2/README.md`](generation-2/README.md); receipts
 `GEN2_*.json`; suites `test/Gen2*.test.ts` and `generation-2/test/`.
 

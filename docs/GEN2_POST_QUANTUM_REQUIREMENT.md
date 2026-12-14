@@ -98,6 +98,15 @@ Where things stand on 14 December 2026:
 | An emergency recovery mechanism meeting PQR-7 | none |
 | Implemented, Enforced, Assured or Production-ready post-quantum authorization | none |
 
+The owner's final decision of 14 December 2026 keeps four things apart:
+
+| What | State |
+| --- | --- |
+| The existing candidate's admission verdict | `GEN2_NOT_ADMITTED` ([GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md)) |
+| The Generation-2 development program | BLOCKED, pending a compliant implementation, its verification and its assurance |
+| This requirement's maturity | Specified |
+| Production authorization | Not granted |
+
 ## 5. The security profile
 
 - Each admitted generation binds exactly **one** security profile, fixed in its code and readable offline.
@@ -211,7 +220,7 @@ No engagement is implied.
 | Place | What |
 | --- | --- |
 | [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`; appended, none relaxing a registered row |
-| [GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md) | the rows FAIL on the candidate, blocked on owner decision `OD-PQ-CANDIDATE`; the verdict stays `GEN2_ADMISSION_BLOCKED` |
+| [GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md) | the rows FAIL on the candidate as implementation failures, which no owner decision answers, so they name none; the verdict is `GEN2_NOT_ADMITTED` |
 | [Vault_vNext_Architecture.md](Vault_vNext_Architecture.md) §4.3b | the requirements as named invariants |
 | [BASE_MAINNET_PRODUCTION_GATES.md](BASE_MAINNET_PRODUCTION_GATES.md) | PG-01, PG-04, PG-05 and PG-13 amended; new hard gate PG-16 and stop condition ST-11; every gate OPEN |
 | [THREAT_MODEL.md](THREAT_MODEL.md), [SECURITY.md](../SECURITY.md), [ZK_PQ_Status_Matrix.md](ZK_PQ_Status_Matrix.md), [Security_Assumptions.md](Security_Assumptions.md) | the requirement, stated as not met |
@@ -234,8 +243,7 @@ Each earlier statement stays in place with a notice. History is not rewritten.
 
 ## 11. What is not done
 
-These are the remaining engineering dependencies. Each waits on a separate owner direction (`OD-PQ-CANDIDATE`), and
-none is started here:
+These are the remaining engineering dependencies, and none is started here:
 
 - a verifier class, and a provenance root that creates it, that verifies the post-quantum signature itself (PQR-3), with its adapter;
 - key registration that refuses degenerate keys and binds key identity (PQR-9);
@@ -245,4 +253,9 @@ none is started here:
 - measured costs under the cap and on Base (PQR-11);
 - the assurance sequence (PQR-10) and CI jobs for the suites.
 
-Until a candidate that does these things is built and measured, Generation 2 is **Specified** and nothing more.
+On 14 December 2026 the owner approved a separate candidate engineering effort for them (`OD-PQ-CANDIDATE`), for
+architecture research, feasibility assessment, isolated prototyping and evidence generation only. It authorizes no
+production implementation, real-value deployment, admission, or relaxation of any requirement in this document.
+
+Until a candidate that does these things is built and measured, Generation 2 is **Specified** and nothing more, and its
+development program is BLOCKED.

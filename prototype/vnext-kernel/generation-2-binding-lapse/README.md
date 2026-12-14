@@ -6,6 +6,10 @@
 > asset. Nothing was deployed, no network configuration exists, and no real token or address appears anywhere in
 > this tree. It changes no verdict: Generation 2 stays `GEN2_ADMISSION_BLOCKED`, `PRODUCTION_BASE_USDC = NOT_ADMITTED`
 > and `MAINNET_REAL_FUNDS = NOT_APPROVED`. The repository's real-funds warnings are unchanged.
+>
+> *Since 14 December 2026 the Generation-2 candidate's verdict is `GEN2_NOT_ADMITTED`, under the post-quantum
+> requirement ([`../GEN2_ADMISSION.md`](../GEN2_ADMISSION.md)). The sentence above records this tree's own effect, which
+> is still none.*
 
 What this tree establishes, and what it does not, is in [`BINDING_LAPSE_CANDIDATE.md`](BINDING_LAPSE_CANDIDATE.md).
 Who can do what on this kernel, function by function, is in [`AUTHORITY_INVENTORY.md`](AUTHORITY_INVENTORY.md).
