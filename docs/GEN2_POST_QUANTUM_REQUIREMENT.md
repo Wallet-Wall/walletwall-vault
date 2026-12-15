@@ -187,6 +187,13 @@ MUST have every property below.
 | Replay resistance | A one-time nonce domain and a deadline, so that one signature authorizes one act, once |
 | Collision and second-preimage resistance | Wherever the message is hashed before it is signed, at least the bound profile's strength, by the rule below |
 
+**The key identity** (interpreted 15 December 2026). The complete authorization message MUST bind the intended signing
+key identity, directly or through an unambiguous, authenticated commitment that meets the applicable security-strength
+requirement. The binding of the public key inside a signing construction (ML-DSA's tr inside μ, SLH-DSA's PK.seed and
+PK.root inside H_msg) does not by itself put the key identity in the authorization message. A key identifier alone is
+insufficient unless its binding to the actual verification key is independently established. The evidence MUST
+evaluate key substitution, rotation, generation binding and cross-role replay.
+
 **Deployment identity** (owner decision, 14 December 2026). The canonical authorization message binds the complete
 deployment identity: the applicable chain, root, factory, implementation, vault, generation, authority and
 security-profile identities.
@@ -214,6 +221,13 @@ security-profile identities.
 **The signing constructions are distinct, and for each signature scheme and authorization role the bound profile
 names exactly one** (section 5). They are not interchangeable: each signs a different input, and a verifier for one
 MUST NOT accept a signature made under another, or one made for another role.
+
+_Interpreted 15 December 2026:_ this sentence and the one-construction requirement apply to every reachable
+authorization path, not necessarily to every entry point a general-purpose verifier contract exposes. A verifier that
+exposes more than one construction is admissible only if the vault's authorization architecture demonstrably prevents
+an unintended construction from being selected, substituted or accepted. The evidence MUST include attributable
+negative controls demonstrating it: a signature made under each unintended construction is refused on every reachable
+path, each refusal attributable to that prevention, and no input selects another entry point, verifier or construction.
 
 **ML-DSA (FIPS 204).**
 
@@ -422,6 +436,7 @@ Each earlier statement stays in place with a notice. History is not rewritten.
 | Sections 5 and 5b and row `G2-PQ-MESSAGE-BINDING`: the bound profile "names exactly one" signing construction, and the message binds "the chain, the vault, the generation and the acting authority" | **Interpreted 14 December 2026:** exactly one construction per signature scheme and authorization role, and the complete deployment identity at full native width, with strength-preserving commitments; SLH-DSA stated in FIPS 205 terms. Sections 5 and 5b carry the interpretation; the appended row `G2-PQ-MESSAGE-BINDING` keeps its statement and is narrowed by `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` |
 | Section 2: an act that can only refuse and stays classical is "bounded in count or time"; section 6a condition 3's "failure domain", not defined; section 6a, silent on the strength of the emergency destination | **Decided 15 December 2026:** classical-only refusal authority is bounded in its cumulative effect, and any renewal of containment beyond the admitted bound requires post-quantum authorization; the failure domain includes the cryptographic assumption family, with five kinds of independence distinguished; the emergency destination preserves or exceeds the originating vault's admitted effective profile over its whole boundary (condition 7). The appended rows `G2-PQ-SCOPE` and `G2-PQ-EMERGENCY` keep their statements and are narrowed by `G2-PQ-REFUSAL-BOUND`, `G2-PQ-EMERGENCY-DESTINATION` and `G2-PQ-EMERGENCY-FAILURE-DOMAIN`; for Generation 2 the architecture's `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND` keep their statements and are narrowed by `I-PQ-REFUSAL-BOUND` |
 | Section 5b: "negative controls that refuse" each kind of replay, without saying what must refuse it | **Interpreted 15 December 2026:** a control counts only when its refusal comes from the signature over the bound field, and a refusal by an unsigned echo of a signed field does not. The appended row `G2-PQ-DEPLOYMENT-IDENTITY` keeps its statement; section 5b and `I-PQ-DEPLOYMENT-IDENTITY` carry the interpretation |
+| Section 5b: "the key identity (PQR-9)" in the generation and authority binding, and "a verifier for one MUST NOT accept a signature made under another" | **Interpreted 15 December 2026:** the complete authorization message must bind the intended signing key identity, directly or through an unambiguous, authenticated commitment of the required strength, and a construction's internal binding of the public key does not by itself do so; the one-construction rule applies to every reachable authorization path, and a verifier exposing more than one construction is admissible only where the vault demonstrably prevents an unintended one from being selected, substituted or accepted, and the evidence must include attributable negative controls demonstrating it. The appended rows `G2-PQ-MESSAGE-BINDING` and `G2-PQ-CONSTRUCTION-PER-ROLE` keep their statements; section 5b, `I-PQ-MESSAGE-BINDING` and `I-PQ-CONSTRUCTION-PER-ROLE` carry the interpretation |
 
 ## 11. What is not done
 

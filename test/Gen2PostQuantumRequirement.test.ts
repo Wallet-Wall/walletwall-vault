@@ -209,6 +209,16 @@ const DETECT = {
     /\b(?:cryptographic[- ](?:family|assumption)|assumption[- ]family|family independence|failure domain)\b/i.test(s) &&
     /\b(?:establish\w*|provid\w*|gives?|suffic\w*|counts? as|achiev\w*|meets?|satisf\w*|is|are)\b/i.test(s) &&
     !NEGATION.test(s),
+  // 15 December 2026, key identity: a bare key identifier taken as the binding.
+  keyIdentifierAlone: (s: string): boolean =>
+    /\bkey (?:identifier|id)s?\b[^.;]{0,60}?\b(?:alone|by itself|on its own)\b/i.test(s) &&
+    /\b(?:suffic\w*|is enough|binds|satisf\w*|establish\w*)\b/i.test(s) &&
+    !NEGATION.test(s),
+  // 15 December 2026, key identity: a construction's internal binding of the public key taken for the message's.
+  internalKeyBindingSuffices: (s: string): boolean =>
+    /(?:\btr\b[^.;]{0,30}μ|PK\.seed|PK\.root|internal binding of the public key|construction's own binding)/i.test(s) &&
+    /\b(?:satisf\w*|suffic\w*|is enough|puts the key identity|meets?|counts? as)\b/i.test(s) &&
+    !NEGATION.test(s),
 };
 
 /**
@@ -969,6 +979,45 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       expect(row("G2-PQ-DEPLOYMENT-IDENTITY")).to.include(
         "The evidence includes negative controls that refuse cross-chain, cross-deployment, cross-generation, cross-role and cross-implementation replay.",
       );
+    });
+
+    it("binds the key identity in the message itself, and enforces one construction on every reachable path (interpreted 15 December 2026)", function () {
+      for (const words of [
+        "**The key identity** (interpreted 15 December 2026). The complete authorization message MUST bind the intended signing key identity, directly or through an unambiguous, authenticated commitment that meets the applicable security-strength requirement.",
+        "The binding of the public key inside a signing construction (ML-DSA's tr inside μ, SLH-DSA's PK.seed and PK.root inside H_msg) does not by itself put the key identity in the authorization message.",
+        "A key identifier alone is insufficient unless its binding to the actual verification key is independently established.",
+        "The evidence MUST evaluate key substitution, rotation, generation binding and cross-role replay.",
+        "_Interpreted 15 December 2026:_ this sentence and the one-construction requirement apply to every reachable authorization path, not necessarily to every entry point a general-purpose verifier contract exposes.",
+        "A verifier that exposes more than one construction is admissible only if the vault's authorization architecture demonstrably prevents an unintended construction from being selected, substituted or accepted.",
+        "The evidence MUST include attributable negative controls demonstrating it: a signature made under each unintended construction is refused on every reachable path, each refusal attributable to that prevention, and no input selects another entry point, verifier or construction.",
+        "the one-construction rule applies to every reachable authorization path, and a verifier exposing more than one construction is admissible only where the vault demonstrably prevents an unintended one from being selected, substituted or accepted, and the evidence must include attributable negative controls demonstrating it",
+        "the complete authorization message must bind the intended signing key identity, directly or through an unambiguous, authenticated commitment of the required strength",
+      ])
+        expect(req, words).to.include(words);
+      expect(invariant("I-PQ-MESSAGE-BINDING")).to.include(
+        "_Interpreted 15 December 2026: the complete authorization message must bind the intended signing key identity, directly or through an unambiguous, authenticated commitment of the required strength;",
+      );
+      expect(invariant("I-PQ-CONSTRUCTION-PER-ROLE")).to.include(
+        "_Interpreted 15 December 2026: it applies to every reachable authorization path, not necessarily to every entry point of a general-purpose verifier;",
+      );
+      expect(row("G2-PQ-MESSAGE-BINDING")).to.include("and the bound profile names exactly one.");
+      expect(DETECT.keyIdentifierAlone("A key identifier alone suffices.")).to.equal(true);
+      expect(
+        DETECT.keyIdentifierAlone(
+          "A key identifier alone is insufficient unless its binding to the actual verification key is independently established.",
+        ),
+      ).to.equal(false);
+      expect(scan(DETECT.keyIdentifierAlone)).to.deep.equal([]);
+      expect(DETECT.internalKeyBindingSuffices("ML-DSA's tr inside μ satisfies the key identity binding.")).to.equal(
+        true,
+      );
+      expect(
+        DETECT.internalKeyBindingSuffices(
+          "The binding of the public key inside a signing construction (ML-DSA's tr inside μ, SLH-DSA's PK.seed and PK.root inside H_msg) does not by itself put the key identity in the authorization message.",
+        ),
+      ).to.equal(false);
+      expect(scan(DETECT.internalKeyBindingSuffices)).to.deep.equal([]);
+      expect(scan(DETECT.negotiationPermitted)).to.deep.equal([]);
     });
 
     it("freezes the specification: only a material defect, a contradiction or a demonstrated deficiency reopens it", function () {
