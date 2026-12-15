@@ -465,8 +465,11 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
 
     it("states FIPS 204 section 5.4's external-hash strength rule, 192 bits for category 3, and nothing weakens it", function () {
       expect(req).to.include("FIPS 204 §5.4 requires an approved hash function or XOF");
-      expect(req).to.include("at least 192 bits of classical collision and second-preimage strength");
-      expect(req).to.include("at least 384 bits");
+      // The whole sentence of the FIPS 204 rule: the same words also appear in the deployment-identity rule, so a
+      // fragment would still be found if this rule alone were weakened (mutation control H4 showed it).
+      expect(req).to.include(
+        "The external hash MUST provide **at least 192 bits of classical collision and second-preimage strength**, from a digest of **at least 384 bits**.",
+      );
       expect(req).to.include("MUST NOT be the sole binding to the authorization message");
       expect(binding.statement).to.include("at least 192 bits, from a digest of at least 384 bits, for category 3");
       expect(binding.statement).to.include("A generic 256-bit digest is never the sole binding to the message");
