@@ -120,8 +120,12 @@ The owner's final decision of 14 December 2026 keeps four things apart:
 - The security category of an algorithm is not the achieved security of the vault. A category describes one
   scheme's parameters; the vault's security also rests on the verifier's correctness, the composition, the keys,
   every alternative path and the chain it runs on.
-- The profile names exactly one signing construction, with its parameters, and the canonical encoding of the
-  authorization message (section 5b).
+- For each signature scheme and authorization role, the profile binds exactly one signing construction, with its
+  parameter set, encoding and domain, and the canonical encoding of the authorization message (section 5b). Different
+  roles may use different approved schemes and constructions. There is no runtime negotiation, no implicit
+  substitution, no cross-role signature reuse, no silent fallback and no security-profile downgrade. It does not
+  select the final emergency verification scheme. _Interpreted by owner decision, 14 December 2026: as first written,
+  the profile "names exactly one" signing construction, which means one per signature scheme and authorization role._
 
 The architecture's `SecurityProfile` lattice (§12) stays unbuilt. A generation with one fixed profile has no
 transition for it to judge.
@@ -155,7 +159,7 @@ MUST have every property below.
 | Property | Requirement |
 | --- | --- |
 | Unambiguous canonical encoding | Exactly one encoding per act, and no two acts with the same encoding: fixed-width or length-prefixed fields in a fixed order |
-| Complete authorization-message binding | Every field that determines the act's effect is inside the signed message: the operation and all of its parameters |
+| Complete authorization-message binding | Every field that determines the act's effect is inside the signed message: the operation and all of its parameters, and the complete deployment identity (below) |
 | Explicit domain separation | A context distinct from every other protocol, every other message type and every other use of the key (PQR-3) |
 | Signature-mode and algorithm binding | The signature's identifier, its context or the message names the algorithm, the parameter set and the signing construction, so that a signature made under one is never accepted as another |
 | Security-profile binding | The message names the bound security profile (section 5) |
@@ -163,8 +167,29 @@ MUST have every property below.
 | Replay resistance | A one-time nonce domain and a deadline, so that one signature authorizes one act, once |
 | Collision and second-preimage resistance | Wherever the message is hashed before it is signed, at least the bound profile's strength, by the rule below |
 
-**The signing constructions are distinct, and the bound profile names exactly one.** They are not interchangeable:
-each signs a different input, and a verifier for one MUST NOT accept a signature made under another.
+**Deployment identity** (owner decision, 14 December 2026). The canonical authorization message binds the complete
+deployment identity: the applicable chain, root, factory, implementation, vault, generation, authority and
+security-profile identities.
+
+- Each identifier keeps its complete native width, and no wider commitment is truncated. The vault's 160-bit address
+  alone is never a sufficient deployment identity.
+- Where a commitment stands for an identity the message binds, or for the action's parameters, its construction is
+  explicitly specified and preserves the admitted security strength: at category 3, at least 192 bits of classical
+  collision and second-preimage strength. This includes the deployment identities, and authority identities such as a
+  post-quantum key identity or a guardian roster's commitment to its seats' keys.
+- The bound identity of a root, factory or implementation determines its code and its creation-time effects, or the
+  candidate establishes those effects another stated way, such as construction verified by a pinned deployer. A
+  runtime code hash alone says what code an account runs, not what its creation did.
+- A migration or an authorized implementation change leaves no earlier authorization valid, because the identity that
+  authorization binds is no longer the deployment's.
+- The evidence includes negative controls that refuse cross-chain, cross-deployment, cross-generation, cross-role and
+  cross-implementation replay.
+
+**The signing constructions are distinct, and for each signature scheme and authorization role the bound profile
+names exactly one** (section 5). They are not interchangeable: each signs a different input, and a verifier for one
+MUST NOT accept a signature made under another, or one made for another role.
+
+**ML-DSA (FIPS 204).**
 
 | Construction | What is signed | Rule |
 | --- | --- | --- |
@@ -173,8 +198,8 @@ each signs a different input, and a verifier for one MUST NOT accept a signature
 | **HashML-DSA** (FIPS 204 §5.4.1: a pre-hash, with a domain separator and the DER-encoded OID of the hash function or XOF) | the pre-hash of the canonical authorization message | The strength rule below |
 | **Application-level digest signing** (the application hashes the message and signs the digest as the message) | an application digest of the canonical authorization message | The strength rule below, and never a generic 256-bit digest |
 
-**The strength rule.** Where the message is hashed before it is signed, at the application level or by HashML-DSA,
-FIPS 204 §5.4 requires an approved hash function or XOF (for example from FIPS 180 or FIPS 202) that provides at least
+**The strength rule (FIPS 204, ML-DSA).** Where the message is hashed before it is signed, at the application level or
+by HashML-DSA, FIPS 204 §5.4 requires an approved hash function or XOF (for example from FIPS 180 or FIPS 202) that provides at least
 λ bits of classical security strength against both collision and second-preimage attacks, which takes a digest of at
 least 2λ bits. For the category 3 minimum (ML-DSA-65, λ = 192):
 
@@ -188,6 +213,31 @@ least 2λ bits. For the category 3 minimum (ML-DSA-65, λ = 192):
   construction.
 - **A hash establishes no post-quantum authorization by itself**, SHA-512 included. Only the verification of the
   post-quantum signature does (section 6).
+
+**SLH-DSA (FIPS 205).** _Added by owner decision, 14 December 2026._ The eight properties apply equally to an SLH-DSA
+leg, the emergency leg included. Its construction is stated in FIPS 205's own terms, not ML-DSA's.
+
+| Construction | What is signed | Rule |
+| --- | --- | --- |
+| **Pure SLH-DSA** (FIPS 205 §10.2.1, `slh_sign` with a context string; domain separator zero) | the canonical authorization message itself | **Preferred where feasible.** FIPS 205 §10.2: "In general, the pure version is preferred." |
+| **HashSLH-DSA** (FIPS 205 §10.2.2, `hash_slh_sign`; domain separator one and the DER-encoded OID of the hash function or XOF) | the pre-hash of the canonical authorization message | The FIPS 205 strength rule below |
+| **Application-level pre-hashing** (the application hashes the message and signs the digest with SLH-DSA) | an application digest of the canonical authorization message | The FIPS 205 strength rule below, and never a generic 256-bit digest |
+
+**The strength rule (FIPS 205, SLH-DSA).** Where the message is hashed before it is signed, at the application level or
+by HashSLH-DSA, FIPS 205 §10.2 requires an approved hash function or XOF that provides at least 8n bits of classical
+security strength against both collision and second-preimage attacks, which takes a digest of at least 2n bytes. The
+category 3 parameter sets have n = 24:
+
+- The external hash MUST provide **at least 192 bits** of classical collision and second-preimage strength, from a
+  digest of **at least 48 bytes**, from an appropriate approved hash function or XOF.
+- FIPS 205 says SHA-256 and SHAKE128 are only appropriate for category 1 parameter sets.
+- **SLH-DSA's internal hash-function requirements are not its external message-binding requirements.** FIPS 205 says
+  collisions on its internal functions are believed to have no adverse effect on its security, while collisions on
+  the function that computes a digest of the content can result in forged messages. The rule above governs the
+  external binding.
+- The bullets of the FIPS 204 rule on generic 256-bit digests, truncation, SHA-512 and what a hash establishes apply
+  to SLH-DSA as well.
+- Stating these requirements does not select SLH-DSA as the final emergency scheme.
 
 ## 6. What is never evidence of post-quantum verification
 
@@ -216,6 +266,9 @@ The following also apply:
 - No recovery algorithm or implementation is selected here.
 - SLH-DSA (FIPS 205) and other standards-backed approaches may be evaluated separately. A lower-category alternative
   does not qualify merely because it is post-quantum.
+- For an SLH-DSA emergency leg, pure SLH-DSA is the preferred experimental baseline where feasible. Any alternative
+  construction is explicitly identified, justified and independently evaluated, and the eight properties and the
+  FIPS 205 strength rule of section 5b apply to it. Nothing here selects SLH-DSA as the final emergency scheme.
 - A hash-preimage exit is a research candidate, not an admitted exception. Any future exception requires evidence
   and a separate owner decision.
 - **If no compliant recovery architecture is available, the generation stays blocked from production admission.**
@@ -270,7 +323,7 @@ No engagement is implied.
 
 | Place | What |
 | --- | --- |
-| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`, and `G2-PQ-MESSAGE-BINDING` (which narrows `G2-PQ-SCOPE`, for section 5b); appended, none relaxing a registered row |
+| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`, and `G2-PQ-MESSAGE-BINDING` (which narrows `G2-PQ-SCOPE`, for section 5b), then `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` (which narrow `G2-PQ-MESSAGE-BINDING`); appended, none relaxing a registered row |
 | [GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md) | the rows FAIL on the candidate as implementation failures, which no owner decision answers, so they name none; the verdict is `GEN2_NOT_ADMITTED` |
 | [Vault_vNext_Architecture.md](Vault_vNext_Architecture.md) §4.3b | the requirements as named invariants |
 | [BASE_MAINNET_PRODUCTION_GATES.md](BASE_MAINNET_PRODUCTION_GATES.md) | PG-01, PG-04, PG-05 and PG-13 amended; new hard gate PG-16 and stop condition ST-11; every gate OPEN |
@@ -292,6 +345,7 @@ Each earlier statement stays in place with a notice. History is not rewritten.
 | GEN2_ADMISSION.md 10.2 ("Yes, unchanged") and OD-SECURITY-PROFILE's recommendation (A), "defer again" | **Superseded:** 10.2 is answered no for Generation 2, and the profile is section 5 above |
 | The verifier spike's README, resting the Generation-2 requirement on a record outside this repository | It now rests on this document |
 | PQR-1, the invariant I-PQ-AUTHORIZATION-MANDATORY and row `G2-PQ-SCOPE` as first written: a post-quantum signature "over that act's digest" | **Corrected 14 December 2026:** over the act's complete, canonical, domain-separated authorization message (section 5b). PQR-1 and the invariant carry a correction notice; the appended row `G2-PQ-SCOPE` keeps its statement and is narrowed by `G2-PQ-MESSAGE-BINDING` |
+| Sections 5 and 5b and row `G2-PQ-MESSAGE-BINDING`: the bound profile "names exactly one" signing construction, and the message binds "the chain, the vault, the generation and the acting authority" | **Interpreted 14 December 2026:** exactly one construction per signature scheme and authorization role, and the complete deployment identity at full native width, with strength-preserving commitments; SLH-DSA stated in FIPS 205 terms. Sections 5 and 5b carry the interpretation; the appended row `G2-PQ-MESSAGE-BINDING` keeps its statement and is narrowed by `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` |
 
 ## 11. What is not done
 
@@ -299,6 +353,8 @@ These are the remaining engineering dependencies, and none is started here:
 
 - a verifier class, and a provenance root that creates it, that verifies the post-quantum signature itself (PQR-3), with its adapter;
 - a signing construction and a canonical authorization-message encoding that meet section 5b, named by the bound profile;
+- one construction per signature scheme and authorization role, and the deployment identity bound at full native width
+  with strength-preserving commitments, with the replay negative controls section 5b requires;
 - key registration that refuses degenerate keys and binds key identity (PQR-9);
 - the emergency recovery mechanism (PQR-7), evaluated and selected separately;
 - the bound security profile (section 5) in a kernel;

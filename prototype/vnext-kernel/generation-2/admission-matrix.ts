@@ -1306,6 +1306,28 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
       ],
     },
   },
+  // ---- Appended for the owner's decision of 14 December 2026 interpreting section 5b (RQ-1, RQ-2, RQ-3). ----
+  // Both narrow G2-PQ-MESSAGE-BINDING, whose statement is unchanged. Implementation failures like the rows above.
+  "G2-PQ-DEPLOYMENT-IDENTITY": {
+    classification: "FAIL",
+    note: "No post-quantum signature over any message. The signed struct binds the chain id and address(this), the 160-bit vault address, through the domain separator, and no root, factory or implementation identity; the parameters enter as a 32-byte Keccak-256 commitment and the post-quantum key identity is a 32-byte Keccak-256 hash, neither keeping category 3's collision strength.",
+    evidence: {
+      tests: [
+        [VA, "REAL ROOT: spend, policy, verifier change"],
+        [VA, "CONSULT 2, FIXTURE ROOT, ARMED"],
+      ],
+    },
+  },
+  "G2-PQ-CONSTRUCTION-PER-ROLE": {
+    classification: "FAIL",
+    note: "No post-quantum signing construction is bound for any role: the floor is four flat fields, and any installed verifier is handed the act's 32-byte digest whatever the role.",
+    evidence: {
+      tests: [
+        [VA, "REAL ROOT: spend, policy, verifier change"],
+        [KR, "the floor is four flat fields"],
+      ],
+    },
+  },
 };
 
 /**

@@ -259,7 +259,10 @@ Its binding condition is also sharper than the third condition above: the signat
 canonical, domain-separated authorization message, which names the chain, the vault, the generation, the acting
 authority, the signature mode and the security profile and carries a one-time nonce. A construction that hashes the
 message first keeps the bound profile's strength, and a generic 256-bit digest is never the sole binding (requirement
-section 5b, corrected 14 December 2026).
+section 5b, corrected 14 December 2026). The deployment identity it binds is complete and at full native width: the
+chain, root, factory, implementation, vault, generation, authority and security-profile identities. The vault's
+160-bit address alone is not enough, and replay across chains, deployments, generations, roles or implementations is
+refused (interpreted 14 December 2026).
 
 ### What a vault cannot protect
 

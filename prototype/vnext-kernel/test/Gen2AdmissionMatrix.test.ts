@@ -156,6 +156,8 @@ describe("Generation-2 admission — the matrix", function () {
         .sort();
       expect(failedOnA).to.deep.equal([
         // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
@@ -201,6 +203,8 @@ describe("Generation-2 admission — the matrix", function () {
       const failing = Object.entries(MATRIX).filter(([, r]) => r.classification === "FAIL");
       expect(failing.map(([id]) => id).sort()).to.deep.equal([
         // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
@@ -224,6 +228,8 @@ describe("Generation-2 admission — the matrix", function () {
       // the post-quantum rows, and K-SECURITY-PROFILE, whose decision (OD-SECURITY-PROFILE) is answered.
       const implementation = failing.filter(([, r]) => r.blockedOnDecision === undefined).map(([id]) => id);
       expect(implementation.sort(), "implementation failures").to.deep.equal([
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
@@ -440,7 +446,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict([pass, residual], [blocking], ["a violation"])).to.equal("GEN2_NOT_ADMITTED");
     });
 
-    it("on the real matrix it is GEN2_NOT_ADMITTED: thirteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
+    it("on the real matrix it is GEN2_NOT_ADMITTED: fifteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
       expect(
         deriveAdmissionVerdict(Object.values(MATRIX), OWNER_DECISIONS, executionProblems(readRunRecord())),
       ).to.equal("GEN2_NOT_ADMITTED");
@@ -465,7 +471,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
         "GEN2_NOT_ADMITTED",
       );
-      // A different candidate that passed the thirteen implementation failures would still wait on the open decisions.
+      // A different candidate that passed the fifteen implementation failures would still wait on the open decisions.
       const implementationMet = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" && r.blockedOnDecision === undefined
           ? { ...r, classification: "PASS" as const }
