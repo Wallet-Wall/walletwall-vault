@@ -2,14 +2,14 @@
   "schema": "vnext-kernel-gen2-admission-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "b788c8391f5aa88aa0323a265e2f4bc3ab5a6de8",
-    "tree": "a325b02a25848bee1023ccd45051da71deaf9ab8"
+    "head": "7585dddc4e2b523305931e3d69b0c2421bb88817",
+    "tree": "f1a31ac51bd7847cbd240fe83e3f8e031589c0a9"
   },
   "subjectInputs": {
-    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "a05fd6e320d0add64b0e4484589f78f44a1f7f3b4e80389bd4d067cdf7cd13ed",
+    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "4790434c97f5e1e895a9b3505e6cec564e18ed034932c45d8a755a05e4e11e1c",
     "prototype/vnext-kernel/generation-2/GEN2_GAS_RECORD.json": "e4323c6b90e4db989e60a4e0bcb62a9a1882299edf6e33d3ed59ab0ac6afd1d5",
     "prototype/vnext-kernel/generation-2/GEN2_RUN_RECORD.json": "5d2df475754e82c75f4db341cf4b4f7cc49cf34bc53a82055f6b8d55805777dc",
-    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "3a59e7987b353a1d25bd8e5a20ec0ae9da7fbc223b771cf7f61fdeac79528ecc",
+    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "f946ffe3cc78027f67b69d98fb74c5e3efe0239c4377ef1b6f310f7c74d20c33",
     "prototype/vnext-kernel/generation-2/authority/census.ts": "0d1042f73d7bbdaffd0fd2ff4c55c88cca0a71acb189a54d1bc8963a528d14a6",
     "prototype/vnext-kernel/generation-2/authority/gen2-authority-manifest.json": "69946ea1adc964315a8e4a0db775ef4436811933628975485440ab1d18b09172",
     "prototype/vnext-kernel/generation-2/compile.ts": "56b5025d6e272aa32e33df8e52276cb63c2d4049233c56fe06a845ecee07eca7",
@@ -42,7 +42,7 @@
     "SANCTIONS_CONTROL_REVIEW_REQUIRED",
     "PAYMENTS_PROVIDER_APPROVAL_REQUIRED_IF_APPLICABLE"
   ],
-  "evidenceRoot": "d52a7de62e19a5266bc1d0db0e100fbc468d05ce00a28399277e88bd5571437e",
+  "evidenceRoot": "c3b507f86d203d47fc3f16f66e93af49d6553fc67403d8cef97e282b45068b7d",
   "identity": {
     "schema": "vnext-kernel-gen2-candidate-identity.v1",
     "warning": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. An admission candidate is not approved for any network or any real value.",
@@ -196,7 +196,7 @@
   "matrixSummary": {
     "PASS_WITH_DECLARED_RESIDUAL": 7,
     "PASS": 46,
-    "FAIL": 20,
+    "FAIL": 23,
     "NOT_APPLICABLE": 2
   },
   "matrix": [
@@ -2740,6 +2740,98 @@
           [
             "Gen2KernelRows.test.ts",
             "the floor is four flat fields"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-REFUSAL-BOUND",
+      "concern": "a cumulative bound on classical-only refusal authority (narrows G2-PQ-SCOPE)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 2, classical refusal authority (owner decision of 15 December 2026); architecture 4.3b I-PQ-REFUSAL-BOUND, section 6 I-CONTAINMENT-BUDGET and I-VETO-BOUND; G2-PQ-SCOPE",
+      "statement": "Narrows G2-PQ-SCOPE, whose statement is unchanged: classical-only refusal authority is strictly bounded in its cumulative effect, not only per episode or window, and containment is judged by its cumulative duration. No sequence of classical-only acts (repeated renewals, rolling windows, guardian-quorum cancellation or any other classical-only mechanism) can delay a valid post-quantum-authorized recovery, or keep the vault contained, beyond the admitted cumulative bound, none can prevent such a recovery indefinitely, and any renewal mechanism capable of extending containment beyond the admitted bound requires post-quantum authorization. A rolling per-window allowance is not by itself a cumulative bound. Spending containment stays a refusal, distinct from asset-moving authority: it never moves assets or changes effective authority. The admitted bound is a quantitative parameter that candidate research proposes and the evidence measures; this row selects none.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS. Containment is entered on a classical quorum under a budget per rolling window, so a new episode is legal once the second-most-recent start is one window old: nothing bounds its cumulative duration, and no post-quantum authorization is needed to renew it. The quorum's cancellation of a recovery is classical and counted against nothing. Containment withholds spending and moves nothing, and recovery stays live in CONTAINED (K-10), so the distinction from asset-moving authority holds.",
+      "addedAfterRegistration": "Owner decision of 15 December 2026 on the final convergence review (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 2, 6a and 12): explicitly scoped narrowing of G2-PQ-SCOPE. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "Narrows G2-PQ-SCOPE, which fails on its own. Containment is entered on a classical quorum under a budget per rolling window, so a new episode is legal once the second-most-recent start is one window old: nothing bounds its cumulative duration, and no post-quantum authorization is needed to renew it. The quorum's cancellation of a recovery is classical and counted against nothing. Containment moves nothing and recovery stays live through it (K-10), so the distinction from asset-moving authority holds; K-11 still PASSes on its registered statement.",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2KernelRows.test.ts",
+            "a third episode inside the window is refused until the second-most-recent start is exactly one window old"
+          ],
+          [
+            "Gen2KernelRows.test.ts",
+            "the quorum's cancellation still works"
+          ],
+          [
+            "Gen2KernelRows.test.ts",
+            "recovery stays live in CONTAINED"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-EMERGENCY-DESTINATION",
+      "concern": "an emergency destination at least as strong as the vault (narrows G2-PQ-EMERGENCY)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 6a, condition 7 and the emergency destination (owner decision of 15 December 2026); architecture 4.3b I-PQ-EMERGENCY-DESTINATION; PQR-5; G2-PQ-EMERGENCY, G2-PQ-MIGRATION-FLOOR",
+      "statement": "Narrows G2-PQ-EMERGENCY, whose statement is unchanged: the emergency destination preserves or exceeds the originating vault's admitted effective security profile, evaluated over its complete downstream custody and authorization boundary, not merely its signature algorithm: its authorization, key binding, replay resistance, operational independence and recovery guarantees are each equivalent or stronger. The comparison holds when the relocation executes, not only when the destination is committed: the relocation checks the committed destination identity, its code included, at execution, and a destination whose custody or authorization boundary can be weakened after commitment, by any authority including its own, does not qualify. The chain of emergency destinations has no cycle: the destination's own emergency path never leads back to the originating vault or to any vault whose emergency path leads to it. Emergency relocation never downgrades security implicitly, and any exception requires a separate explicit owner decision and supporting evidence.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS. No post-quantum escape exists. The escape is guardian recovery under a classical quorum, which installs the credential and the verifier the quorum names, and nothing compares the boundary it leads to with the vault's admitted profile; a migration binding compares no profile either (G2-PQ-MIGRATION-FLOOR).",
+      "addedAfterRegistration": "Owner decision of 15 December 2026 on the final convergence review (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 2, 6a and 12): explicitly scoped narrowing of G2-PQ-EMERGENCY. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "Narrows G2-PQ-EMERGENCY, which fails on its own. No post-quantum escape exists: the escape is guardian recovery under a classical quorum, which installs the credential and the verifier the quorum names, and nothing compares the boundary it leads to with the vault's admitted profile, at commitment or at execution. A migration binding compares no profile either (G2-PQ-MIGRATION-FLOOR).",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "the guardian recovery escapes to a live verifier"
+          ],
+          [
+            "Gen2Migration.test.ts",
+            "a destination's generation is signed, and otherwise a label"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
+      "concern": "the emergency escape's failure domain, the cryptographic assumption family included (narrows G2-PQ-EMERGENCY)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 6a, condition 3 and the failure domain (owner decision of 15 December 2026); architecture 4.3b I-PQ-EMERGENCY-FAILURE-DOMAIN, I-PQ-EMERGENCY-INDEPENDENT; FIPS 204; FIPS 205 section 11.1; G2-PQ-EMERGENCY",
+      "statement": "Narrows G2-PQ-EMERGENCY, whose statement is unchanged: the primary verifier's failure domain includes its cryptographic assumption family. The failure-domain analysis distinguishes implementation, cryptographic-assumption, operational, execution-environment and key-management independence, and names every primitive the emergency path shares with the primary, down to the underlying permutation or compression function and counting every hash the path relies on (its message, identity and destination commitments, and the digest of any classical leg); independent implementations of ML-DSA give implementation redundancy, not cryptographic-family independence. The candidate states its admitted primary-verifier failure model explicitly, that model includes failure of the primary cryptographic assumption family, and the evidence demonstrates survivability under every failure the model admits and states, for each of the five kinds, whether the emergency path is independent of the primary. SLH-DSA and other appropriate standards-backed alternatives are evaluated and none is selected; while no compliant mechanism exists, the generation is not admissible.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS. No post-quantum escape exists and no primary-verifier failure model is stated. The escape is guardian recovery, which can install only a verifier the same root creates (K-14), and the only class that root creates is the primary's own (G2-PQ-SOUND-CLASS): nothing establishes independence from the primary's implementation or its assumption family.",
+      "addedAfterRegistration": "Owner decision of 15 December 2026 on the final convergence review (docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 2, 6a and 12): explicitly scoped narrowing of G2-PQ-EMERGENCY. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "Narrows G2-PQ-EMERGENCY, which fails on its own. No post-quantum escape exists and no primary-verifier failure model is stated. The escape can install only a verifier the same root creates (K-14), and the only class that root creates is the primary's own (G2-PQ-SOUND-CLASS): nothing establishes independence from the primary's implementation or its assumption family.",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "a mock verifier is refused at genesis, at setVerifier and at initiateRecovery"
+          ],
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "the guardian recovery escapes to a live verifier"
+          ],
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "REAL ROOT, ARMED: a verifier under an attacker's own attestor IS admissible"
           ]
         ]
       },
