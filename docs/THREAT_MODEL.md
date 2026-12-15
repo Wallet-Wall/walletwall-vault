@@ -262,7 +262,12 @@ message first keeps the bound profile's strength, and a generic 256-bit digest i
 section 5b, corrected 14 December 2026). The deployment identity it binds is complete and at full native width: the
 chain, root, factory, implementation, vault, generation, authority and security-profile identities. The vault's
 160-bit address alone is not enough, and replay across chains, deployments, generations, roles or implementations is
-refused (interpreted 14 December 2026).
+refused (interpreted 14 December 2026). A classical-only refusal is bounded in its cumulative effect: no renewal,
+rolling window or guardian-quorum cancellation on classical approvals alone can delay a valid post-quantum-authorized
+recovery, or keep the vault contained, beyond the admitted cumulative bound. The emergency escape's failure model
+includes failure of the primary cryptographic assumption family, and its destination is at least as strong as the
+vault over its whole custody and authorization boundary when the relocation executes (requirement sections 2 and 6a,
+decided 15 December 2026).
 
 ### What a vault cannot protect
 

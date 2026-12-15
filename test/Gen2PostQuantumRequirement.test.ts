@@ -54,6 +54,9 @@ const PQ_ROWS = [
   "G2-PQ-MESSAGE-BINDING",
   "G2-PQ-DEPLOYMENT-IDENTITY",
   "G2-PQ-CONSTRUCTION-PER-ROLE",
+  "G2-PQ-REFUSAL-BOUND",
+  "G2-PQ-EMERGENCY-DESTINATION",
+  "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
 ];
 
 const INVARIANTS = [
@@ -66,6 +69,9 @@ const INVARIANTS = [
   "I-PQ-NO-DOWNGRADE",
   "I-PQ-PROFILE-BOUND",
   "I-PQ-EMERGENCY-INDEPENDENT",
+  "I-PQ-EMERGENCY-FAILURE-DOMAIN",
+  "I-PQ-EMERGENCY-DESTINATION",
+  "I-PQ-REFUSAL-BOUND",
   "I-PQ-KEY-WELL-FORMED",
   "I-NO-INDISPENSABLE-OPERATOR",
 ];
@@ -97,7 +103,7 @@ const units = (text: string): string[] =>
 const NEGATION = /\b(?:not|never|no|none|nothing|cannot|insufficient|below|neither|nor)\b/i;
 
 /**
- * Detectors for the defects the owner's decision of 14 December 2026 names. Each takes one unit and says whether it
+ * Detectors for the defects the owner's decisions of 14 and 15 December 2026 name. Each takes one unit and says whether it
  * asserts the defect. A negated unit ("MUST NOT", "never", "no") asserts nothing. Every detector has positive and
  * negative controls below, so a clean scan means the detector could have fired.
  */
@@ -171,6 +177,37 @@ const DETECT = {
   slhSelected: (s: string): boolean =>
     (/SLH-DSA\b[^.]{0,80}\b(?:is|has been|was) (?:selected|chosen|the (?:selected|chosen|final))\b/i.test(s) ||
       /\bselect\w* SLH-DSA as (?:the )?(?:final )?emergency/i.test(s)) &&
+    !NEGATION.test(s),
+  // 15 December 2026, refusal: a classical refusal that may go on indefinitely or without a bound.
+  classicalRefusalUnbounded: (s: string): boolean =>
+    /\b(?:contain\w*|cancel\w*|refus\w*|veto\w*)\b/i.test(s) &&
+    /\b(?:indefinitely|forever|unbounded|without (?:a |any )?(?:bound|limit)|as often as|at will)\b/i.test(s) &&
+    /\b(?:may|can|is permitted|are permitted|allowed|acceptable)\b/i.test(s) &&
+    !NEGATION.test(s),
+  // 15 December 2026, destination: an emergency destination allowed to be weaker than the vault.
+  destinationDowngrade: (s: string): boolean =>
+    /\b(?:emergency|escape|relocat\w*)\b/i.test(s) &&
+    /\bdestination\b/i.test(s) &&
+    /\b(?:weaker|lower|downgrad\w*|less (?:secure|strong))\b/i.test(s) &&
+    /\b(?:may|can|is permitted|are permitted|allowed|acceptable)\b/i.test(s) &&
+    !NEGATION.test(s),
+  // 15 December 2026, destination: its security judged by its signature algorithm alone.
+  signatureAlgorithmAlone: (s: string): boolean =>
+    (/\bdestination\b[^.;]{0,120}?\bsignature (?:algorithm|scheme)\b[^.;]{0,40}?\b(?:alone|only|suffic\w*|is enough|by itself)\b/i.test(
+      s,
+    ) ||
+      /\bsignature (?:algorithm|scheme)\b[^.;]{0,40}?\b(?:alone|only|by itself)\b[^.;]{0,80}?\bdestination\b/i.test(
+        s,
+      )) &&
+    !NEGATION.test(s),
+  // 15 December 2026, failure domain: implementation redundancy taken for cryptographic-family independence.
+  implementationRedundancyCounts: (s: string): boolean =>
+    /\bML-DSA\b/.test(s) &&
+    /\b(?:second|another|two|multiple|independent(?:ly implemented)?)\b[^.]{0,40}\b(?:implementations?|verifiers?)\b/i.test(
+      s,
+    ) &&
+    /\b(?:cryptographic[- ](?:family|assumption)|assumption[- ]family|family independence|failure domain)\b/i.test(s) &&
+    /\b(?:establish\w*|provid\w*|gives?|suffic\w*|counts? as|achiev\w*|meets?|satisf\w*|is|are)\b/i.test(s) &&
     !NEGATION.test(s),
 };
 
@@ -319,11 +356,11 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       criteria: { id: string; measuredVariantA: string; statement: string; addedAfterRegistration?: string }[];
     };
 
-    it("end with the fourteen post-quantum rows, appended and marked, none measured as passing", function () {
+    it("end with the seventeen post-quantum rows, appended and marked, none measured as passing", function () {
       const ids = criteria.criteria.map((c) => c.id);
       expect(ids.slice(-PQ_ROWS.length)).to.deep.equal(PQ_ROWS);
       for (const c of criteria.criteria.slice(-PQ_ROWS.length)) {
-        expect(c.addedAfterRegistration, c.id).to.match(/^Owner (?:direction|decision) of 14 December 2026/);
+        expect(c.addedAfterRegistration, c.id).to.match(/^Owner (?:direction|decision) of 1[45] December 2026/);
         expect(c.measuredVariantA, c.id).to.equal("FAIL");
       }
     });
@@ -345,7 +382,7 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       for (const id of PQ_ROWS)
         expect(doc, id).to.match(
           new RegExp(
-            `\\| ${id} \\(appended 14 Dec 2026\\) \\|[^\\n]*\\| \\*\\*FAIL\\*\\*, an implementation failure \\|`,
+            `\\| ${id} \\(appended 1[45] Dec 2026\\) \\|[^\\n]*\\| \\*\\*FAIL\\*\\*, an implementation failure \\|`,
           ),
         );
       expect(doc, "no post-quantum row is decision-blocked").to.not.include("blocked on OD-PQ-CANDIDATE");
@@ -570,10 +607,10 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       expect(binding.statement).to.include("and the bound profile names exactly one.");
       for (const row of [identity, perRole])
         expect(row.statement, row.id).to.include("Narrows G2-PQ-MESSAGE-BINDING, whose statement is unchanged");
-      expect(criteria.slice(-2).map((c) => c.id)).to.deep.equal([
-        "G2-PQ-DEPLOYMENT-IDENTITY",
-        "G2-PQ-CONSTRUCTION-PER-ROLE",
-      ]);
+      const ids = criteria.map((c) => c.id);
+      const at = ids.indexOf("G2-PQ-DEPLOYMENT-IDENTITY");
+      expect(ids.slice(at, at + 2)).to.deep.equal(["G2-PQ-DEPLOYMENT-IDENTITY", "G2-PQ-CONSTRUCTION-PER-ROLE"]);
+      expect(at, "appended after the row they narrow").to.be.greaterThan(ids.indexOf("G2-PQ-MESSAGE-BINDING"));
     });
 
     it("binds exactly one signing construction per signature scheme and authorization role, with no negotiation, substitution, reuse, fallback or downgrade", function () {
@@ -710,6 +747,239 @@ describe("Generation-2 post-quantum requirement — specification guard", functi
       expect(
         DETECT.weakExternalHash("SHA-256 and SHAKE128 are only appropriate for category 1 parameter sets."),
       ).to.equal(false);
+    });
+  });
+
+  describe("the final convergence decisions: classical refusal, the emergency failure domain and destination, the freeze (15 December 2026)", function () {
+    const req = flat(REQUIREMENT);
+    const criteria = (JSON.parse(raw(CRITERIA)) as { criteria: { id: string; statement: string }[] }).criteria;
+    const row = (id: string): string => criteria.find((c) => c.id === id)!.statement;
+    const invariant = (name: string): string => gateCells(raw(ARCHITECTURE), `| **${name}** |`)[2]!;
+    /** One decision's text in the requirement: from its lead words to the first marker after them. */
+    const block = (start: string, end: string): string => {
+      const i = req.indexOf(start);
+      expect(i, start).to.be.greaterThan(-1);
+      const j = req.indexOf(end, i + start.length);
+      expect(j, end).to.be.greaterThan(i);
+      return req.slice(i, j);
+    };
+
+    it("three appended rows narrow G2-PQ-SCOPE and G2-PQ-EMERGENCY, whose statements are left as they were", function () {
+      expect(criteria.slice(-3).map((c) => c.id)).to.deep.equal([
+        "G2-PQ-REFUSAL-BOUND",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
+      ]);
+      expect(row("G2-PQ-REFUSAL-BOUND")).to.match(/^Narrows G2-PQ-SCOPE, whose statement is unchanged: /);
+      for (const id of ["G2-PQ-EMERGENCY-DESTINATION", "G2-PQ-EMERGENCY-FAILURE-DOMAIN"])
+        expect(row(id), id).to.match(/^Narrows G2-PQ-EMERGENCY, whose statement is unchanged: /);
+      expect(row("G2-PQ-SCOPE")).to.include(
+        "may stay classical only when it is bounded in count or time and named in this matrix",
+      );
+      expect(row("G2-PQ-EMERGENCY")).to.include("Narrows K-14, whose registered statement is unchanged");
+      // The architecture's containment and veto rules keep their words; for Generation 2 they are narrowed, not rewritten.
+      expect(raw(ARCHITECTURE)).to.include(
+        "> **I-CONTAINMENT-BUDGET (T0).** Over any rolling wall-clock window of length `W`, the total time",
+      );
+      expect(raw(ARCHITECTURE)).to.include(
+        "> **I-VETO-BOUND (T0), the general rule the above are instances of.** **Every** veto capability in the",
+      );
+      expect(req).to.include("**Decided 15 December 2026:**");
+    });
+
+    it("bounds classical-only refusal authority by its cumulative effect, renews containment only under post-quantum authorization, and selects no duration", function () {
+      const refusal = block(
+        "**Classical refusal authority** (owner decision, 15 December 2026).",
+        "## 3. The requirements",
+      );
+      for (const words of [
+        "Classical-only refusal authority is strictly bounded:",
+        "The bound is on cumulative effect, not only on each episode or window: containment is judged by its cumulative duration, not only by its individual episodes.",
+        "No sequence of classical-only acts (repeated renewals, rolling windows, guardian-quorum cancellation or any other classical-only mechanism) can delay a valid post-quantum-authorized recovery, or keep the vault contained, beyond the admitted cumulative bound, and none can prevent such a recovery indefinitely.",
+        "A rolling per-window allowance is not by itself a cumulative bound.",
+        "Any renewal mechanism capable of extending containment beyond the admitted bound requires post-quantum authorization.",
+        "Spending containment stays a refusal, distinct from asset-moving authority: it never moves assets or changes effective authority, and nothing that moves assets counts as containment.",
+        "This document selects no duration or count.",
+        "narrows the architecture's `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND`, whose statements are unchanged",
+      ])
+        expect(refusal, words).to.include(words);
+      for (const words of [
+        "strictly bounded in its cumulative effect, not only per episode or window",
+        "beyond the admitted cumulative bound",
+        "A rolling per-window allowance is not by itself a cumulative bound.",
+        "any renewal mechanism capable of extending containment beyond the admitted bound requires post-quantum authorization",
+        "Spending containment stays a refusal, distinct from asset-moving authority",
+        "this row selects none",
+      ])
+        expect(row("G2-PQ-REFUSAL-BOUND"), words).to.include(words);
+      for (const words of [
+        "beyond the admitted cumulative bound",
+        "A rolling per-window allowance is not by itself a cumulative bound.",
+        "No duration or count is selected here.",
+        "narrows `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND`, whose statements are unchanged",
+      ])
+        expect(invariant("I-PQ-REFUSAL-BOUND"), words).to.include(words);
+      // No duration or count is chosen: the admitted bound is candidate research's to propose.
+      const DURATION =
+        /\b\d+(?:\.\d+)?\s*(?:s|d|h|days?|hours?|weeks?|months?|years?|%)\b|\b(?:one|two|three|four|five|six|seven|thirty)\s+(?:days?|weeks?|months?|years?|episodes?|cancellations?)\b/i;
+      expect(DURATION.test("Containment holds at most 6 days in any 30.")).to.equal(true);
+      expect(DURATION.test("at most two cancellations per recovery")).to.equal(true);
+      for (const text of [refusal, row("G2-PQ-REFUSAL-BOUND"), invariant("I-PQ-REFUSAL-BOUND")])
+        expect(DURATION.test(text), text.slice(0, 80)).to.equal(false);
+      expect(
+        DETECT.classicalRefusalUnbounded("Containment may be renewed indefinitely on classical approvals."),
+      ).to.equal(true);
+      expect(
+        DETECT.classicalRefusalUnbounded("A guardian quorum can cancel a recovery as often as it likes."),
+      ).to.equal(true);
+      expect(
+        DETECT.classicalRefusalUnbounded(
+          "No rolling window or renewal on classical approvals alone may extend containment indefinitely.",
+        ),
+      ).to.equal(false);
+      expect(scan(DETECT.classicalRefusalUnbounded)).to.deep.equal([]);
+    });
+
+    it("keeps the emergency destination at least as strong as the vault, over its whole boundary, when the relocation executes, with no cycle", function () {
+      const destination = block(
+        "**The emergency destination (condition 7)** (owner decision, 15 December 2026).",
+        "The following also apply:",
+      );
+      expect(req).to.include(
+        "7. lead only to a destination that preserves or exceeds the originating vault's admitted effective security profile.",
+      );
+      for (const words of [
+        "The emergency destination preserves or exceeds the originating vault's admitted effective security profile.",
+        "It is evaluated over its complete downstream custody and authorization boundary, not merely its signature algorithm: its authorization, key binding, replay resistance, operational independence and recovery guarantees are each equivalent or stronger.",
+        "The comparison holds when the relocation executes, not only when the destination is committed: the relocation checks the committed destination identity, its code included, when it executes.",
+        "A destination whose custody or authorization boundary can be weakened after commitment, by any authority including its own, does not qualify",
+        "the chain of emergency destinations has no cycle.",
+        "Emergency relocation never downgrades security implicitly.",
+        "Any exception requires a separate explicit owner decision and supporting evidence.",
+      ])
+        expect(destination, words).to.include(words);
+      for (const words of [
+        "preserves or exceeds the originating vault's admitted effective security profile",
+        "not merely its signature algorithm",
+        "authorization, key binding, replay resistance, operational independence and recovery guarantees are each equivalent or stronger",
+        "The comparison holds when the relocation executes, not only when the destination is committed",
+        "a destination whose custody or authorization boundary can be weakened after commitment, by any authority including its own, does not qualify",
+        "The chain of emergency destinations has no cycle",
+        "Emergency relocation never downgrades security implicitly",
+        "any exception requires a separate explicit owner decision and supporting evidence",
+      ])
+        expect(row("G2-PQ-EMERGENCY-DESTINATION"), words).to.include(words);
+      for (const words of [
+        "not merely its signature algorithm",
+        "The comparison holds when the relocation executes",
+        "can be weakened after commitment, by any authority including its own, does not qualify",
+        "the chain of emergency destinations has no cycle",
+      ])
+        expect(invariant("I-PQ-EMERGENCY-DESTINATION"), words).to.include(words);
+      expect(
+        DETECT.destinationDowngrade("An emergency destination may be weaker than the originating vault."),
+      ).to.equal(true);
+      expect(
+        DETECT.destinationDowngrade("No emergency destination may be weaker than the originating vault."),
+      ).to.equal(false);
+      expect(scan(DETECT.destinationDowngrade)).to.deep.equal([]);
+      expect(DETECT.signatureAlgorithmAlone("A destination is judged by its signature algorithm alone.")).to.equal(
+        true,
+      );
+      expect(
+        DETECT.signatureAlgorithmAlone("Its signature algorithm alone qualifies an emergency destination."),
+      ).to.equal(true);
+      expect(
+        DETECT.signatureAlgorithmAlone(
+          "The destination is evaluated over its complete boundary, not merely its signature algorithm.",
+        ),
+      ).to.equal(false);
+      expect(scan(DETECT.signatureAlgorithmAlone)).to.deep.equal([]);
+    });
+
+    it("counts the cryptographic assumption family in the failure domain, keeps five kinds of independence apart, and selects no scheme", function () {
+      const domain = block(
+        "**The failure domain (condition 3)** (owner decision, 15 December 2026).",
+        "**The emergency destination (condition 7)**",
+      );
+      for (const kind of [
+        "| Implementation independence | code that performs the check |",
+        "| Cryptographic assumption independence | hardness assumptions and primitives on which the scheme's security rests |",
+        "| Operational independence | people, processes and infrastructure that operate or serve the check |",
+        "| Execution-environment independence | runtime: contract, precompile, virtual machine or off-chain service |",
+        "| Key-management independence | generation, storage, custody and recovery of the authorizing keys |",
+      ])
+        expect(raw(REQUIREMENT), kind).to.include(kind);
+      for (const words of [
+        "The failure-domain analysis includes the cryptographic assumption family",
+        "Independent implementations of ML-DSA may give useful implementation redundancy, but they do not by themselves establish cryptographic-family independence.",
+        "The analysis names every primitive the emergency path shares with the primary, down to the underlying permutation or compression function.",
+        "It counts every hash the emergency path relies on, not only the signature scheme's internals: its message, identity and destination commitments, and the digest of any classical leg.",
+        "all rest on the Keccak-f[1600] permutation",
+        "The candidate states its admitted primary-verifier failure model explicitly, and that model includes failure of the primary cryptographic assumption family.",
+        "The emergency architecture demonstrates survivability under every failure the model admits",
+        "SLH-DSA and other appropriate standards-backed alternatives are evaluated, without selecting an implementation prematurely.",
+        "If no compliant mechanism is feasible, the production admission block stays",
+      ])
+        expect(domain, words).to.include(words);
+      expect(req).to.include(
+        "**If no compliant recovery architecture is available, the generation stays blocked from production admission.**",
+      );
+      for (const words of [
+        "the primary verifier's failure domain includes its cryptographic assumption family",
+        "implementation, cryptographic-assumption, operational, execution-environment and key-management independence",
+        "down to the underlying permutation or compression function",
+        "independent implementations of ML-DSA give implementation redundancy, not cryptographic-family independence",
+        "that model includes failure of the primary cryptographic assumption family",
+        "survivability under every failure the model admits",
+        "SLH-DSA and other appropriate standards-backed alternatives are evaluated and none is selected",
+      ])
+        expect(row("G2-PQ-EMERGENCY-FAILURE-DOMAIN"), words).to.include(words);
+      expect(invariant("I-PQ-EMERGENCY-FAILURE-DOMAIN")).to.include(
+        "independent ML-DSA implementations give implementation redundancy, not cryptographic-family independence",
+      );
+      expect(invariant("I-PQ-EMERGENCY-INDEPENDENT")).to.include(
+        "_Interpreted 15 December 2026: its failure domain is the one `I-PQ-EMERGENCY-FAILURE-DOMAIN` defines, and its destination is bound by `I-PQ-EMERGENCY-DESTINATION`._",
+      );
+      expect(
+        DETECT.implementationRedundancyCounts(
+          "A second ML-DSA implementation provides cryptographic-family independence.",
+        ),
+      ).to.equal(true);
+      expect(
+        DETECT.implementationRedundancyCounts(
+          "Independent implementations of ML-DSA may give useful implementation redundancy, but they do not by themselves establish cryptographic-family independence.",
+        ),
+      ).to.equal(false);
+      expect(scan(DETECT.implementationRedundancyCounts)).to.deep.equal([]);
+      expect(scan(DETECT.slhSelected)).to.deep.equal([]);
+    });
+
+    it("counts a replay control only when the signature refuses it, and says what a 256-bit code hash gives", function () {
+      for (const words of [
+        "_Interpreted 15 December 2026:_ a control counts only when its refusal comes from the signature over the bound field.",
+        "It presents the replayed authorization with every unsigned input set to pass the candidate's non-cryptographic checks, a refusal by an unsigned echo of a signed field does not count, and a cross-role control between roles with different schemes signs for the other role with a key valid in the target slot.",
+        "_Noted 15 December 2026:_ a 256-bit code hash, such as the EVM's keccak256 code hash, keeps its native width but gives only 128 bits of collision strength, so at category 3 a code identity rests on a commitment of at least 384 bits over the code itself.",
+        "**Interpreted 15 December 2026:** a control counts only when its refusal comes from the signature over the bound field",
+      ])
+        expect(req, words).to.include(words);
+      expect(invariant("I-PQ-DEPLOYMENT-IDENTITY")).to.include(
+        "_Interpreted 15 December 2026: a control counts only when its refusal comes from the signature over the bound field, never from an unsigned echo of a signed field._",
+      );
+      expect(row("G2-PQ-DEPLOYMENT-IDENTITY")).to.include(
+        "The evidence includes negative controls that refuse cross-chain, cross-deployment, cross-generation, cross-role and cross-implementation replay.",
+      );
+    });
+
+    it("freezes the specification: only a material defect, a contradiction or a demonstrated deficiency reopens it", function () {
+      expect(raw(REQUIREMENT)).to.include("\n## 12. Specification freeze\n");
+      for (const words of [
+        "After the convergence review of 15 December 2026 (owner decision), this specification is frozen.",
+        "Only a material security defect, an architectural contradiction or an independently demonstrated requirement deficiency reopens it.",
+        "Editorial preferences and unresolved implementation choices do not.",
+        "The specification defines the required security properties. Candidate research determines how those properties can be achieved",
+      ])
+        expect(req, words).to.include(words);
     });
   });
 });

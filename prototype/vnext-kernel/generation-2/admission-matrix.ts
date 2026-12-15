@@ -1328,6 +1328,44 @@ export const MATRIX: Readonly<Record<string, MatrixRow>> = {
       ],
     },
   },
+  // ---- Appended for the owner's final convergence decisions of 15 December 2026 (sections 2 and 6a). ----
+  // G2-PQ-REFUSAL-BOUND narrows G2-PQ-SCOPE; the two emergency rows narrow G2-PQ-EMERGENCY. All three statements are
+  // unchanged narrowings, and all three are implementation failures like the rows above.
+  "G2-PQ-REFUSAL-BOUND": {
+    classification: "FAIL",
+    note: "Narrows G2-PQ-SCOPE, which fails on its own. Containment is entered on a classical quorum under a budget per rolling window, so a new episode is legal once the second-most-recent start is one window old: nothing bounds its cumulative duration, and no post-quantum authorization is needed to renew it. The quorum's cancellation of a recovery is classical and counted against nothing. Containment moves nothing and recovery stays live through it (K-10), so the distinction from asset-moving authority holds; K-11 still PASSes on its registered statement.",
+    evidence: {
+      tests: [
+        [
+          KR,
+          "a third episode inside the window is refused until the second-most-recent start is exactly one window old",
+        ],
+        [KR, "the quorum's cancellation still works"],
+        [KR, "recovery stays live in CONTAINED"],
+      ],
+    },
+  },
+  "G2-PQ-EMERGENCY-DESTINATION": {
+    classification: "FAIL",
+    note: "Narrows G2-PQ-EMERGENCY, which fails on its own. No post-quantum escape exists: the escape is guardian recovery under a classical quorum, which installs the credential and the verifier the quorum names, and nothing compares the boundary it leads to with the vault's admitted profile, at commitment or at execution. A migration binding compares no profile either (G2-PQ-MIGRATION-FLOOR).",
+    evidence: {
+      tests: [
+        [VA, "the guardian recovery escapes to a live verifier"],
+        [MI, "a destination's generation is signed, and otherwise a label"],
+      ],
+    },
+  },
+  "G2-PQ-EMERGENCY-FAILURE-DOMAIN": {
+    classification: "FAIL",
+    note: "Narrows G2-PQ-EMERGENCY, which fails on its own. No post-quantum escape exists and no primary-verifier failure model is stated. The escape can install only a verifier the same root creates (K-14), and the only class that root creates is the primary's own (G2-PQ-SOUND-CLASS): nothing establishes independence from the primary's implementation or its assumption family.",
+    evidence: {
+      tests: [
+        [VA, "a mock verifier is refused at genesis, at setVerifier and at initiateRecovery"],
+        [VA, "the guardian recovery escapes to a live verifier"],
+        [VA, "REAL ROOT, ARMED: a verifier under an attacker's own attestor IS admissible"],
+      ],
+    },
+  },
 };
 
 /**

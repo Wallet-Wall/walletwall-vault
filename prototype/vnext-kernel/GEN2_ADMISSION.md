@@ -55,6 +55,16 @@ statement is unchanged. Two more were appended that day, when the owner decided 
 - `G2-PQ-CONSTRUCTION-PER-ROLE`: one signing construction for each signature scheme and authorization role, with
   SLH-DSA stated in FIPS 205's terms.
 
+Three more were appended on 15 December 2026, when the owner decided the final convergence review (requirement
+sections 2 and 6a). Their statements narrow rows whose statements are unchanged:
+
+- `G2-PQ-REFUSAL-BOUND` narrows `G2-PQ-SCOPE`: classical-only refusal authority is bounded in its cumulative effect,
+  and renewing containment beyond the admitted bound needs post-quantum authorization.
+- `G2-PQ-EMERGENCY-DESTINATION` narrows `G2-PQ-EMERGENCY`: the emergency destination is at least as strong as the vault
+  over its whole custody and authorization boundary, when the relocation executes.
+- `G2-PQ-EMERGENCY-FAILURE-DOMAIN` narrows `G2-PQ-EMERGENCY`: the escape's failure domain includes the cryptographic
+  assumption family.
+
 What follows from them:
 
 - **Every one FAILs on these bytes,** by tests that already execute them.
@@ -73,7 +83,7 @@ What follows from them:
   candidate that passed every implementation failure would still wait on them.
 
 **The candidate cannot be admitted until you answer four questions.** (As written before 14 December 2026. Three of the
-four are still open and OD-SECURITY-PROFILE is answered; since then no answer admits these bytes, which fail fifteen rows no decision answers.) On each, the kernel and the repository's own
+four are still open and OD-SECURITY-PROFILE is answered; since then no answer admits these bytes, which fail eighteen rows no decision answers.) On each, the kernel and the repository's own
 text disagree, on every kernel here including Generation 1, and the residual policy has no clause that settles it. So each
 is a choice between changing the words and changing the kernel, which is yours, and this record does not guess.
 
@@ -83,7 +93,7 @@ is a choice between changing the words and changing the kernel, which is yours, 
 | **OD-NONFUNGIBLE-EXIT** | I-MIGRATION-NONTRAP (T0). 13.1 calls ERC-721 and ERC-1155 "workable", and custody 7.1 says anything else that lands on the clone is reachable by egress | Egress has one call shape, `transfer(address,uint256)`. A non-fungible holding has no exit, though it vetoes nothing else | K-13-NONFUNGIBLE, T0 |
 | **OD-RECOVERY-LOCALITY** | I-RECOVERY-LOCALITY-V2 (T1): recovery consults only the implementation, precompiles and committed guardians, and reads no state a principal outside them can write | Initiation asks the provenance root on every floor. Execution on an armed floor asks the verifier the request names, and reads the credential-writable floor and the challenge-writable flag | K-7, T1 |
 | **OD-SECURITY-PROFILE** (ANSWERED 14 December 2026) | Section 12 and H-05 (T1) require a kernel-recorded strength per scheme. Generation 1's admission deferred that to a future generation, and this is one | Four flat fields, the construct section 12 withdrew. No document said whether the deferral carries over; the owner has now answered: one bound profile per generation, NIST category 3 minimum | K-SECURITY-PROFILE, T1: since 14 December 2026 an implementation failure that names no decision |
-| **OD-PQ-CANDIDATE** (NEW and APPROVED 14 December 2026; blocks nothing) | Not a choice between words and kernel: the words are settled ([docs/GEN2_POST_QUANTUM_REQUIREMENT.md](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md)), and they may not be weakened | No kernel here verifies a post-quantum signature. The owner approved a separate candidate engineering effort to build one | None: the fourteen `G2-PQ-*` rows and K-SECURITY-PROFILE are implementation failures and name no decision |
+| **OD-PQ-CANDIDATE** (NEW and APPROVED 14 December 2026; blocks nothing) | Not a choice between words and kernel: the words are settled ([docs/GEN2_POST_QUANTUM_REQUIREMENT.md](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md)), and they may not be weakened | No kernel here verifies a post-quantum signature. The owner approved a separate candidate engineering effort to build one | None: the seventeen `G2-PQ-*` rows and K-SECURITY-PROFILE are implementation failures and name no decision |
 
 Section 14 sets out each option and a recommendation. Generation 1 has all of these shapes and no ledger records them, so
 none is new. They were found here because this is the first lane to hold the kernel to these sentences.
@@ -94,10 +104,10 @@ between these bytes and `GEN2_ADMITTED_WITH_DECLARED_RESIDUALS`. `test/Gen2Admis
 so, as a hypothetical over the function: it does not write the amended rows. Building any of them instead is a new candidate,
 which re-runs all of this.
 
-**Since 14 December 2026 the paragraph above no longer holds for these bytes.** The fourteen post-quantum rows and
+**Since 14 December 2026 the paragraph above no longer holds for these bytes.** The seventeen post-quantum rows and
 K-SECURITY-PROFILE cannot be passed by amending text, because the requirement may not be weakened. So they name no
 decision, and the verdict is `GEN2_NOT_ADMITTED` whatever is answered: these bytes are transitional-classical. The same
-test now asserts that. It also shows that a candidate passing those fifteen rows would still wait on the three open
+test now asserts that. It also shows that a candidate passing those eighteen rows would still wait on the three open
 decisions, and it keeps the function-level hypothetical.
 
 **Measured Variant A was not admissible as measured, and this lane closed what it could.** Seven rows failed on it by execution
@@ -193,8 +203,11 @@ it names.
 | G2-PQ-MESSAGE-BINDING (appended 14 Dec 2026) | the signed authorization message (narrows G2-PQ-SCOPE) | T0 | **FAIL** | **FAIL**, an implementation failure |
 | G2-PQ-DEPLOYMENT-IDENTITY (appended 14 Dec 2026) | the complete deployment identity in the signed message (narrows G2-PQ-MESSAGE-BINDING) | T0 | **FAIL** | **FAIL**, an implementation failure |
 | G2-PQ-CONSTRUCTION-PER-ROLE (appended 14 Dec 2026) | one signing construction per signature scheme and authorization role (narrows G2-PQ-MESSAGE-BINDING) | T0 | **FAIL** | **FAIL**, an implementation failure |
+| G2-PQ-REFUSAL-BOUND (appended 15 Dec 2026) | a cumulative bound on classical-only refusal authority (narrows G2-PQ-SCOPE) | T0 | **FAIL** | **FAIL**, an implementation failure |
+| G2-PQ-EMERGENCY-DESTINATION (appended 15 Dec 2026) | an emergency destination at least as strong as the vault (narrows G2-PQ-EMERGENCY) | T0 | **FAIL** | **FAIL**, an implementation failure |
+| G2-PQ-EMERGENCY-FAILURE-DOMAIN (appended 15 Dec 2026) | the emergency escape's failure domain, the cryptographic assumption family included (narrows G2-PQ-EMERGENCY) | T0 | **FAIL** | **FAIL**, an implementation failure |
 
-Totals on the candidate: **75 rows: 46 PASS, 7 PASS_WITH_DECLARED_RESIDUAL, 20 FAIL (15 implementation failures that name no decision: the fourteen `G2-PQ-*` rows and K-SECURITY-PROFILE; 5 blocked on one of the three open owner decisions: OD-BINDING-LIFETIME, OD-NONFUNGIBLE-EXIT, OD-RECOVERY-LOCALITY), 2 NOT_APPLICABLE, 0 UNPROVEN.** Before `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` were appended, the same day, the record read 73 rows with 18 FAIL; before `G2-PQ-MESSAGE-BINDING`, 72 rows with 17 FAIL. Before the eleven post-quantum rows were appended on 14 December 2026 the record read: 61 rows: 46 PASS, 7 PASS_WITH_DECLARED_RESIDUAL, 6 FAIL (each blocked on one of the four owner decisions), 2 NOT_APPLICABLE, 0 UNPROVEN. No registered row and no earlier classification moved, except that K-SECURITY-PROFILE no longer names a blocking decision: its own, OD-SECURITY-PROFILE, is answered.
+Totals on the candidate: **78 rows: 46 PASS, 7 PASS_WITH_DECLARED_RESIDUAL, 23 FAIL (18 implementation failures that name no decision: the seventeen `G2-PQ-*` rows and K-SECURITY-PROFILE; 5 blocked on one of the three open owner decisions: OD-BINDING-LIFETIME, OD-NONFUNGIBLE-EXIT, OD-RECOVERY-LOCALITY), 2 NOT_APPLICABLE, 0 UNPROVEN.** Before `G2-PQ-REFUSAL-BOUND`, `G2-PQ-EMERGENCY-DESTINATION` and `G2-PQ-EMERGENCY-FAILURE-DOMAIN` were appended on 15 December 2026, the record read 75 rows with 20 FAIL. Before `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` were appended on 14 December 2026, it read 73 rows with 18 FAIL; before `G2-PQ-MESSAGE-BINDING`, 72 rows with 17 FAIL. Before the eleven post-quantum rows were appended on 14 December 2026 the record read: 61 rows: 46 PASS, 7 PASS_WITH_DECLARED_RESIDUAL, 6 FAIL (each blocked on one of the four owner decisions), 2 NOT_APPLICABLE, 0 UNPROVEN. No registered row and no earlier classification moved, except that K-SECURITY-PROFILE no longer names a blocking decision: its own, OD-SECURITY-PROFILE, is answered.
 
 ## 1. Exact candidate identity
 
@@ -688,12 +701,12 @@ Nothing was accidentally fixed. Each is re-executed on the candidate in `test/Ge
 | **OD-NONFUNGIBLE-EXIT** (new, **blocks**) | Text says workable; every kernel has one call shape; unrecorded | None | K-13-NONFUNGIBLE FAIL on all three kernels | **Amend (A)**, below | **Yes** |
 | **OD-RECOVERY-LOCALITY** (new, **blocks**) | Closed list omits two recorded calls, and its last clause forbids two reads the design relies on; unreconciled | None | K-7 FAIL as registered. The list's stated purpose holds by execution | **Amend (A)**, below | **Yes** |
 | **OD-SECURITY-PROFILE** (new; **ANSWERED** 14 December 2026) | Deferred to a future generation by K-15's disposition; this is one, and nothing said whether the deferral carries over | None | K-SECURITY-PROFILE FAIL. K-15 passes on what it states | Was: defer again (A). **ANSWERED:** one bound profile per generation, NIST category 3 minimum, agility only by migration ([requirement](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md) section 5) | No longer: answered |
-| **OD-PQ-CANDIDATE** (new and **APPROVED** 14 December 2026; blocks nothing) | None: the post-quantum requirement is new | None for any post-quantum candidate | The fourteen `G2-PQ-*` rows and K-SECURITY-PROFILE FAIL on these bytes, which are transitional-classical. They are implementation failures and name no decision | None from this lane. **APPROVED:** a separate candidate engineering effort, for research, feasibility, isolated prototyping and evidence only | No longer: approved |
+| **OD-PQ-CANDIDATE** (new and **APPROVED** 14 December 2026; blocks nothing) | None: the post-quantum requirement is new | None for any post-quantum candidate | The seventeen `G2-PQ-*` rows and K-SECURITY-PROFILE FAIL on these bytes, which are transitional-classical. They are implementation failures and name no decision | None from this lane. **APPROVED:** a separate candidate engineering effort, for research, feasibility, isolated prototyping and evidence only | No longer: approved |
 | **OD-EGRESS-DELAY** (new) | Absent, against 13.2 and H-11 | Section 11: spend gas unchanged, egress +162 | K-12-TIME FAIL on Variant A, PASS here; M-G2-11. Cost: section 9 | **Accept.** Removing it returns the row to FAIL | **Yes** |
 | **OD-DEAD-BINDING** (new) | Absent, against 13.5 | Section 11 | K-13-DEAD-BINDING FAIL on Variant A, PASS here; M-G2-23, M-G2-24. Cost: N-DESTINATION-EXISTS | **Accept** | **Yes** |
 | **OD-ROOT** (new) | Unstated | None | Deployment-only; the root has no owner | Either is safe. Decide in the deployment lane | **Yes** |
 
-**Four block this verdict, and they are not yes-or-no questions about the same thing.** (As written before 14 December 2026. Three still block the rows they answer, and OD-SECURITY-PROFILE is answered. The verdict is now `GEN2_NOT_ADMITTED` however they are answered, because fifteen rows fail on the implementation.)
+**Four block this verdict, and they are not yes-or-no questions about the same thing.** (As written before 14 December 2026. Three still block the rows they answer, and OD-SECURITY-PROFILE is answered. The verdict is now `GEN2_NOT_ADMITTED` however they are answered, because eighteen rows fail on the implementation.)
 
 **OD-BINDING-LIFETIME.** A binding vetoes everything but egress. Normally that is fine: anyone can egress at day 7, and the vault is done. It matters when egress cannot succeed, which for the admitted asset means that its own contract refuses, and for native value also that the destination does.
 
@@ -731,7 +744,7 @@ Nothing was accidentally fixed. Each is re-executed on the candidate in `test/Ge
 registration, the emergency recovery mechanism and the bound profile. The owner's direction selects none of them, and a
 specification lane may not.
 
-- The fourteen `G2-PQ-*` rows record what that candidate must do. Each FAILs on these bytes.
+- The seventeen `G2-PQ-*` rows record what that candidate must do. Each FAILs on these bytes.
 - These bytes are transitional-classical, so nothing makes them pass.
 - If no compliant emergency recovery mechanism exists, the generation stays blocked from production admission. The
   requirements are not weakened to make deployment possible.
@@ -761,7 +774,7 @@ Items 10.2 to 10.5 are deployment configuration the candidate is neutral to. OD-
 - **Not exhaustive.** A bounded, seeded campaign over a bounded vocabulary. "No violation found" is not "no violation exists".
 - **Not formal verification.** Mutation score is adequacy, not coverage.
 - **Not a cryptographic claim.** Under the fixture root the second factor is an ECDSA key standing in for a PQ scheme.
-- **Not post-quantum verification, and not Generation-2 ready.** These bytes verify no post-quantum signature in any configuration. They are transitional-classical ([docs/GEN2_POST_QUANTUM_REQUIREMENT.md](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md) section 5a), and the fourteen post-quantum rows FAIL on them. Any future real-value use of a transitional-classical candidate needs its own explicit admission decision, a distinct generation or security-profile identity, and accurate disclosure; nothing here authorises one.
+- **Not post-quantum verification, and not Generation-2 ready.** These bytes verify no post-quantum signature in any configuration. They are transitional-classical ([docs/GEN2_POST_QUANTUM_REQUIREMENT.md](../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md) section 5a), and the seventeen post-quantum rows FAIL on them. Any future real-value use of a transitional-classical candidate needs its own explicit admission decision, a distinct generation or security-profile identity, and accurate disclosure; nothing here authorises one.
 - **Not a statement about any deployed bytes.** A build with different constants is a different candidate. Which asset, root and generation a deployed factory binds is checkable offline and is not established here.
 - **Not a claim that the prior lanes were wrong to measure what they measured.** #237's verdict was `MEASUREMENT_SUPPORTS_ADMISSION`, and measurement is what supported attempting this.
 - **Not a judgement that the kernel is wrong and the text right.** On the blocking rows the two disagree. Which one moves is the question.

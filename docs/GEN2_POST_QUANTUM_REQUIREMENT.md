@@ -53,6 +53,26 @@ protected assets or change effective authority (who, or what, can authorise). Fo
 Acts that can only **refuse** (containment, the cancellation of a recovery) are not such paths. Any that stays
 classical must be bounded in count or time and named in the admission criteria.
 
+**Classical refusal authority** (owner decision, 15 December 2026). Classical-only refusal authority is strictly
+bounded:
+
+- The bound is on cumulative effect, not only on each episode or window: containment is judged by its cumulative
+  duration, not only by its individual episodes.
+- No sequence of classical-only acts (repeated renewals, rolling windows, guardian-quorum cancellation or any other
+  classical-only mechanism) can delay a valid post-quantum-authorized recovery, or keep the vault contained, beyond
+  the admitted cumulative bound, and none can prevent such a recovery indefinitely. A rolling per-window allowance is
+  not by itself a cumulative bound.
+- Any renewal mechanism capable of extending containment beyond the admitted bound requires post-quantum
+  authorization.
+- Spending containment stays a refusal, distinct from asset-moving authority: it never moves assets or changes
+  effective authority, and nothing that moves assets counts as containment.
+- This document selects no duration or count. The admitted bound is a quantitative parameter that candidate research
+  proposes and the admission evidence measures.
+
+For Generation 2 this narrows the architecture's `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND`, whose statements are
+unchanged: a rolling budget bounds each window, and on classical approvals alone it makes denial a duty cycle with no
+end. Row `G2-PQ-REFUSAL-BOUND` records it.
+
 ## 3. The requirements
 
 `PQR-n` numbers this document's requirements. They are not the relayer invariants `R-1`..`R-8`.
@@ -176,14 +196,20 @@ security-profile identities.
 - Where a commitment stands for an identity the message binds, or for the action's parameters, its construction is
   explicitly specified and preserves the admitted security strength: at category 3, at least 192 bits of classical
   collision and second-preimage strength. This includes the deployment identities, and authority identities such as a
-  post-quantum key identity or a guardian roster's commitment to its seats' keys.
+  post-quantum key identity or a guardian roster's commitment to its seats' keys. _Noted 15 December 2026:_ a 256-bit
+  code hash, such as the EVM's keccak256 code hash, keeps its native width but gives only 128 bits of collision
+  strength, so at category 3 a code identity rests on a commitment of at least 384 bits over the code itself.
 - The bound identity of a root, factory or implementation determines its code and its creation-time effects, or the
   candidate establishes those effects another stated way, such as construction verified by a pinned deployer. A
   runtime code hash alone says what code an account runs, not what its creation did.
 - A migration or an authorized implementation change leaves no earlier authorization valid, because the identity that
   authorization binds is no longer the deployment's.
 - The evidence includes negative controls that refuse cross-chain, cross-deployment, cross-generation, cross-role and
-  cross-implementation replay.
+  cross-implementation replay. _Interpreted 15 December 2026:_ a control counts only when its refusal comes from the
+  signature over the bound field. It presents the replayed authorization with every unsigned input set to pass the
+  candidate's non-cryptographic checks, a refusal by an unsigned echo of a signed field does not count, and a
+  cross-role control between roles with different schemes signs for the other role with a key valid in the target
+  slot.
 
 **The signing constructions are distinct, and for each signature scheme and authorization role the bound profile
 names exactly one** (section 5). They are not interchangeable: each signs a different input, and a verifier for one
@@ -259,7 +285,55 @@ signature**. The mechanism MUST:
 3. avoid dependence on the primary verifier's availability or failure domain;
 4. avoid any mandatory WalletWall-operated infrastructure;
 5. preserve the destination, asset, authority, generation and replay binding;
-6. remain recoverable under explicitly defined failure conditions.
+6. remain recoverable under explicitly defined failure conditions;
+7. lead only to a destination that preserves or exceeds the originating vault's admitted effective security profile.
+
+**The failure domain (condition 3)** (owner decision, 15 December 2026). The failure-domain analysis includes the
+cryptographic assumption family, and distinguishes five kinds of independence from the primary verifier:
+
+| Kind | Independent when the emergency path does not share the primary's |
+| --- | --- |
+| Implementation independence | code that performs the check |
+| Cryptographic assumption independence | hardness assumptions and primitives on which the scheme's security rests |
+| Operational independence | people, processes and infrastructure that operate or serve the check |
+| Execution-environment independence | runtime: contract, precompile, virtual machine or off-chain service |
+| Key-management independence | generation, storage, custody and recovery of the authorizing keys |
+
+- Independent implementations of ML-DSA may give useful implementation redundancy, but they do not by themselves
+  establish cryptographic-family independence.
+- The analysis names every primitive the emergency path shares with the primary, down to the underlying permutation
+  or compression function. It counts every hash the emergency path relies on, not only the signature scheme's
+  internals: its message, identity and destination commitments, and the digest of any classical leg.
+- For example, ML-DSA uses SHAKE256 and SHAKE128 (FIPS 204), every function of SLH-DSA's SHAKE parameter sets is
+  SHAKE256 (FIPS 205 §11.1), and SHAKE128 and SHAKE256 (defined in FIPS 202) and the EVM's keccak256 all rest on the
+  Keccak-f[1600] permutation. An SLH-DSA leg on SHA-2 whose bindings are keccak256 or SHAKE commitments therefore
+  still shares Keccak-f[1600] with ML-DSA.
+- The candidate states its admitted primary-verifier failure model explicitly, and that model includes failure of the
+  primary cryptographic assumption family. The emergency architecture demonstrates survivability under every failure
+  the model admits, and the evidence states, for each of the five kinds, whether the emergency path is independent of
+  the primary.
+- SLH-DSA and other appropriate standards-backed alternatives are evaluated, without selecting an implementation
+  prematurely. If no compliant mechanism is feasible, the production admission block stays (below).
+
+**The emergency destination (condition 7)** (owner decision, 15 December 2026).
+
+- The emergency destination preserves or exceeds the originating vault's admitted effective security profile.
+- It is evaluated over its complete downstream custody and authorization boundary, not merely its signature
+  algorithm: its authorization, key binding, replay resistance, operational independence and recovery guarantees are
+  each equivalent or stronger.
+- The comparison holds when the relocation executes, not only when the destination is committed: the relocation
+  checks the committed destination identity, its code included, when it executes. A destination whose custody or
+  authorization boundary can be weakened after commitment, by any authority including its own, does not qualify: for
+  example an account whose EIP-7702 delegation or proxy implementation can be replaced, or whose roster can be
+  replaced on weaker authority.
+- The destination's own emergency path, followed as far as it goes, never leads back to the originating vault or to
+  any vault whose emergency path leads to it: the chain of emergency destinations has no cycle.
+- Emergency relocation never downgrades security implicitly.
+- Any exception requires a separate explicit owner decision and supporting evidence.
+- PQR-5 already bars a migration destination whose bound profile is weaker or absent. This extends the comparison to
+  the emergency destination's whole boundary.
+
+Rows `G2-PQ-EMERGENCY-FAILURE-DOMAIN` and `G2-PQ-EMERGENCY-DESTINATION` record both.
 
 The following also apply:
 
@@ -323,7 +397,7 @@ No engagement is implied.
 
 | Place | What |
 | --- | --- |
-| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`, and `G2-PQ-MESSAGE-BINDING` (which narrows `G2-PQ-SCOPE`, for section 5b), then `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` (which narrow `G2-PQ-MESSAGE-BINDING`); appended, none relaxing a registered row |
+| [`generation-2/ADMISSION_CRITERIA.json`](../prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json) | rows `G2-PQ-GENESIS`, `G2-PQ-SCOPE`, `G2-PQ-SOUND-CLASS`, `G2-PQ-FAIL-CLOSED`, `G2-PQ-NO-DOWNGRADE`, `G2-PQ-MIGRATION-FLOOR`, `G2-PQ-GUARDIAN`, `G2-PQ-EMERGENCY` (which narrows K-14), `G2-PQ-KEY`, `G2-PQ-PROFILE`, `G2-PQ-INDEPENDENCE`, and `G2-PQ-MESSAGE-BINDING` (which narrows `G2-PQ-SCOPE`, for section 5b), then `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` (which narrow `G2-PQ-MESSAGE-BINDING`), then `G2-PQ-REFUSAL-BOUND` (which narrows `G2-PQ-SCOPE`, for section 2's classical refusal authority), `G2-PQ-EMERGENCY-DESTINATION` and `G2-PQ-EMERGENCY-FAILURE-DOMAIN` (which narrow `G2-PQ-EMERGENCY`, for section 6a); appended, none relaxing a registered row |
 | [GEN2_ADMISSION.md](../prototype/vnext-kernel/GEN2_ADMISSION.md) | the rows FAIL on the candidate as implementation failures, which no owner decision answers, so they name none; the verdict is `GEN2_NOT_ADMITTED` |
 | [Vault_vNext_Architecture.md](Vault_vNext_Architecture.md) §4.3b | the requirements as named invariants |
 | [BASE_MAINNET_PRODUCTION_GATES.md](BASE_MAINNET_PRODUCTION_GATES.md) | PG-01, PG-04, PG-05 and PG-13 amended; new hard gate PG-16 and stop condition ST-11; every gate OPEN |
@@ -346,6 +420,8 @@ Each earlier statement stays in place with a notice. History is not rewritten.
 | The verifier spike's README, resting the Generation-2 requirement on a record outside this repository | It now rests on this document |
 | PQR-1, the invariant I-PQ-AUTHORIZATION-MANDATORY and row `G2-PQ-SCOPE` as first written: a post-quantum signature "over that act's digest" | **Corrected 14 December 2026:** over the act's complete, canonical, domain-separated authorization message (section 5b). PQR-1 and the invariant carry a correction notice; the appended row `G2-PQ-SCOPE` keeps its statement and is narrowed by `G2-PQ-MESSAGE-BINDING` |
 | Sections 5 and 5b and row `G2-PQ-MESSAGE-BINDING`: the bound profile "names exactly one" signing construction, and the message binds "the chain, the vault, the generation and the acting authority" | **Interpreted 14 December 2026:** exactly one construction per signature scheme and authorization role, and the complete deployment identity at full native width, with strength-preserving commitments; SLH-DSA stated in FIPS 205 terms. Sections 5 and 5b carry the interpretation; the appended row `G2-PQ-MESSAGE-BINDING` keeps its statement and is narrowed by `G2-PQ-DEPLOYMENT-IDENTITY` and `G2-PQ-CONSTRUCTION-PER-ROLE` |
+| Section 2: an act that can only refuse and stays classical is "bounded in count or time"; section 6a condition 3's "failure domain", not defined; section 6a, silent on the strength of the emergency destination | **Decided 15 December 2026:** classical-only refusal authority is bounded in its cumulative effect, and any renewal of containment beyond the admitted bound requires post-quantum authorization; the failure domain includes the cryptographic assumption family, with five kinds of independence distinguished; the emergency destination preserves or exceeds the originating vault's admitted effective profile over its whole boundary (condition 7). The appended rows `G2-PQ-SCOPE` and `G2-PQ-EMERGENCY` keep their statements and are narrowed by `G2-PQ-REFUSAL-BOUND`, `G2-PQ-EMERGENCY-DESTINATION` and `G2-PQ-EMERGENCY-FAILURE-DOMAIN`; for Generation 2 the architecture's `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND` keep their statements and are narrowed by `I-PQ-REFUSAL-BOUND` |
+| Section 5b: "negative controls that refuse" each kind of replay, without saying what must refuse it | **Interpreted 15 December 2026:** a control counts only when its refusal comes from the signature over the bound field, and a refusal by an unsigned echo of a signed field does not. The appended row `G2-PQ-DEPLOYMENT-IDENTITY` keeps its statement; section 5b and `I-PQ-DEPLOYMENT-IDENTITY` carry the interpretation |
 
 ## 11. What is not done
 
@@ -356,7 +432,11 @@ These are the remaining engineering dependencies, and none is started here:
 - one construction per signature scheme and authorization role, and the deployment identity bound at full native width
   with strength-preserving commitments, with the replay negative controls section 5b requires;
 - key registration that refuses degenerate keys and binds key identity (PQR-9);
-- the emergency recovery mechanism (PQR-7), evaluated and selected separately;
+- the emergency recovery mechanism (PQR-7), evaluated and selected separately, with its explicit primary-verifier
+  failure model, the evidence for each of the five kinds of independence, and a destination at least as strong as the
+  vault (section 6a);
+- a cumulative bound on classical-only refusal authority, with renewal beyond it only under post-quantum authorization
+  (section 2), its quantitative parameters proposed by candidate research;
 - the bound security profile (section 5) in a kernel;
 - post-quantum legs on every guardian approval that can change authority (PQR-1);
 - measured costs under the cap and on Base (PQR-11);
@@ -368,3 +448,13 @@ production implementation, real-value deployment, admission, or relaxation of an
 
 Until a candidate that does these things is built and measured, Generation 2 is **Specified** and nothing more, and its
 development program is BLOCKED.
+
+## 12. Specification freeze
+
+After the convergence review of 15 December 2026 (owner decision), this specification is frozen. Only a material
+security defect, an architectural contradiction or an independently demonstrated requirement deficiency reopens it.
+Editorial preferences and unresolved implementation choices do not.
+
+The specification defines the required security properties. Candidate research determines how those properties can be
+achieved, including the quantitative parameters the specification leaves open, such as the bound on classical-only
+refusal authority (section 2).

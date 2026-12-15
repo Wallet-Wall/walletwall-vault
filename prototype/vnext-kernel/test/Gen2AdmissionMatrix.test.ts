@@ -155,10 +155,12 @@ describe("Generation-2 admission — the matrix", function () {
         .map((c) => c.id)
         .sort();
       expect(failedOnA).to.deep.equal([
-        // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        // Appended for the owner's direction of 14 December 2026 and decisions of 15 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
         "G2-PQ-CONSTRUCTION-PER-ROLE",
         "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
         "G2-PQ-GUARDIAN",
@@ -168,6 +170,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
         "G2-PQ-SCOPE",
         "G2-PQ-SOUND-CLASS",
         "G2-SEM-KERNEL",
@@ -202,10 +205,12 @@ describe("Generation-2 admission — the matrix", function () {
       const blocking = new Set(OWNER_DECISIONS.filter((d) => d.blocksAdmission).map((d) => d.id));
       const failing = Object.entries(MATRIX).filter(([, r]) => r.classification === "FAIL");
       expect(failing.map(([id]) => id).sort()).to.deep.equal([
-        // Appended for the owner's direction of 14 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        // Appended for the owner's direction of 14 December 2026 and decisions of 15 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
         "G2-PQ-CONSTRUCTION-PER-ROLE",
         "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
         "G2-PQ-GUARDIAN",
@@ -215,6 +220,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
         "G2-PQ-SCOPE",
         "G2-PQ-SOUND-CLASS",
         "K-12-VETO",
@@ -231,6 +237,8 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-CONSTRUCTION-PER-ROLE",
         "G2-PQ-DEPLOYMENT-IDENTITY",
         "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
         "G2-PQ-FAIL-CLOSED",
         "G2-PQ-GENESIS",
         "G2-PQ-GUARDIAN",
@@ -240,6 +248,7 @@ describe("Generation-2 admission — the matrix", function () {
         "G2-PQ-MIGRATION-FLOOR",
         "G2-PQ-NO-DOWNGRADE",
         "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
         "G2-PQ-SCOPE",
         "G2-PQ-SOUND-CLASS",
         "K-SECURITY-PROFILE",
@@ -446,7 +455,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict([pass, residual], [blocking], ["a violation"])).to.equal("GEN2_NOT_ADMITTED");
     });
 
-    it("on the real matrix it is GEN2_NOT_ADMITTED: fifteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
+    it("on the real matrix it is GEN2_NOT_ADMITTED: eighteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
       expect(
         deriveAdmissionVerdict(Object.values(MATRIX), OWNER_DECISIONS, executionProblems(readRunRecord())),
       ).to.equal("GEN2_NOT_ADMITTED");
@@ -471,7 +480,7 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
         "GEN2_NOT_ADMITTED",
       );
-      // A different candidate that passed the fifteen implementation failures would still wait on the open decisions.
+      // A different candidate that passed the eighteen implementation failures would still wait on the open decisions.
       const implementationMet = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" && r.blockedOnDecision === undefined
           ? { ...r, classification: "PASS" as const }
