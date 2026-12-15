@@ -2,14 +2,14 @@
   "schema": "vnext-kernel-gen2-admission-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "f42a8e6eba0921cdc34152853987f546c7cdffbc",
-    "tree": "cb4ea231ecc112e30ba31f786543883b9ba4f73e"
+    "head": "b788c8391f5aa88aa0323a265e2f4bc3ab5a6de8",
+    "tree": "a325b02a25848bee1023ccd45051da71deaf9ab8"
   },
   "subjectInputs": {
-    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "e8cfbb9857b4a92844aa71989c92a573427038f732635604bd36ffa7e3364dd5",
+    "prototype/vnext-kernel/generation-2/ADMISSION_CRITERIA.json": "a05fd6e320d0add64b0e4484589f78f44a1f7f3b4e80389bd4d067cdf7cd13ed",
     "prototype/vnext-kernel/generation-2/GEN2_GAS_RECORD.json": "e4323c6b90e4db989e60a4e0bcb62a9a1882299edf6e33d3ed59ab0ac6afd1d5",
     "prototype/vnext-kernel/generation-2/GEN2_RUN_RECORD.json": "5d2df475754e82c75f4db341cf4b4f7cc49cf34bc53a82055f6b8d55805777dc",
-    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "89a9bcd3376f64dbab4913f7d62259ef9dda12f7a9505730d91eb44ac4c03a95",
+    "prototype/vnext-kernel/generation-2/admission-matrix.ts": "3a59e7987b353a1d25bd8e5a20ec0ae9da7fbc223b771cf7f61fdeac79528ecc",
     "prototype/vnext-kernel/generation-2/authority/census.ts": "0d1042f73d7bbdaffd0fd2ff4c55c88cca0a71acb189a54d1bc8963a528d14a6",
     "prototype/vnext-kernel/generation-2/authority/gen2-authority-manifest.json": "69946ea1adc964315a8e4a0db775ef4436811933628975485440ab1d18b09172",
     "prototype/vnext-kernel/generation-2/compile.ts": "56b5025d6e272aa32e33df8e52276cb63c2d4049233c56fe06a845ecee07eca7",
@@ -42,7 +42,7 @@
     "SANCTIONS_CONTROL_REVIEW_REQUIRED",
     "PAYMENTS_PROVIDER_APPROVAL_REQUIRED_IF_APPLICABLE"
   ],
-  "evidenceRoot": "694daaef28701922062356b6dab56e7c0484b4eea271b5dcca47c2ef00e7a9bc",
+  "evidenceRoot": "d52a7de62e19a5266bc1d0db0e100fbc468d05ce00a28399277e88bd5571437e",
   "identity": {
     "schema": "vnext-kernel-gen2-candidate-identity.v1",
     "warning": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. An admission candidate is not approved for any network or any real value.",
@@ -196,7 +196,7 @@
   "matrixSummary": {
     "PASS_WITH_DECLARED_RESIDUAL": 7,
     "PASS": 46,
-    "FAIL": 18,
+    "FAIL": 20,
     "NOT_APPLICABLE": 2
   },
   "matrix": [
@@ -2684,6 +2684,62 @@
           [
             "Gen2CarriedDefects.test.ts",
             "the armed spend under the real root still needs the admitted class's real relation"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-DEPLOYMENT-IDENTITY",
+      "concern": "the complete deployment identity in the signed message (narrows G2-PQ-MESSAGE-BINDING)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 5b, deployment identity (owner decision of 14 December 2026); architecture 4.3b I-PQ-DEPLOYMENT-IDENTITY, I-PQ-MESSAGE-BINDING; G2-PQ-MESSAGE-BINDING",
+      "statement": "Narrows G2-PQ-MESSAGE-BINDING, whose statement is unchanged: the canonical authorization message binds the complete deployment identity, the applicable chain, root, factory, implementation, vault, generation, authority and security-profile identities, each at its complete native width. No wider commitment is truncated, and the vault's 160-bit address alone is never a sufficient deployment identity. Where a commitment stands for an identity the message binds (a deployment identity, or an authority identity such as a post-quantum key identity or a guardian roster's commitment to its seats' keys) or for the action's parameters, its construction is explicitly specified and preserves the admitted security strength: at category 3, at least 192 bits of classical collision and second-preimage strength. The bound identity of a root, factory or implementation determines its code and its creation-time effects, or the candidate establishes those effects another stated way. A migration or an authorized implementation change leaves no earlier authorization valid. The evidence includes negative controls that refuse cross-chain, cross-deployment, cross-generation, cross-role and cross-implementation replay.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS: no post-quantum signature over any message. The signed struct is (actionType, kernelGeneration, authorityGeneration, params, domain, nonce, deadline) under a domain separator of (TYPE_HASH, name, version, chain id, address(this)): the 160-bit vault address, with no root, factory or implementation identity. The parameters enter as a 32-byte Keccak-256 commitment, and the post-quantum key identity is a 32-byte Keccak-256 hash (VaultKernelGen2Prototype.sol, _digest, domainSeparator, pqPublicKeyHash).",
+      "addedAfterRegistration": "Owner decision of 14 December 2026 interpreting PQR-1 and section 5b (docs/GEN2_POST_QUANTUM_REQUIREMENT.md): explicitly scoped narrowing of G2-PQ-MESSAGE-BINDING. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "No post-quantum signature over any message. The signed struct binds the chain id and address(this), the 160-bit vault address, through the domain separator, and no root, factory or implementation identity; the parameters enter as a 32-byte Keccak-256 commitment and the post-quantum key identity is a 32-byte Keccak-256 hash, neither keeping category 3's collision strength.",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "REAL ROOT: spend, policy, verifier change"
+          ],
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "CONSULT 2, FIXTURE ROOT, ARMED"
+          ]
+        ]
+      },
+      "residuals": [],
+      "admissionDelta": null,
+      "blockedOnDecision": null,
+      "whyTheT0Holds": null
+    },
+    {
+      "id": "G2-PQ-CONSTRUCTION-PER-ROLE",
+      "concern": "one signing construction per signature scheme and authorization role (narrows G2-PQ-MESSAGE-BINDING)",
+      "source": "docs/GEN2_POST_QUANTUM_REQUIREMENT.md sections 5, 5b and 6a (owner decision of 14 December 2026); architecture 4.3b I-PQ-CONSTRUCTION-PER-ROLE, I-PQ-MESSAGE-BINDING; FIPS 205 section 10.2; G2-PQ-MESSAGE-BINDING",
+      "statement": "Narrows G2-PQ-MESSAGE-BINDING, whose statement is unchanged: the admitted security profile binds exactly one signing construction for each signature scheme and authorization role, each with an explicitly identified construction, parameter set, encoding and domain; different roles may use different approved schemes and constructions. There is no runtime negotiation, implicit substitution, cross-role signature reuse, silent fallback or security-profile downgrade. The eight authorization-message properties apply to every role, an SLH-DSA leg included, whose construction is stated in FIPS 205's own terms: pure SLH-DSA (preferred where feasible), HashSLH-DSA and application-level pre-hashing are distinct, and external message hashing keeps FIPS 205 section 10.2's strength, at least 192 bits of classical collision and second-preimage strength from a digest of at least 48 bytes for the category 3 parameter sets, from an appropriate approved hash function or XOF. SLH-DSA's internal hash-function requirements are not its external message-binding requirements. Nothing here selects the final emergency verification scheme.",
+      "tier": "T0",
+      "measuredVariantA": "FAIL",
+      "measuredReason": "SHARED WITH THE CANDIDATE, as for G2-PQ-GENESIS: no post-quantum signing construction is bound for any role. The floor is four flat fields, and any installed verifier is handed the act's 32-byte digest whatever the role.",
+      "addedAfterRegistration": "Owner decision of 14 December 2026 interpreting PQR-1 and section 5b (docs/GEN2_POST_QUANTUM_REQUIREMENT.md): explicitly scoped narrowing of G2-PQ-MESSAGE-BINDING. Appended by the specification-alignment lane; no registered row changed.",
+      "measuredOnCandidate": "FAIL",
+      "note": "No post-quantum signing construction is bound for any role: the floor is four flat fields, and any installed verifier is handed the act's 32-byte digest whatever the role.",
+      "evidence": {
+        "tests": [
+          [
+            "Gen2VerifierAdjudication.test.ts",
+            "REAL ROOT: spend, policy, verifier change"
+          ],
+          [
+            "Gen2KernelRows.test.ts",
+            "the floor is four flat fields"
           ]
         ]
       },

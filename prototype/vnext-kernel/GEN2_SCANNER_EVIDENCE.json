@@ -2,8 +2,8 @@
   "schema": "vnext-kernel-gen2-scanner-evidence.v1",
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "f42a8e6eba0921cdc34152853987f546c7cdffbc",
-    "tree": "cb4ea231ecc112e30ba31f786543883b9ba4f73e"
+    "head": "b788c8391f5aa88aa0323a265e2f4bc3ab5a6de8",
+    "tree": "a325b02a25848bee1023ccd45051da71deaf9ab8"
   },
   "slither": {
     "tool": {
