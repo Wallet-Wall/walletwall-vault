@@ -469,6 +469,35 @@ describe("Generation-2 admission — the matrix", function () {
       expect(approved.ownerDecisionRequired).to.equal(false);
     });
 
+    it("the record's totals are the matrix's own counts, so a stale total cannot stand", function () {
+      const rows = Object.values(MATRIX);
+      const count = (classification: string): number => rows.filter((r) => r.classification === classification).length;
+      const implementation = Object.entries(MATRIX)
+        .filter(([, r]) => r.classification === "FAIL" && r.blockedOnDecision === undefined)
+        .map(([id]) => id);
+      const pq = Object.keys(MATRIX).filter((id) => id.startsWith("G2-PQ-"));
+      // Every implementation failure is a post-quantum row or K-SECURITY-PROFILE, which the sentence below names.
+      expect([...implementation].sort()).to.deep.equal([...pq, "K-SECURITY-PROFILE"].sort());
+      const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
+      const TEENS = [
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+      ];
+      const word = (n: number): string => [...WORDS, ...TEENS][n]!;
+      const doc = fs.readFileSync(DOC, "utf8");
+      expect(doc).to.include(
+        `Totals on the candidate: **${rows.length} rows: ${count("PASS")} PASS, ${count("PASS_WITH_DECLARED_RESIDUAL")} PASS_WITH_DECLARED_RESIDUAL, ${count("FAIL")} FAIL (${implementation.length} implementation failures that name no decision: the ${word(pq.length)} \`G2-PQ-*\` rows and K-SECURITY-PROFILE; ${count("FAIL") - implementation.length} blocked on one of the three open owner decisions`,
+      );
+      expect(doc).to.include(`), ${count("NOT_APPLICABLE")} NOT_APPLICABLE, ${count("UNPROVEN")} UNPROVEN.**`);
+    });
+
     it("IF amended text made every row an open decision answers pass, these bytes would still not be admitted, because no answer passes an implementation failure; and IF a candidate passed the implementation failures, the open decisions would still block it. A hypothetical over the function: neither the amended rows nor that candidate is written here", function () {
       const textDecisions = new Set(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
       const amended = Object.values(MATRIX).map((r) =>
