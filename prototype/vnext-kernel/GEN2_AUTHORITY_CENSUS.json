@@ -1,8 +1,8 @@
 {
   "_WARNING": "EXPERIMENTAL PROTOTYPE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. Admission of a kernel candidate approves no asset, no network and no real value.",
   "evidenceSubject": {
-    "head": "19cca198071a6ace73bd790321c983e4fdb63b1d",
-    "tree": "500b780160b5d201dfbfac682ae44c8a09a3e36e"
+    "head": "7585dddc4e2b523305931e3d69b0c2421bb88817",
+    "tree": "f1a31ac51bd7847cbd240fe83e3f8e031589c0a9"
   },
   "schema": "vnext-kernel-gen2-authority-census.v1",
   "question": "Does the Generation-2 candidate add a privileged principal or an unmodelled authority edge relative to Generation 1?",

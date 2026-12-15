@@ -13,8 +13,12 @@
 
 ## Why this exists
 
-The Generation-2 kernel design requires a post-quantum signature on every authority predicate (ECDSA ∧ ML-DSA).
-The feasibility lane (owner record `GEN2-PQ-FEASIBILITY-1`, outside this repository) found exactly one public
+Generation 2 must verify a post-quantum signature on every independently sufficient path that can move assets or
+change authority, together with the kernel's own ECDSA check (ECDSA ∧ ML-DSA). That requirement is stated in this
+repository, in [`docs/GEN2_POST_QUANTUM_REQUIREMENT.md`](../../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md) (owner
+direction of 14 December 2026), and nothing in this directory meets it. Earlier versions of this paragraph rested the
+requirement on a record outside the repository; the repository now states it itself. When this spike was written, a
+feasibility study found exactly one public
 implementation with ML-DSA-65 support, on a branch, unaudited: ZKNoxHQ/ETHDILITHIUM `mldsa-65` @ `4c370bb5`. Its
 measured results existed only in a scratch harness. This spike makes them version-controlled and reproducible by
 anyone with this repository and its lockfile, and puts the open questions where a reviewer will find them.
@@ -85,5 +89,9 @@ workflow's `paths` trigger covers `prototype/vnext-kernel/**` only for the jobs 
 ## Explicitly outside this directory's scope
 
 No kernel adapter, no key publisher, no emergency escape credential, no deployment, no gate or workflow change, no
-claim of independent review. The owner decisions these results feed are listed in the feasibility record
-(OD-G2PQ-01..25), outside this repository.
+claim of independent review. The requirement these results serve is
+[`docs/GEN2_POST_QUANTUM_REQUIREMENT.md`](../../../docs/GEN2_POST_QUANTUM_REQUIREMENT.md). The owner decision they
+feed is recorded in the repository: OD-PQ-CANDIDATE in [`GEN2_ADMISSION.md`](../GEN2_ADMISSION.md), the direction
+of a post-quantum candidate. The owner approved it on 14 December 2026 as a separate candidate engineering effort, for
+research, feasibility, isolated prototyping and evidence only. The specific choices these results feed, such as the
+key handle, the publisher and degenerate-key refusal, are not made by that approval.

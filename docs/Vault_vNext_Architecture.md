@@ -583,6 +583,11 @@ therefore not a way to satisfy this invariant.
 kernel-resident PQ possession test. No such primitive exists on Ethereum today (there is no
 post-quantum signature precompile), so this is a real constraint, not a deferral.
 
+> **Generation 2 (owner direction, 14 December 2026).** The table above is unchanged as the record for the kernels
+> built so far. For Generation 2, `Hybrid` is the only admissible mode, with the post-quantum leg in force from
+> genesis (§4.3b). `EcdsaOnly` describes the transitional-classical class, which is not Generation 2. `PqOnly` stays
+> rejected.
+
 **The `ecrecover` conjunct is only a possession test under three conditions**, all of which must be
 stated because a clone architecture creates the third:
 1. **malleability rejected** — `s` in the lower half order, `v ∈ {27, 28}`;
@@ -603,6 +608,36 @@ stated because a clone architecture creates the third:
 Under `PqOnly` the escape from a hostile verifier is authenticated *by that verifier*. Rejecting
 `PqOnly` is therefore not only a forgery fix — **it is what makes verifier escape non-circular**, and
 so it is what makes the cohort coupling in §14 an escapable default rather than a trap (§22, D4).
+
+### 4.3b Generation 2: post-quantum authorization is mandatory (owner direction, 14 December 2026)
+
+> **This section states requirements. No kernel in this repository meets them.**
+> [GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md) is the full statement and the decision record.
+> The admission criteria test these invariants as rows `G2-PQ-*`, which FAIL on every candidate built so far.
+
+The owner directed that Generation-2 readiness requires mandatory post-quantum authorization across every
+independently sufficient path capable of moving protected assets or changing effective authority, at the admission
+criteria and at the production gates alike. As invariants:
+
+| Invariant | Tier | Statement |
+| --- | --- | --- |
+| **I-PQ-AUTHORIZATION-MANDATORY** | T0 | Every independently sufficient path that can move protected assets or change effective authority requires, in the same call, a post-quantum signature verified on chain over that act's complete, canonical, domain-separated authorization message, directly or through an explicitly specified construction that preserves the bound profile (`I-PQ-MESSAGE-BINDING`). This is in addition to the kernel's own ECDSA possession test (`I-NO-SOLE-EXTERNAL-AUTHENTICATOR`). Guardian approvals that can change authority are included. _Corrected 14 December 2026: as first written, it read "over that act's digest"._ |
+| **I-PQ-MESSAGE-BINDING** | T0 | The signed authorization message has one unambiguous canonical encoding, binds every field of the act, is domain-separated, and names the signature mode and algorithm, the security profile, the chain, the vault, the generation and the acting authority, with a one-time nonce domain against replay. Where it is hashed before signing, the hash is an approved function with at least the profile's collision and second-preimage strength (FIPS 204 §5.4; at least 192 bits for category 3): a generic 256-bit digest is never the sole binding and no commitment is truncated. Pure ML-DSA, HashML-DSA, an externally computed message representative and application-level digest signing are distinct, and the profile names one for each signature scheme and authorization role ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md) section 5b). _Interpreted 14 December 2026: the identities it names are the complete deployment identity (`I-PQ-DEPLOYMENT-IDENTITY`), the construction is one per scheme and role (`I-PQ-CONSTRUCTION-PER-ROLE`), and an SLH-DSA leg follows FIPS 205 §10.2._ _Interpreted 15 December 2026: the complete authorization message must bind the intended signing key identity, directly or through an unambiguous, authenticated commitment of the required strength; a construction's internal binding of the public key does not by itself do so, and a key identifier alone is insufficient unless its binding to the actual verification key is independently established._ |
+| **I-PQ-DEPLOYMENT-IDENTITY** | T0 | The canonical authorization message binds the complete deployment identity: the applicable chain, root, factory, implementation, vault, generation, authority and security-profile identities, each at its complete native width, with no wider commitment truncated; the vault's 160-bit address alone is never sufficient. A commitment standing for any identity the message binds (authority identities included: a post-quantum key identity, a guardian roster's commitment to its seats' keys) or for the action's parameters has an explicitly specified construction that preserves the admitted strength. A root's, factory's or implementation's bound identity determines its code and its creation-time effects, or those effects are established another stated way. A migration or an authorized implementation change leaves no earlier authorization valid, and negative controls refuse cross-chain, cross-deployment, cross-generation, cross-role and cross-implementation replay. _Interpreted 15 December 2026: a control counts only when its refusal comes from the signature over the bound field, never from an unsigned echo of a signed field._ |
+| **I-PQ-CONSTRUCTION-PER-ROLE** | T0 | Exactly one signing construction is bound for each signature scheme and authorization role, with an explicit parameter set, encoding and domain; different roles may use different approved schemes and constructions. There is no runtime negotiation, implicit substitution, cross-role signature reuse, silent fallback or security-profile downgrade. An SLH-DSA leg is stated in FIPS 205's terms: pure SLH-DSA preferred where feasible, HashSLH-DSA and application-level pre-hashing distinct, and external hashing kept to FIPS 205 §10.2's strength. Its internal hash requirements are not its external message binding, and nothing here selects the final emergency scheme. _Interpreted 15 December 2026: it applies to every reachable authorization path, not necessarily to every entry point of a general-purpose verifier; a verifier exposing more than one construction is admissible only if the vault demonstrably prevents an unintended one from being selected, substituted or accepted, and the evidence must include attributable negative controls demonstrating it._ |
+| **I-PQ-CHECK-IS-SIGNATURE-VERIFICATION** | T0 | The post-quantum check verifies the signature itself, under a scheme standardised in FIPS 204, FIPS 205 or SP 800-208, at or above the bound category. A hash commitment of any digest, an attestation signed with a classical key, and a proof that rests on classical assumptions never count |
+| **I-PQ-FAIL-CLOSED** | T0 | A required post-quantum check that cannot complete refuses the act and consumes no nonce, and no other path completes the same effect on classical signatures alone |
+| **I-PQ-NO-DOWNGRADE** | T0 | No transition removes the requirement from a path, lowers or reassigns the bound profile, or adds a weaker alternative path (a disjunction is as strong as its weakest sufficient path, §12). A migration cannot name a destination whose profile, read from its code, is weaker or absent |
+| **I-PQ-PROFILE-BOUND** | T1 | One explicitly bound security profile per admitted generation, fixed in code and readable offline, with NIST security category 3 as the post-quantum minimum. Algorithm agility happens only by authorised migration. The §12 lattice stays unbuilt, because a fixed profile has no transition for it to judge |
+| **I-PQ-EMERGENCY-INDEPENDENT** | T0 | The escape from a dead or hostile primary verifier is authorised by an independently verifiable post-quantum signature that meets the generation's target. It sits outside the primary verifier's failure domain, needs no WalletWall-operated infrastructure, preserves the destination, asset, authority, generation and replay binding, and is recoverable under explicitly defined failure conditions. This is how `I-NO-CIRCULAR-ESCAPE` must be met in Generation 2: a classical guardian recovery does not meet it, and a hash-preimage exit is not an admitted exception. _Interpreted 15 December 2026: its failure domain is the one `I-PQ-EMERGENCY-FAILURE-DOMAIN` defines, and its destination is bound by `I-PQ-EMERGENCY-DESTINATION`._ |
+| **I-PQ-EMERGENCY-FAILURE-DOMAIN** | T0 | The primary verifier's failure domain includes its cryptographic assumption family. The analysis distinguishes implementation, cryptographic-assumption, operational, execution-environment and key-management independence, and names every primitive the emergency path shares with the primary, down to the permutation or compression function and counting its own commitments; independent ML-DSA implementations give implementation redundancy, not cryptographic-family independence. The escape's admitted primary-verifier failure model is explicit and includes failure of the primary assumption family, and the escape survives every failure that model admits. SLH-DSA and other standards-backed alternatives are evaluated and none is selected; without a compliant mechanism the production admission block stays |
+| **I-PQ-EMERGENCY-DESTINATION** | T0 | The emergency destination preserves or exceeds the originating vault's admitted effective security profile over its complete downstream custody and authorization boundary, not merely its signature algorithm: its authorization, key binding, replay resistance, operational independence and recovery guarantees are each equivalent or stronger. The comparison holds when the relocation executes, a destination whose boundary can be weakened after commitment, by any authority including its own, does not qualify, and the chain of emergency destinations has no cycle. Emergency relocation never downgrades security implicitly, and an exception requires a separate explicit owner decision and supporting evidence |
+| **I-PQ-REFUSAL-BOUND** | T0 | Classical-only refusal authority is strictly bounded in its cumulative effect, not only per episode or window. No sequence of classical-only acts (renewals, rolling windows, guardian-quorum cancellation or any other) delays a valid post-quantum-authorized recovery, or keeps the vault contained, beyond the admitted cumulative bound, none prevents such a recovery indefinitely, and any renewal mechanism that can extend containment beyond the admitted bound requires post-quantum authorization. A rolling per-window allowance is not by itself a cumulative bound. Spending containment stays a refusal, distinct from asset-moving authority. No duration or count is selected here. For Generation 2 it narrows `I-CONTAINMENT-BUDGET` and `I-VETO-BOUND`, whose statements are unchanged: a rolling budget bounds each window, and on classical approvals alone it makes denial a duty cycle with no end |
+| **I-PQ-KEY-WELL-FORMED** | T1 | A registered post-quantum key is canonically encoded and bound by derived key identity and expanded-key binding. A degenerate key is refused |
+| **I-NO-INDISPENSABLE-OPERATOR** | T1 | No mandatory authorization or emergency recovery path depends on the availability, permission, signature or continued operation of WalletWall as an organization (goal G5). WalletWall-operated services may assist, and are never indispensable |
+
+Until a candidate that meets them is built and measured, Generation 2 is **Specified** and nothing more. If no
+compliant emergency recovery mechanism exists, the generation stays blocked from production admission.
 
 ---
 
@@ -1126,6 +1161,11 @@ constants: ML-DSA-44 (cat 2) < ML-DSA-65 (cat 3) < ML-DSA-87 (cat 5).
 
 **Unknown schemes** are rejected. **Broken verifier** ⇒ denial, never forgery, because the floor is
 conjunctive. **Hybrid authorization** is the default posture during transition.
+
+> **Superseded for Generation 2 (owner direction, 14 December 2026).** Hybrid authorization is **mandatory**, not
+> a default (§4.3b, `I-PQ-AUTHORIZATION-MANDATORY`). Generation 2 binds one fixed security profile
+> (`I-PQ-PROFILE-BOUND`, NIST category 3 minimum) instead of building the `SecurityProfile` lattice above, which stays
+> specified and unbuilt. The sentence above stays as the record for the kernels built so far.
 
 ---
 
@@ -2475,7 +2515,7 @@ credentials (§12); nothing analogous exists for guardians, and that gap is reco
 | **Factory / generation takeover** | — | **unreachable** | **D8 LOCKED:** the factory's implementation is `immutable`, so no principal can retarget a generation. Previously this row did not exist |
 | **Migration takeover** | quorum **and** credential | **k + 1** | Strictly dominated; never the system minimum |
 | **Permanent recovery veto** | — | **unreachable** | Containment self-expires under a budget; the credential's challenge is bounded; H-01 closed by #180 |
-| **Silent crypto downgrade** | — | **unreachable** | Every weakening transition is refused by the partial order (§12); an *overt* deprecation needs the `PROFILE_CHANGE` authority |
+| **Silent crypto downgrade** | — | **unreachable** | Every weakening transition is refused by the partial order (§12); an *overt* deprecation needs the `PROFILE_CHANGE` authority. **Correction (14 December 2026):** no kernel built so far has this partial order (GEN2_ADMISSION.md section 12, finding 5). For Generation 2, `I-PQ-NO-DOWNGRADE` requires the outcome, and rows G2-PQ-NO-DOWNGRADE and G2-PQ-MIGRATION-FLOOR FAIL on every candidate so far |
 | **Denial of spending** | one verifier or one policy plane | **1** | **Accepted.** Denial is inside the envelope; loss is not. Recovery and migration stay available |
 
 > **The one-line summary of the whole graph.** After this remediation no *loss* outcome has a

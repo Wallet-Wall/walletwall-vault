@@ -24,6 +24,9 @@ boundaries explicit.
 - Not audited.
 - Not production custody.
 - Does not provide production-grade quantum resistance or real-fund protection.
+- Does not meet the Generation-2 post-quantum requirement of 14 December 2026
+  ([GEN2_POST_QUANTUM_REQUIREMENT.md](GEN2_POST_QUANTUM_REQUIREMENT.md)): no contract or prototype here requires
+  post-quantum authorization on every path that can move assets or change authority.
 - Not a reviewed deployment system.
 
 ## 3. The PQ verifier trust boundary (most important assumption)

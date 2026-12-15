@@ -155,6 +155,24 @@ describe("Generation-2 admission — the matrix", function () {
         .map((c) => c.id)
         .sort();
       expect(failedOnA).to.deep.equal([
+        // Appended for the owner's direction of 14 December 2026 and decisions of 15 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
         "G2-SEM-KERNEL",
         "K-12-SCOPE",
         "K-12-TIME",
@@ -183,10 +201,28 @@ describe("Generation-2 admission — the matrix", function () {
       for (const id of withDelta) expect(MATRIX[id]!.classification, id).to.equal("PASS");
     });
 
-    it("every row that fails names the decision that answers it, the decision blocks, and no other row names one", function () {
+    it("every row that fails either names the open decision that answers it, or is an implementation failure that names none, and no other row names one", function () {
       const blocking = new Set(OWNER_DECISIONS.filter((d) => d.blocksAdmission).map((d) => d.id));
       const failing = Object.entries(MATRIX).filter(([, r]) => r.classification === "FAIL");
       expect(failing.map(([id]) => id).sort()).to.deep.equal([
+        // Appended for the owner's direction of 14 December 2026 and decisions of 15 December 2026 (docs/GEN2_POST_QUANTUM_REQUIREMENT.md).
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
         "K-12-VETO",
         "K-13",
         "K-13-NONFUNGIBLE",
@@ -194,12 +230,43 @@ describe("Generation-2 admission — the matrix", function () {
         "K-RETIRE",
         "K-SECURITY-PROFILE",
       ]);
-      for (const [id, row] of failing)
-        expect(blocking.has(row.blockedOnDecision ?? ""), `${id} names ${row.blockedOnDecision}`).to.equal(true);
+      // Since the owner's final decision of 14 December 2026, a failure that no owner decision can answer names none:
+      // the post-quantum rows, and K-SECURITY-PROFILE, whose decision (OD-SECURITY-PROFILE) is answered.
+      const implementation = failing.filter(([, r]) => r.blockedOnDecision === undefined).map(([id]) => id);
+      expect(implementation.sort(), "implementation failures").to.deep.equal([
+        "G2-PQ-CONSTRUCTION-PER-ROLE",
+        "G2-PQ-DEPLOYMENT-IDENTITY",
+        "G2-PQ-EMERGENCY",
+        "G2-PQ-EMERGENCY-DESTINATION",
+        "G2-PQ-EMERGENCY-FAILURE-DOMAIN",
+        "G2-PQ-FAIL-CLOSED",
+        "G2-PQ-GENESIS",
+        "G2-PQ-GUARDIAN",
+        "G2-PQ-INDEPENDENCE",
+        "G2-PQ-KEY",
+        "G2-PQ-MESSAGE-BINDING",
+        "G2-PQ-MIGRATION-FLOOR",
+        "G2-PQ-NO-DOWNGRADE",
+        "G2-PQ-PROFILE",
+        "G2-PQ-REFUSAL-BOUND",
+        "G2-PQ-SCOPE",
+        "G2-PQ-SOUND-CLASS",
+        "K-SECURITY-PROFILE",
+      ]);
+      const decisionBlocked = failing.filter(([, r]) => r.blockedOnDecision !== undefined);
+      expect(decisionBlocked.map(([id]) => id).sort(), "failures an open decision answers").to.deep.equal([
+        "K-12-VETO",
+        "K-13",
+        "K-13-NONFUNGIBLE",
+        "K-7",
+        "K-RETIRE",
+      ]);
+      for (const [id, row] of decisionBlocked)
+        expect(blocking.has(row.blockedOnDecision!), `${id} names ${row.blockedOnDecision}`).to.equal(true);
       for (const [id, row] of Object.entries(MATRIX))
         if (row.classification !== "FAIL") expect(row.blockedOnDecision, id).to.equal(undefined);
       expect([...blocking].sort(), "and every blocking decision answers a row").to.deep.equal(
-        [...new Set(failing.map(([, r]) => r.blockedOnDecision!))].sort(),
+        [...new Set(decisionBlocked.map(([, r]) => r.blockedOnDecision!))].sort(),
       );
     });
 
@@ -288,6 +355,7 @@ describe("Generation-2 admission — the matrix", function () {
         "OD-EGRESS-DELAY",
         "OD-DEAD-BINDING",
         "OD-ROOT",
+        "OD-PQ-CANDIDATE",
       ])
         expect(ids.has(id), id).to.equal(true);
     });
@@ -387,23 +455,75 @@ describe("Generation-2 admission — the matrix", function () {
       expect(deriveAdmissionVerdict([pass, residual], [blocking], ["a violation"])).to.equal("GEN2_NOT_ADMITTED");
     });
 
-    it("on the real matrix it is GEN2_ADMISSION_BLOCKED, on the four decisions named", function () {
+    it("on the real matrix it is GEN2_NOT_ADMITTED: eighteen rows fail on the implementation and name no decision, and three open decisions still block their own rows", function () {
       expect(
         deriveAdmissionVerdict(Object.values(MATRIX), OWNER_DECISIONS, executionProblems(readRunRecord())),
-      ).to.equal("GEN2_ADMISSION_BLOCKED");
+      ).to.equal("GEN2_NOT_ADMITTED");
       expect(
         OWNER_DECISIONS.filter((d) => d.blocksAdmission)
           .map((d) => d.id)
           .sort(),
-      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY", "OD-SECURITY-PROFILE"]);
+      ).to.deep.equal(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
+      const approved = OWNER_DECISIONS.find((d) => d.id === "OD-PQ-CANDIDATE")!;
+      expect(approved.blocksAdmission, "OD-PQ-CANDIDATE is approved and blocks nothing").to.equal(false);
+      expect(approved.ownerDecisionRequired).to.equal(false);
     });
 
-    it("IF amended text made every blocked row pass, nothing else in this matrix stands between these bytes and an admission with residuals. A hypothetical over the function: the amended rows are not written here", function () {
+    it("the record's totals are the matrix's own counts, so a stale total cannot stand", function () {
+      const rows = Object.values(MATRIX);
+      const count = (classification: string): number => rows.filter((r) => r.classification === classification).length;
+      const implementation = Object.entries(MATRIX)
+        .filter(([, r]) => r.classification === "FAIL" && r.blockedOnDecision === undefined)
+        .map(([id]) => id);
+      const pq = Object.keys(MATRIX).filter((id) => id.startsWith("G2-PQ-"));
+      // Every implementation failure is a post-quantum row or K-SECURITY-PROFILE, which the sentence below names.
+      expect([...implementation].sort()).to.deep.equal([...pq, "K-SECURITY-PROFILE"].sort());
+      const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
+      const TEENS = [
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+      ];
+      const word = (n: number): string => [...WORDS, ...TEENS][n]!;
+      const doc = fs.readFileSync(DOC, "utf8");
+      expect(doc).to.include(
+        `Totals on the candidate: **${rows.length} rows: ${count("PASS")} PASS, ${count("PASS_WITH_DECLARED_RESIDUAL")} PASS_WITH_DECLARED_RESIDUAL, ${count("FAIL")} FAIL (${implementation.length} implementation failures that name no decision: the ${word(pq.length)} \`G2-PQ-*\` rows and K-SECURITY-PROFILE; ${count("FAIL") - implementation.length} blocked on one of the three open owner decisions`,
+      );
+      expect(doc).to.include(`), ${count("NOT_APPLICABLE")} NOT_APPLICABLE, ${count("UNPROVEN")} UNPROVEN.**`);
+    });
+
+    it("IF amended text made every row an open decision answers pass, these bytes would still not be admitted, because no answer passes an implementation failure; and IF a candidate passed the implementation failures, the open decisions would still block it. A hypothetical over the function: neither the amended rows nor that candidate is written here", function () {
+      const textDecisions = new Set(["OD-BINDING-LIFETIME", "OD-NONFUNGIBLE-EXIT", "OD-RECOVERY-LOCALITY"]);
       const amended = Object.values(MATRIX).map((r) =>
+        r.classification === "FAIL" && textDecisions.has(r.blockedOnDecision ?? "")
+          ? { ...r, classification: "PASS" as const, blockedOnDecision: undefined }
+          : r,
+      );
+      const allAnswered = OWNER_DECISIONS.map((d) => ({ ...d, blocksAdmission: false }));
+      expect(deriveAdmissionVerdict(amended, allAnswered, []), "no answer passes them on these bytes").to.equal(
+        "GEN2_NOT_ADMITTED",
+      );
+      // A different candidate that passed the eighteen implementation failures would still wait on the open decisions.
+      const implementationMet = Object.values(MATRIX).map((r) =>
+        r.classification === "FAIL" && r.blockedOnDecision === undefined
+          ? { ...r, classification: "PASS" as const }
+          : r,
+      );
+      expect(deriveAdmissionVerdict(implementationMet, OWNER_DECISIONS, []), "the open decisions still block").to.equal(
+        "GEN2_ADMISSION_BLOCKED",
+      );
+      // The function-level hypothetical this test held before 14 December 2026, kept: were every failing row to pass,
+      // nothing else in the matrix would stand between a candidate and an admission with residuals.
+      const everyRowPasses = Object.values(MATRIX).map((r) =>
         r.classification === "FAIL" ? { ...r, classification: "PASS" as const, blockedOnDecision: undefined } : r,
       );
-      const answered = OWNER_DECISIONS.map((d) => ({ ...d, blocksAdmission: false }));
-      expect(deriveAdmissionVerdict(amended, answered, [])).to.equal("GEN2_ADMITTED_WITH_DECLARED_RESIDUALS");
+      expect(deriveAdmissionVerdict(everyRowPasses, allAnswered, [])).to.equal("GEN2_ADMITTED_WITH_DECLARED_RESIDUALS");
     });
   });
 
