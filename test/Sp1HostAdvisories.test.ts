@@ -1461,7 +1461,11 @@ describe("SP1 host advisory record — each check refuses on its own", function 
     ],
     [
       "an index check that did not cover every registry package",
-      (s: AdvisoryState) => (obsOf(s).index.registryPackagesChecked -= 1),
+      (s: AdvisoryState) => {
+        // The union check requires all four lockfiles from the sealed measurement.
+        s.locks["evidence-validator"] = readFileSync("test/fixtures/rustsec-validator-lock.txt", "utf8");
+        obsOf(s).index.registryPackagesChecked -= 1;
+      },
       "the index check must cover",
     ],
     [
