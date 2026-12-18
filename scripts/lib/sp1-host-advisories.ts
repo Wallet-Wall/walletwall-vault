@@ -2964,6 +2964,26 @@ const comparedAdvisory = (a: AdvisoryProjection | null) =>
 
 class YankedFixCandidate extends Error {}
 
+/** Cargo cannot update a yanked crate in isolation when its parent pins that exact version.
+ * Require corroboration from the index and keep the raw refusal separate from successful dry runs. */
+export function rejectedYankedUpdate(lf: ObservedLockfile, spec: string, output: string): boolean {
+  const target = lf.yanked.find((p) => specOf(p.crate, p.version) === spec);
+  if (!target) return false;
+  const lines = output
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  if (lines[0] === "Updating crates.io index") lines.shift();
+  return (
+    lines[0] ===
+      "error: failed to select a version for the requirement `" + target.crate + ' = "=' + target.version + '"`' &&
+    lines[1] === "version " + target.version + " is yanked" &&
+    lines[2] === "location searched: crates.io index" &&
+    /^required by package `[^`]+`$/.test(lines[3] ?? "") &&
+    lines.slice(4).every((line) => line.startsWith("... which satisfies dependency `"))
+  );
+}
+
 /** A precise probe may warn about a yanked candidate even when Cargo can resolve it. Neither outcome proves a fix. */
 function livePreciseOutput(f: MeasuredFinding, { spec, version, output }: ObservedPrecise): string {
   const lines = output.split(/\r?\n/).map((line) => line.trim());
@@ -2973,9 +2993,13 @@ function livePreciseOutput(f: MeasuredFinding, { spec, version, output }: Observ
   const updated = lines.includes(`Updating ${f.crate} v${f.version} -> v${version}`);
   const completed = errors.length === 0 && dryRun && updated;
   if (lines.includes(`warning: selected package \`${candidate}\` was yanked by the author`)) {
+    const mismatch =
+      errors[0]?.startsWith("error: failed to select a version for the requirement `" + f.crate + ' = "') &&
+      errors[0].endsWith('"`') &&
+      lines.includes(`candidate versions found which didn't match: ${version}`);
     const rejected =
       errors.length === 1 &&
-      errors[0] === `error: no matching package named \`${f.crate}\` found` &&
+      (errors[0] === `error: no matching package named \`${f.crate}\` found` || mismatch) &&
       lines.includes("location searched: crates.io index") &&
       lines.some((line) => /^required by package `[^`]+`$/.test(line)) &&
       !dryRun &&
@@ -3049,6 +3073,10 @@ export function rustsecDrift(
           spec.root,
         );
         try {
+          const spec = specOf(f.crate, f.version);
+          if (f.kind === "yanked" && rejectedYankedUpdate(lf, spec, outputOf(lf.updates, spec, "update probes"))) {
+            throw new YankedFixCandidate(`Cargo refused an isolated update of exact-pinned yanked release ${spec}`);
+          }
           const fix = observedFixFacts(lf, f, (probe) => livePreciseOutput(f, probe));
           return { ...f, key, dependency, fix };
         } catch (error) {

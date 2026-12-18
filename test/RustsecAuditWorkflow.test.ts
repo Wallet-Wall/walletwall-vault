@@ -1,6 +1,6 @@
 /**
  * The RustSec drift workflow (.github/workflows/rustsec-audit.yml) and the measurement it runs
- * (scripts/measure-sp1-host-advisories.ts): a networked, reporting-only job that must never block an unrelated merge,
+ * (scripts/measure-rustsec-live.ts): a networked, reporting-only job that must never block an unrelated merge,
  * never change a lockfile, never read an outage as clean, and measure with exactly the pinned cargo-audit.
  *
  * Static reads of the comment-stripped workflow and of the measurement script (which needs the network, so no test
@@ -42,6 +42,7 @@ const PATHS = [
   "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json",
   "scripts/lib/sp1-host-advisories.ts",
   "scripts/measure-sp1-host-advisories.ts",
+  "scripts/measure-rustsec-live.ts",
   "scripts/check-rustsec-drift.ts",
   ".github/workflows/rustsec-audit.yml",
 ];
@@ -111,6 +112,7 @@ describe("RustSec drift workflow — measuring and reconciling", function () {
     expect(crates).to.include('cargo fetch --locked --manifest-path "zkvm/$crate/Cargo.toml"');
     for (const c of ["host", "guest", "relation-tests", "evidence-validator"]) expect(crates).to.include(c);
     const measure = step("Measure");
+    expect(measure).to.include("npx tsx scripts/measure-rustsec-live.ts");
     expect(measure).to.include('--db "$RUNNER_TEMP/advisory-db"');
     expect(measure).to.include('--out "$RUNNER_TEMP/rustsec-live.json"');
     expect(indexOfStep("Fetch the RustSec advisory database")).to.be.lessThan(indexOfStep("Measure"));
@@ -148,7 +150,7 @@ describe("RustSec drift workflow — measuring and reconciling", function () {
 });
 
 describe("RustSec drift workflow — the measurement fails closed", function () {
-  const script = readFileSync("scripts/measure-sp1-host-advisories.ts", "utf8");
+  const script = readFileSync("scripts/measure-rustsec-live.ts", "utf8");
 
   it("runs cargo audit against the named database only, without its own yanked check or fetch", function () {
     expect(script).to.include('["audit", "--json", "--no-yanked", "--no-fetch", "--db", db, "--file"');
