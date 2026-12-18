@@ -138,6 +138,9 @@
     },
     "ethers": {
       "ws@8.21.0": "8.23.0"
+    },
+    "mocha@11.7.6": {
+      "serialize-javascript": "7.1.3"
     }
   }
 }
