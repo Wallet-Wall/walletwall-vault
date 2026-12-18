@@ -4,7 +4,7 @@ name: RustSec advisory drift
 # must not be added without the owner's explicit approval): a RustSec, GitHub or crates.io outage must never block an
 # unrelated merge. The blocking, offline gate is `npm run validate:sp1-host-advisories` in ci.yml's build-test job.
 #
-# It re-measures the four committed Rust lockfiles (scripts/measure-sp1-host-advisories.ts) against a fresh checkout of
+# It re-measures the four committed Rust lockfiles (scripts/measure-rustsec-live.ts) against a fresh checkout of
 # the RustSec advisory database, with the pinned cargo-audit, and reconciles the result with the committed record
 # (evidence/zk/sp1-impl/host-lockfile-advisories.json) by exact advisory id, kind, crate, version and lockfile
 # (scripts/check-rustsec-drift.ts). Which step fails says what happened:
@@ -31,6 +31,7 @@ on:
       - "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json"
       - "scripts/lib/sp1-host-advisories.ts"
       - "scripts/measure-sp1-host-advisories.ts"
+      - "scripts/measure-rustsec-live.ts"
       - "scripts/check-rustsec-drift.ts"
       - ".github/workflows/rustsec-audit.yml"
   push:
@@ -43,6 +44,7 @@ on:
       - "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json"
       - "scripts/lib/sp1-host-advisories.ts"
       - "scripts/measure-sp1-host-advisories.ts"
+      - "scripts/measure-rustsec-live.ts"
       - "scripts/check-rustsec-drift.ts"
       - ".github/workflows/rustsec-audit.yml"
 
@@ -101,7 +103,7 @@ jobs:
       - name: Measure (cargo audit --no-yanked, crates.io yanked status, cargo tree, pinned crate sources)
         run: |
           set -euo pipefail
-          npx tsx scripts/measure-sp1-host-advisories.ts --db "$RUNNER_TEMP/advisory-db" \
+          npx tsx scripts/measure-rustsec-live.ts --db "$RUNNER_TEMP/advisory-db" \
             --host github-hosted-runner --out "$RUNNER_TEMP/rustsec-live.json"
 
       - name: Reconcile with the committed record (exit 1 drift, 2 cleanup, 3 unavailable)

@@ -9,12 +9,17 @@
  */
 import { expect } from "chai";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, resolve, join } from "node:path";
 
 import {
   DRIFT_EXIT,
+  HOST_ADVISORIES_REL,
+  LOCKFILES,
+  lockPathOf,
+  rejectedYankedUpdate,
   advisoryStateFromRepo,
   fixStateOf,
   rustsecDrift,
@@ -65,14 +70,54 @@ describe("RustSec drift — reconciling a fresh measurement with the committed r
     RECORD = JSON.parse(s.recordText as string) as HostAdvisoryRecord;
     OBS = s.observation as AdvisoryObservation;
     LOCKS = s.locks;
+    const old = rustsecDrift(RECORD, OBS, LOCKS);
+    expect(old.verdict).to.equal("AUDIT_UNAVAILABLE");
+    expect(old.items[0].detail).to.include("another zkvm/evidence-validator/Cargo.lock");
+    // Replay the original four lockfiles. The CLI and library both check the sealed hashes.
+    LOCKS["evidence-validator"] = readFileSync("test/fixtures/rustsec-validator-lock.txt", "utf8");
   });
 
-  it("the committed observation, measured again unchanged, is a MATCH of all 30 recorded findings", function () {
+  it("the sealed observation with its original locks is a MATCH of all 30 recorded findings", function () {
     const r = rustsecDrift(RECORD, live(), LOCKS);
     expect(r.items).to.deep.equal([]);
     expect(r.verdict).to.equal("MATCH");
     expect(r.known).to.equal(30);
     expect(DRIFT_EXIT[r.verdict]).to.equal(0);
+  });
+
+  it("keeps exact-pin yanks visible without hiding other findings or accepting unrelated Cargo errors", function () {
+    const o = live();
+    const lf = o.lockfiles[0];
+    const spec = "serde_core@1.0.229";
+    const output = [
+      "    Updating crates.io index",
+      'error: failed to select a version for the requirement `serde_core = "=1.0.229"`',
+      "  version 1.0.229 is yanked",
+      "location searched: crates.io index",
+      "required by package `serde v1.0.229`",
+    ].join("\n");
+    expect(rejectedYankedUpdate(lf, spec, output)).to.equal(false);
+    lf.yanked.push({ crate: "serde_core", version: "1.0.229" });
+    const probe = { spec, command: "cargo update --dry-run -p " + spec, output };
+    lf.updates.push(probe);
+    lf.trees.push({
+      spec,
+      command: "cargo tree",
+      output: "0serde_core v1.0.229\n1serde v1.0.229\n2mldsa65-host v0.1.0",
+    });
+    const r = rustsecDrift(RECORD, o, LOCKS);
+    expect(r.verdict).to.equal("SECURITY_DRIFT");
+    expect(types(r)).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE", "NEW_FINDING"]);
+    for (const bad of [
+      output.replace("serde_core", "another"),
+      output.replace("version 1.0.229", "version 1.0.228"),
+      output.replace("location searched: crates.io index", "location searched: another index"),
+      output + "\nerror: failed to download",
+      output + "\nwarning: not updating lockfile due to dry run",
+    ]) {
+      probe.output = bad;
+      expect(rustsecDrift(RECORD, o, LOCKS).verdict).to.equal("AUDIT_UNAVAILABLE");
+    }
   });
 
   it("a new advisory against a compiled crate is SECURITY_DRIFT", function () {
@@ -183,6 +228,23 @@ describe("RustSec drift — reconciling a fresh measurement with the committed r
       "host RUSTSEC-2026-0002 lru@0.12.5",
       "host RUSTSEC-2026-0253 lru@0.12.5",
     ]);
+  });
+
+  it("requires the exact rejected version and crate on a yanked precise requirement mismatch", function () {
+    const o = live();
+    const refusal = [
+      yankedWarning,
+      'error: failed to select a version for the requirement `lru = "^0.12.4"`',
+      "candidate versions found which didn't match: 0.16.3",
+      "location searched: crates.io index",
+      "required by package `sp1-prover v6.3.1`",
+    ].join("\n");
+    setLruPreciseOutput(o, refusal);
+    expect(types(rustsecDrift(RECORD, o, LOCKS))).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
+    for (const bad of [refusal.replace("lru =", "another ="), refusal.replace("match: 0.16.3", "match: 0.16.4")]) {
+      setLruPreciseOutput(o, bad);
+      expect(types(rustsecDrift(RECORD, o, LOCKS))).to.deep.equal(["UNAVAILABLE"]);
+    }
   });
 
   it("retains independent new advisories when the precise candidate is yanked and rejected", function () {
@@ -397,6 +459,15 @@ describe("RustSec drift — the check-rustsec-drift CLI", function () {
   let dir: string;
   before(function () {
     dir = mkdtempSync(join(tmpdir(), "wv-drift-"));
+    // Exercise the CLI against the same isolated record and real lock bytes as above.
+    for (const l of LOCKFILES) {
+      const path = join(dir, lockPathOf(l));
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, LOCKS[l.id]!);
+    }
+    const record = join(dir, HOST_ADVISORIES_REL);
+    mkdirSync(dirname(record), { recursive: true });
+    writeFileSync(record, JSON.stringify(RECORD));
   });
   after(function () {
     rmSync(dir, { recursive: true, force: true });
@@ -404,10 +475,21 @@ describe("RustSec drift — the check-rustsec-drift CLI", function () {
   const run = (name: string, content: string | null) => {
     const path = join(dir, name);
     if (content !== null) writeFileSync(path, content);
-    return spawnSync(process.execPath, ["--import", "tsx", "scripts/check-rustsec-drift.ts", "--live", path], {
-      encoding: "utf8",
-      env: { ...process.env, GITHUB_STEP_SUMMARY: "" },
-    });
+    return spawnSync(
+      process.execPath,
+      [
+        "--import",
+        createRequire(resolve("package.json")).resolve("tsx"),
+        resolve("scripts/check-rustsec-drift.ts"),
+        "--live",
+        path,
+      ],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_STEP_SUMMARY: "" },
+      },
+    );
   };
 
   it("exits 0 on a match, 1 on drift, 2 on cleanup and 3 when unavailable", function () {
