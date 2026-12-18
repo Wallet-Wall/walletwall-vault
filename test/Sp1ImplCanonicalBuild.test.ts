@@ -55,7 +55,12 @@ function reproducing(d: ProgramDesignation, hostIds: string[]): CanonicalBuildOb
   const lock = d.subject.guestCargoLockSha256;
   const driver = "d7".repeat(32);
   const acvp = d.doNotPin.find((x) => x.program === ACVP);
-  const manifest = workingTreeSourceManifest(".");
+  // The original rebuild predates the successor lockfiles.
+  const manifest =
+    d.sequence === 1
+      ? (JSON.parse(readFileSync(resolve(CANONICAL_REBUILD_OBSERVATION_REL), "utf8")) as CanonicalBuildObservation)
+          .builds[0].subject.sourceManifest
+      : workingTreeSourceManifest(".");
   return {
     schema: CANONICAL_BUILD_SCHEMA,
     measuredAtUtc: "2026-10-16T15:10:00Z",
@@ -287,6 +292,10 @@ describe("SP1 implementation lane — the canonical build against the designatio
       expect(canonicalBuildErrors(two, d1, { minimumHosts: 2 })).to.deep.equal([]);
       expect(canonicalBuildVerdict(two, d1, { minimumHosts: 2 })).to.equal("REPRODUCED");
       expect(conflictingVkeyCount(two, d1)).to.equal(0);
+      const d2 = readDesignations(".")[1];
+      const next = reproducing(d2, ["github-ubuntu-24.04", "github-ubuntu-22.04"]);
+      expect(canonicalBuildErrors(next, d2, { minimumHosts: 2 })).to.deep.equal([]);
+      expect(canonicalBuildVerdict(next, d1, { minimumHosts: 2 })).to.equal("PROGRAM_IDENTITY_DRIFT");
     });
 
     const cases: [string, (o: CanonicalBuildObservation) => void, RegExp, string][] = [

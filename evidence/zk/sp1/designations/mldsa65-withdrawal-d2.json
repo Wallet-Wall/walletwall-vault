@@ -1,0 +1,143 @@
+{
+  "schema": "walletwall.sp1-program-designation.v1",
+  "id": "mldsa65-withdrawal-d2",
+  "sequence": 2,
+  "program": "mldsa65-withdrawal",
+  "predecessor": {
+    "id": "mldsa65-withdrawal-d1",
+    "identity": "0xf3c63083eba01e6833512ed1a6067bf5f99a8ade2393a5429b79af64289f16c8"
+  },
+  "succession": {
+    "reason": "SECURITY-06 coordinated RustSec dependency refresh of the SP1 host and guest with native relation parity. Two-host measurement from Wallet-Wall/walletwall-vault Actions run 50224475661 at 9143f21ed1c054e6de3227bf9503916cff9fe23d."
+  },
+  "subject": {
+    "zkvmGuestTree": "1a40acb2549ff48c016fe2417e2e78d43b14716a",
+    "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+    "sourceManifestSha256": "5ae326670a54205b9f16d2ba5295373647b924a6646892a02e02ccb1e8787a5a",
+    "guestCargoLockSha256": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b"
+  },
+  "procedure": {
+    "id": "vendor-image-host-flow",
+    "image": "ghcr.io/succinctlabs/sp1@sha256:0942a27dbe8e38f4b14f3732e779df4027b17bde93e9fbc9e8c773c15eb63400",
+    "platform": "linux/amd64",
+    "linuxAmd64Manifest": "sha256:7c1c8201de6f63e3f1fb9075bd9a67a4c5fc8c2d546d11a5ff71587bb51e6eb3",
+    "config": "sha256:aedac539617deeb11fb7fbac9270de9f8d0b021214eab05db672b2f0b181f796",
+    "entrypoint": {
+      "path": "evidence/zk/sp1-td1/canonical-procedure/host-build-in-container.sh",
+      "sha256": "dd0384751156b5e61d59c166ff09a80b3abdfcab576080b9f7be3603ac520f2d"
+    },
+    "driver": {
+      "path": "evidence/zk/sp1-td1/canonical-procedure/observe.sh",
+      "sha256": "cf650fd0b4890751f65ea43260c15cf68c5ce8a99ea9faf4723a62050d7252b1"
+    },
+    "sp1": {
+      "sp1-zkvm": "=6.3.1",
+      "sp1-sdk": "=6.3.1",
+      "sp1-build": "=6.3.1",
+      "circuitVersion": "v6.1.0"
+    },
+    "target": "riscv64im-succinct-zkvm-elf",
+    "guestLock": "UNCHANGED_BY_THE_BUILD"
+  },
+  "elf": {
+    "sha256": "7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a",
+    "bytes": 206456
+  },
+  "programVKey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7",
+  "vkeyRecomputed": {
+    "tool": "cargo-prove sp1 (8252c29 2026-06-25T11:50:01.543258355Z)",
+    "agreeing": 2,
+    "conflicting": 0,
+    "distinctComputations": 1
+  },
+  "hosts": [
+    "github-ubuntu-22.04",
+    "github-ubuntu-24.04"
+  ],
+  "verifier": {
+    "version": "v6.1.0",
+    "address": "0xb69f2584CBcFf99a58C4e7002E8b89Af54a6f4e2",
+    "runtimeCodeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+    "verifierHash": "0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696",
+    "vkRoot": "0x002f850ee998974d6cc00e50cd0814b098c05bfade466d28573240d057f25352",
+    "create2": {
+      "deploymentTx": "0xa2270e27bccef81cf20602e8566e6fc6d5d49fddc63a7bb16fe53c280043cc3d",
+      "salt": "0x0000000000000000000000000000000000000000000000000000000000000009",
+      "initcodeKeccak": "0x2b4eb4fe475628cdaffe6c75b27664ae7da9e55131fc82d7590eb668df6bc8c3",
+      "address": "0xb69f2584CBcFf99a58C4e7002E8b89Af54a6f4e2",
+      "authenticated": true
+    },
+    "measuredChains": [
+      {
+        "chainId": "1",
+        "block": 26197902,
+        "codeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+        "providersAgree": true
+      },
+      {
+        "chainId": "8453",
+        "block": 52638886,
+        "codeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+        "providersAgree": true
+      },
+      {
+        "chainId": "11155111",
+        "block": 11920409,
+        "codeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+        "providersAgree": true
+      },
+      {
+        "chainId": "84532",
+        "block": 48149325,
+        "codeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+        "providersAgree": true
+      }
+    ],
+    "chainExecution": [
+      {
+        "chainId": "1",
+        "block": 26198573,
+        "providersAgree": true,
+        "verdictsAsExpected": true
+      },
+      {
+        "chainId": "8453",
+        "block": 52642929,
+        "providersAgree": true,
+        "verdictsAsExpected": true
+      },
+      {
+        "chainId": "11155111",
+        "block": 11921074,
+        "providersAgree": true,
+        "verdictsAsExpected": true
+      },
+      {
+        "chainId": "84532",
+        "block": 48153351,
+        "providersAgree": true,
+        "verdictsAsExpected": true
+      }
+    ],
+    "chainCallsBound": true,
+    "canaryHasPositiveControl": true,
+    "realProofOnPinnedKey": {
+      "transaction": "0x508db9c61a70400710d883241e83b42f9544ba363c5a82959e0db184d5cef3f4",
+      "programVKey": "0x006cd47fd23937a6d247696cace28c22d2c6a8280447e6ac45a3571de232d6e3"
+    }
+  },
+  "identity": "0x0cc435b3ba848d1dea556577c65da03e2703bfceb964d6b88d1159cacabed19e",
+  "evidence": {
+    "kind": "SP1 designation evidence bundle",
+    "bundleDigest": "d326210280ccf4c8bf4f2c606c6064eb61bd7210ff98033027a2bf5429a5bd01",
+    "files": []
+  },
+  "soundness": "NOT_ESTABLISHED_BY_DESIGNATION",
+  "doNotPin": [
+    {
+      "program": "mldsa65-acvp",
+      "elfSha256": "7a81b857c6800e5e5b27b6c33830484f48e1f456208b3f27458b76561a88002b",
+      "vkey": "0x00e5762d9614222790c844121686eaa947aa75cf731e6d3a22a8fe3f8705c241"
+    }
+  ]
+}
