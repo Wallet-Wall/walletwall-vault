@@ -523,7 +523,10 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
         const spec_ = CLOSURES.find((x) => x.id === c.id)!;
         expect(c.ciCoverage, c.id).to.equal(ciCoverageOf(spec_, workflow));
         // Whichever it is, it never reads as more than regression coverage.
-        expect(c.ciCoverage, c.id).to.match(/^none: |not review and not assurance$/);
+        expect(
+          c.ciCoverage.startsWith("none: ") || c.ciCoverage.endsWith("which is not review and not assurance"),
+          `${c.id}: ${c.ciCoverage}`,
+        ).to.equal(true);
       }
     });
 
