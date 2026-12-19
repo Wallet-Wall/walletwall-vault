@@ -111,7 +111,7 @@ contract VaultPqCredentialClosurePrototype {
     }
 
     /**
-     * @dev The head of every message, 312 bytes: operation, role, chain, this contract and its code, the verifier and
+     * @dev The head of every message, 332 bytes: operation, role, chain, this contract and its code, the verifier and
      *      its code, the credential generation, and the credential that signs.
      */
     function _head(bytes32 messageType, bytes32 role, Credential memory signer_) private view returns (bytes memory) {
@@ -123,7 +123,7 @@ contract VaultPqCredentialClosurePrototype {
             );
     }
 
-    /// @notice The complete authorization message for a spend. 424 bytes.
+    /// @notice The complete authorization message for a spend. 444 bytes.
     function spendMessage(
         address to,
         uint256 amount,
@@ -137,7 +137,7 @@ contract VaultPqCredentialClosurePrototype {
             );
     }
 
-    /// @notice What the OUTGOING credential signs to rotate to `incoming`. 476 bytes.
+    /// @notice What the OUTGOING credential signs to rotate to `incoming`. 496 bytes.
     function rotationMessage(
         Credential memory incoming,
         uint256 nonce,
@@ -151,7 +151,7 @@ contract VaultPqCredentialClosurePrototype {
             );
     }
 
-    /// @notice What the INCOMING credential signs to prove possession: the same act, under its own role. 476 bytes.
+    /// @notice What the INCOMING credential signs to prove possession: the same act, under its own role. 496 bytes.
     function possessionMessage(
         Credential memory incoming,
         uint256 nonce,

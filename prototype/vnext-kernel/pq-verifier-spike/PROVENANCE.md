@@ -79,6 +79,31 @@ the file it was cut from, so a reviewer can re-cut it from the public source and
 
 No dependency was added to `package.json`; no hosted service was used; nothing was deployed to any network.
 
+## 5a. Line endings: the vendored copies are not byte-identical to upstream, and are kept as they are
+
+The files under `vendor/` were committed with CR LF line endings. Upstream has LF. The SHA-256 digests in
+`SOURCE_PINS.json` and the source digests in `results/build.json` are of the bytes in this repository, CR LF
+included, and `test/Pins.test.ts` holds the files to them.
+
+What follows, as the WalletWall Quantum Lab measured it (Gen-2 verifier conformance 01, pinned in
+`../generation-2-pq-spend-closure/README.md`):
+
+- each of the nine vendored Solidity sources, and each of the three key-expansion modules, equals the upstream file
+  at the pinned commit once line endings are set aside, and differs from it only there (5,518 lines across the nine
+  sources);
+- the compiler's metadata commits to the source bytes, so a build from the upstream files has another metadata tail:
+  the same length (24,272 bytes) and the same runtime code without the tail (SHA-256
+  `5c7943db56e110d8c911e9e20a1da91aa6285b484a61c37927c3e137906205fb`), but runtime SHA-256
+  `ea0a1a69fc47a21d4d389665649df7de9e5b98a8182f1fe330697ea2394c809b` where this repository's build has
+  `8e813d0c43c8d79c45dc4dc26a6dfed8233c4ec3a30af69c3616b1138d722148`;
+- so the two builds execute the same code and have different code hashes on chain.
+
+**Decision recorded here: the vendored bytes are preserved.** Converting them would change every source digest, the
+build record and the verifier's code hash, which the closures' messages name, for no change in what runs. Anyone who
+builds from an upstream checkout should expect the second digest above and can reconcile it with the first by this
+section. If the vendored copies are ever normalised, the pins, the build record and every measurement that depends on
+the code hash change with them and must be made again.
+
 ## 6. What no record here can supply
 
 - The generator of `f1600_core.hex` (§3).

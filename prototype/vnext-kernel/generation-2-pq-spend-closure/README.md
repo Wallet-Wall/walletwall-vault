@@ -41,7 +41,7 @@ under the kernel build constraints: solc 0.8.24, optimizer 200 runs, the legacy 
 
 ## What the suite shows
 
-[`test/Gen2PqSpendClosure.test.ts`](test/Gen2PqSpendClosure.test.ts), 27 tests. After every one of them, accepted or
+[`test/Gen2PqSpendClosure.test.ts`](test/Gen2PqSpendClosure.test.ts), 29 tests. After every one of them, accepted or
 refused, the suite reads the authority back and requires it to be what it was at birth.
 
 | Claim | How it is shown |
@@ -57,6 +57,7 @@ refused, the suite reads the authority back and requires it to be what it was at
 | Rejected operations change nothing | After every refusal: the balance, the nonce and the whole authority are unchanged |
 | One construction | The right key over the right message under another context, the empty context, or as a signature over a digest of the message, is refused |
 | It fails closed | A verifier made to revert, answer false, answer 2, answer 31 bytes, answer true to everything, or have no code is refused before it is asked, even with a real signature. A replaced key blob is refused. A verification starved of gas refuses and consumes no nonce |
+| A revert and a false refuse alike | The pinned verifier answers false to a signature of the right length that does not verify, and reverts on any other length. Both are shown on the verifier itself, and both end in `PqRejected` with nothing changed. A closure built over a verifier that itself reverts, answers false, answers 2, answers true in 31 or 64 bytes, or answers nothing refuses a fully signed spend the same way |
 | The message is canonical | An independent encoder produces the same 436 bytes |
 
 ## Gas and limits, measured
@@ -90,6 +91,39 @@ The trust model, stated. **None of these is established here.** Each is a requir
 | The chain, its sequencer and the asset behave | Classical dependencies, as everywhere in this repository | PQR-12 |
 
 The ablation test executes the first line: the closure is worth exactly what its named verifier is.
+
+## Independent conformance evidence for the verifier, and what it is not
+
+The WalletWall Quantum Lab tested the verifier this closure calls, as bytes, in its increment "Gen-2 verifier
+conformance 01". It is pinned here by content, not by a moving reference:
+
+| | |
+| --- | --- |
+| Repository | `Wallet-Wall/walletwall-quantum-lab`, draft pull request 24 (not merged when this was written) |
+| Commit read | `f1fd6a7bd578b60c781a48d40281fce425ff2d20`; the evidence was produced from `076f7a9aa5f5dbed412d1a5ace5546c2b0e20db2` |
+| Evidence package | `evidence/gen2-verifier-conformance-01`, identity (SHA-512) `34feefe6a5571b7cd3a03503211ff29dc78221226a92eea8c512b02e976669756f609d4ad6518f6ea63be627bce63f2585ea6ab74cc670577d96c4fc2bdb22e5` |
+| Record and handoff | `research/GEN2-VERIFIER-CONFORMANCE-01.md`, `research/gen2-verifier-conformance-01-handoff.md` |
+| Vault revisions it read | `477da34101af4e5b7ffe570359df9966053a1ba7` (the verifier spike and the spend closure) and `29d88794658906430fcc6ada92dd0da71976b982` (the credential closure), each file pinned by SHA-512 |
+
+What that evidence reports, in its own terms: the lab rebuilt the verifier from this repository's vendored sources
+and got the digests `../pq-verifier-spike/results/build.json` records; all 225 NIST ACVP and Wycheproof ML-DSA-65
+cases gave the same answer on it as in the lab's earlier sealed study; 24 valid signatures over the messages these
+closures compute were byte-identical from six implementations and a seventh library, and accepted by all; none of
+195 invalid cases was accepted by anyone; and a signature of the wrong length makes the verifier revert where a
+signature that merely fails makes it answer false.
+
+**It is verifier conformance, on finite inputs. It is not end-to-end authorization assurance, and it is not a
+review.** The lab executed no spend and no rotation and says so; it called only the view functions that return a
+message. Whether the closure handles the verifier's answers correctly is shown by this folder's own suite, and
+only for the cases that suite runs. Neither is the independent review PQR-3 and PQR-10 name. The first line of the
+trust model in "What this rests on" stays an assumption: the evidence above is partial conformance evidence toward
+it, and the matrix still reports this path as `EXPERIMENTAL_PQ_CHECK_UNREVIEWED`. No admission row, verdict or
+maturity state changes.
+
+The credential closure's source was changed after the lab read it, in comments only (the message lengths, corrected
+to what the encoder produces). A comment changes the compiler's metadata and so the closure's code hash, which every
+message names; the lab's pin of that one file therefore no longer matches, and its figures for the closure's
+messages are of the revision it names.
 
 ## Where it stands on the matrix
 
