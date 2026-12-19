@@ -7,7 +7,7 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
-Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 3. They are not part of the count above.
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 6. They are not part of the count above.
 
 ## What a kernel can ask, and what answers
 
@@ -200,6 +200,20 @@ These are not kernels and not candidates. They are counted apart from everything
 | --- | --- | --- | --- | --- | --- | --- |
 | `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
 | `rotateCredential` | Credential rotation | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "both ECDSA signatures valid and NO outgoing ML-DSA-65 signature: refused by the outgoing post-quantum check"; acceptance: "signed by both factors of the outgoing credential and both of the incoming one: the credential is replaced, the generation advances, and the new one spends" |
+| `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
+### Post-quantum guardian closure (`VaultPqGuardianClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol`; SHA-256 of the LF-normalised text `04eea5695769e35fe03f85d219c0c72309c15c95e897c93ed7d4f1eaef96963f`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `recover` | Recovery initiation and execution | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "recover: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two guardian seats with both factors each and the incoming credential's proof of possession: the credential is replaced, its generation advances, and the recovered credential spends" |
+| `rotateGuardians` | Guardian roster replacement | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, its generation advances, and the new roster recovers" |
 | `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
 
 ## What this table does not establish

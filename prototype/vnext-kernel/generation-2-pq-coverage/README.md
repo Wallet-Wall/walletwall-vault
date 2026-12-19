@@ -66,10 +66,12 @@ Three facts decide every row, and all three are read from source:
 
 ## Experimental closures, counted apart
 
-Three paths outside every kernel now carry an actual post-quantum check: the `spend` of
-[`../generation-2-pq-spend-closure/`](../generation-2-pq-spend-closure/), and the `spend` and `rotateCredential` of
+Six paths outside every kernel now carry an actual post-quantum check: the `spend` of
+[`../generation-2-pq-spend-closure/`](../generation-2-pq-spend-closure/); the `spend` and `rotateCredential` of
 [`../generation-2-pq-credential-closure/`](../generation-2-pq-credential-closure/), the first authority-changing path
-so gated. The matrix has a section for such
+so gated; and the `spend`, `recover` and `rotateGuardians` of
+[`../generation-2-pq-guardian-closure/`](../generation-2-pq-guardian-closure/), where every guardian approval and
+every incoming seat carries a post-quantum signature. The matrix has a section for such
 closures and a value for them, `EXPERIMENTAL_PQ_CHECK_UNREVIEWED`: every condition that is code holds, a real
 ML-DSA-65 verification answers, and an executed test shows the path refusing classical-only authorization and
 accepting a valid one. The verifier class is named in `EXPERIMENTAL_POST_QUANTUM_CLASSES`, which is not the sound
@@ -78,7 +80,7 @@ register: that one stays empty.
 | What the matrix distinguishes | Where it stands |
 | --- | --- |
 | Verified by a sound, reviewed post-quantum class (`PQ_SIGNATURE_VERIFIED`) | no path anywhere |
-| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 3 paths: `spend` in both closures, and `rotateCredential` |
+| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 6 paths in three closures: `spend` in each, `rotateCredential`, `recover` and `rotateGuardians` |
 | A verifier reached that is a classical attestation | every reached verifier in the four kernels |
 | No verifier reached, and classical completion executed | five paths on each kernel in this tree |
 | No verifier reached, not settled by the source, not executed | the rest |

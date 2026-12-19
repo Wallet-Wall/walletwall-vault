@@ -3889,13 +3889,149 @@
           "constructor"
         ]
       }
+    },
+    {
+      "id": "gen2-pq-guardian-closure",
+      "title": "Post-quantum guardian closure",
+      "contract": "VaultPqGuardianClosurePrototype",
+      "source": "prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol",
+      "sourceSha256": "04eea5695769e35fe03f85d219c0c72309c15c95e897c93ed7d4f1eaef96963f",
+      "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+      "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it",
+      "verifierClass": "ZKNOX_dilithium65",
+      "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+      "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
+      "rows": [
+        {
+          "function": "constructor",
+          "signature": "constructor(address,address,address,bytes,address[3],bytes[3])",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [],
+          "stateEffects": [
+            "asset",
+            "credential",
+            "guardians",
+            "pqVerifier",
+            "pqVerifierCodeHash"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "recover",
+          "signature": "recover(address,bytes,uint256,uint64,uint8[2],bytes[6])",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credential",
+            "credentialGeneration",
+            "guardianNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "recover: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two guardian seats with both factors each and the incoming credential's proof of possession: the credential is replaced, its generation advances, and the recovered credential spends"
+          }
+        },
+        {
+          "function": "rotateGuardians",
+          "signature": "rotateGuardians(address[3],bytes[3],uint256,uint64,uint8[2],bytes[10])",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianGeneration",
+            "guardianNonce",
+            "guardians"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, its generation advances, and the new roster recovers"
+          }
+        },
+        {
+          "function": "spend",
+          "signature": "spend(address,uint256,uint256,uint64,bytes,bytes)",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "spendNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+            "validAccepted": "spend: both factors of the credential over the whole message move the asset"
+          }
+        }
+      ],
+      "summary": {
+        "authorityPaths": 4,
+        "experimentalPostQuantumCheckUnreviewed": [
+          "spend",
+          "recover",
+          "rotateGuardians"
+        ],
+        "postQuantumSignatureVerified": [],
+        "noVerifierReached": [
+          "constructor"
+        ]
+      }
     }
   ],
   "totals": {
     "subjects": 4,
     "authorityPaths": 59,
     "postQuantumSignatureVerified": 0,
-    "experimentalClosurePathsWithUnreviewedCheck": 3
+    "experimentalClosurePathsWithUnreviewedCheck": 6
   },
   "doesNotEstablish": [
     "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",

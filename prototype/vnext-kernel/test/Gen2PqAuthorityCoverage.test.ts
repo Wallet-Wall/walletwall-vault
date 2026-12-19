@@ -473,7 +473,37 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
 
   describe("A6: experimental closures are counted apart, and never as verified", function () {
     it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
-      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(3);
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(6);
+      const guardian = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-guardian-closure")!;
+      expect(guardian.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
+        "recover",
+        "rotateGuardians",
+        "spend",
+      ]);
+      const recover = guardian.rows.find((r) => r.function === "recover")!;
+      expect(recover.pathClass).to.equal("RECOVERY_EXECUTION");
+      expect(recover.stateEffects, "a recovery writes the credential and never the roster").to.deep.equal([
+        "credential",
+        "credentialGeneration",
+        "guardianNonce",
+      ]);
+      const roster = guardian.rows.find((r) => r.function === "rotateGuardians")!;
+      expect(roster.pathClass).to.equal("ROSTER_REPLACEMENT");
+      expect(roster.stateEffects, "a roster replacement writes the roster and never the credential").to.deep.equal([
+        "guardianGeneration",
+        "guardianNonce",
+        "guardians",
+      ]);
+      // The contract has three internal functions on the way to the verifier. Only the one whose own body holds the
+      // call is named, and for the spend path too, which never passes through the guardian checks.
+      expect(guardian.rows.find((r) => r.function === "spend")!.verifierCallVia).to.deep.equal(["_pqBy"]);
+      for (const r of [recover, roster]) {
+        expect(r.verifierCall, r.function).to.equal("THROUGH_INTERNAL");
+        expect(r.verifierCallVia, r.function).to.deep.equal(["_pqBy"]);
+        expect(r.whatAnswers, r.function).to.equal("POST_QUANTUM_SIGNATURE_UNREVIEWED");
+        expect(r.classicalChecks.length, `${r.function}: the contract's own ECDSA check is on the path too`).to.be.greaterThan(0);
+        expect(r.enforcement, r.function).to.equal("IMPLEMENTED_AND_EXECUTED");
+      }
       const rotation = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-credential-closure")!;
       expect(rotation.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
         "rotateCredential",

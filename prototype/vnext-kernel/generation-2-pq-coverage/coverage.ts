@@ -389,7 +389,14 @@ function walk(node: unknown, visit: (n: AstNode) => void): void {
  * do, and every state variable it or they read. A second reading of the same AST, independent of the census's edge
  * list, and deriveSubject requires the two to agree.
  */
-function kernelAnatomy(compiled: CompiledSources, contractName: string): Map<string, Anatomy> {
+function kernelAnatomy(
+  compiled: CompiledSources,
+  contractName: string,
+  isVerifierCall: (n: AstNode) => boolean = (n) =>
+    n.nodeType === "MemberAccess" &&
+    n.memberName === "verify" &&
+    String(n.expression?.typeDescriptions?.typeString ?? "").includes(VERIFIER_INTERFACE),
+): Map<string, Anatomy> {
   const contract = findContract(compiled, contractName);
   const stateVars = new Map<number, string>();
   const defs = new Map<number, AstNode>();
@@ -402,12 +409,7 @@ function kernelAnatomy(compiled: CompiledSources, contractName: string): Map<str
   for (const [id, def] of defs) {
     const facts = { direct: false, callees: new Set<number>(), reads: new Set<string>() };
     walk(def, (n) => {
-      if (
-        n.nodeType === "MemberAccess" &&
-        n.memberName === "verify" &&
-        String(n.expression?.typeDescriptions?.typeString ?? "").includes(VERIFIER_INTERFACE)
-      )
-        facts.direct = true;
+      if (isVerifierCall(n)) facts.direct = true;
       const ref = n.referencedDeclaration as number | undefined;
       if (ref === undefined) return;
       if (stateVars.has(ref)) facts.reads.add(stateVars.get(ref)!);
@@ -841,6 +843,41 @@ export const CLOSURES: readonly ClosureSpec[] = [
       },
     },
   },
+  {
+    id: "gen2-pq-guardian-closure",
+    title: "Post-quantum guardian closure",
+    contract: "VaultPqGuardianClosurePrototype",
+    source: "prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    functions: {
+      constructor: "GENESIS",
+      spend: "SPEND",
+      // One call: this closure has no recovery delay, so initiation and execution are the same act.
+      recover: "RECOVERY_EXECUTION",
+      rotateGuardians: "ROSTER_REPLACEMENT",
+    },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      recover: {
+        classicalOnlyRefused:
+          "recover: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two guardian seats with both factors each and the incoming credential's proof of possession: the credential is replaced, its generation advances, and the recovered credential spends",
+      },
+      rotateGuardians: {
+        classicalOnlyRefused:
+          "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, its generation advances, and the new roster recovers",
+      },
+    },
+  },
 ];
 
 export interface ClosureRow {
@@ -953,9 +990,17 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
     soundPostQuantumClass: SOUND_POST_QUANTUM_CLASSES.has(spec.verifierClass),
     experimentalPostQuantumClass: experimental,
   };
-  const internalsWithCall = facts
-    .filter((f) => (f.visibility === "internal" || f.visibility === "private") && f.externalCalls.includes(edge))
-    .map((f) => f.name);
+  // A second reading of the same AST, per function: whether its own body holds the low-level call to the verifier,
+  // and which internal functions it reaches that do. It must agree with the census's edge, row by row.
+  const anatomy = kernelAnatomy(
+    compiled,
+    spec.contract,
+    (n) =>
+      n.nodeType === "MemberAccess" &&
+      n.memberName === "staticcall" &&
+      n.expression?.nodeType === "Identifier" &&
+      n.expression?.name === spec.verifierVariable,
+  );
 
   const rows: ClosureRow[] = [];
   for (const f of facts) {
@@ -975,14 +1020,18 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
       secondFactorMandatoryFromGenesis: true,
     });
     const tests = Object.hasOwn(spec.executed, f.name) ? spec.executed[f.name]! : null;
+    const shape = anatomy.get(f.name || f.kind);
+    if (!shape) throw new Error(`${spec.id}.${f.name}: no anatomy`);
+    if ((shape.directVerifierCall || shape.via.length > 0) !== reachesVerifier)
+      throw new Error(`${spec.id}.${f.name}: the two readings of the verifier call disagree`);
     rows.push({
       function: f.name,
       signature: f.signature,
       pathClass,
       kind: cls.kind,
       section2: cls.section2,
-      verifierCall: !reachesVerifier ? "NONE" : internalsWithCall.length > 0 ? "THROUGH_INTERNAL" : "DIRECT",
-      verifierCallVia: reachesVerifier ? internalsWithCall : [],
+      verifierCall: !reachesVerifier ? "NONE" : shape.directVerifierCall ? "DIRECT" : "THROUGH_INTERNAL",
+      verifierCallVia: reachesVerifier && !shape.directVerifierCall ? shape.via : [],
       whatAnswers: reachesVerifier ? whatAnswersOf(verifier) : "NOTHING",
       classicalChecks: Object.entries(CLASSICAL_EDGES)
         .filter(([e]) => f.externalCalls.includes(e))
