@@ -350,7 +350,11 @@ describe("SP1 implementation lane — proving availability (TD1-N9)", function (
   it("refuses an observation whose verifying key, crate digests, circuit version, feature tree or script drift", function () {
     const ds = designations();
     const errorsOf = (mutate: (o: ProvingArtifactsObservation) => void) => {
-      const o = structuredClone(committedObservation());
+      // Exercise all mutation checks against the fresh d2 preflight. The live record check above still
+      // requires accepted archive and exercise evidence for the latest designation.
+      const o = JSON.parse(
+        readFileSync("evidence/zk/sp1-impl/advisories/mldsa65-withdrawal-d2/proving-preflight.raw.json", "utf8"),
+      ) as ProvingArtifactsObservation;
       mutate(o);
       return provingArtifactsObservationErrors(o, ds, ".").join("\n");
     };

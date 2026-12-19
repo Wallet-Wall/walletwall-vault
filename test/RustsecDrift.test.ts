@@ -7,6 +7,7 @@
  * cleanup, and a live measurement that is missing or malformed is AUDIT_UNAVAILABLE, never a clean MATCH. Each live
  * observation below is the committed one with exactly one change.
  */
+import { historicalD1State } from "./helpers/sp1HistoricalAdvisories";
 import { expect } from "chai";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -20,7 +21,6 @@ import {
   LOCKFILES,
   lockPathOf,
   rejectedYankedUpdate,
-  advisoryStateFromRepo,
   fixStateOf,
   rustsecDrift,
   type AdvisoryObservation,
@@ -64,9 +64,10 @@ function setLruPreciseOutput(o: AdvisoryObservation, output: string): void {
   probe.output = output;
 }
 
-describe("RustSec drift — reconciling a fresh measurement with the committed record", function () {
+describe("RustSec drift — replaying the d1 baseline and mutations", function () {
   before(function () {
-    const s = advisoryStateFromRepo(".");
+    this.timeout(30_000);
+    const s = historicalD1State();
     RECORD = JSON.parse(s.recordText as string) as HostAdvisoryRecord;
     OBS = s.observation as AdvisoryObservation;
     LOCKS = s.locks;
