@@ -7,7 +7,7 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
-Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 6. They are not part of the count above.
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 10. They are not part of the count above.
 
 ## What a kernel can ask, and what answers
 
@@ -38,6 +38,7 @@ Outside every kernel, experimental closure paths with an implemented, executed a
 | `UNSIGNED_GENESIS` | Creation: no signature of any kind is checked |
 | `CLASSICAL_REFUSAL` | Can only refuse, on classical signatures alone |
 | `REFUSAL_VERIFIER_LEG_NOT_PQ` | Can only refuse, with an edge to the verifier that is not a post-quantum check |
+| `REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Can only refuse, and takes a real post-quantum verification by an unreviewed class to do it: not classical refusal authority. Only an experimental closure has it |
 | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Every condition that is code holds and a real post-quantum verification runs, by a class nobody independent has reviewed. Only an experimental closure has it. **Not counted as verified** |
 | `PQ_SIGNATURE_VERIFIED` | Structure allows a sound post-quantum check. **No row has it** |
 | `NOT_AN_AUTHORITY_PATH` | Authorizes nothing |
@@ -215,6 +216,25 @@ These are not kernels and not candidates. They are counted apart from everything
 | `recover` | Recovery initiation and execution | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "recover: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two guardian seats with both factors each and the incoming credential's proof of possession: the credential is replaced, its generation advances, and the recovered credential spends" |
 | `rotateGuardians` | Guardian roster replacement | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, its generation advances, and the new roster recovers" |
 | `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
+### Post-quantum delayed recovery closure (`VaultPqDelayedRecoveryClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: none: prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts has its own isolated build and no CI job runs it.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cancelRecovery` | an act that can only refuse: the cancellation of a recovery | none | nothing | `CLASSICAL_REFUSAL` | n/a | nothing |
+| `cancelRecoveryByQuorum` | an act that can only refuse: the cancellation of a recovery | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two seats with both factors each withdraw the request, and it costs the credential none of its count" |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `executeRecovery` | Recovery initiation and execution | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the incoming post-quantum check"; acceptance: "after the delay, on the incoming credential's proof of possession with both factors: the credential is replaced, its generation advances, and the recovered credential spends" |
+| `initiateRecovery` | Recovery initiation and execution | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two guardian seats with both factors each record a request: nobody's authority changes, and it is executable only after the delay" |
+| `rotateGuardians` | Guardian roster replacement | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, and the superseded roster can neither initiate nor withdraw" |
+| `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
+- Classical refusal `cancelRecovery`: counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected.
 
 ## What this table does not establish
 
