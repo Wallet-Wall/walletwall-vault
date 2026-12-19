@@ -959,7 +959,13 @@ export function loadCommittedReceipt(): CoverageReceipt {
 
 function main(): void {
   const write = process.argv.includes("--write");
-  const carried = fs.existsSync(RECEIPT_PATH) ? loadCommittedReceipt() : undefined;
+  // Read, and treat only "no such file" as absence: a check followed by a read would race with the file system.
+  let carried: CoverageReceipt | undefined;
+  try {
+    carried = loadCommittedReceipt();
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
   const { receipt, unavailable } = buildReceipt(write ? undefined : carried);
   for (const s of receipt.subjects) {
     console.log(
