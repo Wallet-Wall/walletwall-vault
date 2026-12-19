@@ -8,6 +8,7 @@
  * issue that refuses it; where an outer check would also refuse, a self-consistent variant (the record regenerated
  * from the tampered inputs) shows that the inner layer refuses on its own.
  */
+import { historicalD1State } from "./helpers/sp1HistoricalAdvisories";
 import { expect } from "chai";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -93,9 +94,10 @@ const hostAudit = (s: AdvisoryState) =>
 const findingOf = (s: AdvisoryState, key: string) =>
   deriveHostAdvisoryRecord(s).findings.find((f) => f.key === key) as { reachability: string; bucket: string };
 
-describe("SP1 host advisory record — the committed record and its two verdicts", function () {
+describe("SP1 host advisory record — historical d1 record and its two verdicts", function () {
   before(function () {
-    REPO = advisoryStateFromRepo(".");
+    this.timeout(30_000);
+    REPO = historicalD1State();
   });
 
   it("the committed record is ASSESSMENT_VALID, and the dependency status beside it is NOT_DEPENDENCY_SAFE", function () {
@@ -106,7 +108,7 @@ describe("SP1 host advisory record — the committed record and its two verdicts
     expect(REPO.recordText).to.equal(serializeHostAdvisoryRecord(deriveHostAdvisoryRecord(fresh())));
   });
 
-  it("records every current finding of zkvm/host/Cargo.lock: 14 vulnerabilities and 10 warnings, in the three buckets", function () {
+  it("records every d1 finding of zkvm/host/Cargo.lock: 14 vulnerabilities and 10 warnings, in the three buckets", function () {
     const r = deriveHostAdvisoryRecord(fresh());
     expect(r.assessment.counts.vulnerabilities).to.equal(14);
     expect(r.assessment.counts.warnings).to.equal(10);
@@ -224,6 +226,16 @@ describe("SP1 host advisory record — assessment validity is not dependency saf
     const invalidRecord = validationReport(hostAdvisoryVerdict(t));
     expect(invalidRecord.pass).to.equal(false);
     expect(invalidRecord.lines[0]).to.equal("RECORD_INVALID (dependency status NOT_DEPENDENCY_SAFE):");
+  });
+});
+
+describe("SP1 host advisory record — live checkout", function () {
+  it("the live assessment must validate and re-derive from the current checkout", function () {
+    const state = advisoryStateFromRepo(".");
+    const verdict = hostAdvisoryVerdict(state);
+    expect(verdict.issues, JSON.stringify(verdict.issues)).to.deep.equal([]);
+    expect(verdict.assessment).to.equal("ASSESSMENT_VALID");
+    expect(state.recordText).to.equal(serializeHostAdvisoryRecord(deriveHostAdvisoryRecord(state)));
   });
 
   it("npm run validate:sp1-host-advisories exits 0 on the committed repository and prints both verdicts", function () {

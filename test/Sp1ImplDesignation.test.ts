@@ -147,7 +147,10 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
   it("the compiled wrapper's pins are this designation's verifier (no verifier drift)", function () {
     const builds = readWrapperBuilds(".");
     const latest = builds[builds.length - 1];
-    expect(compatibleDesignations(latest, designations).map((d) => d.id)).to.deep.equal(["mldsa65-withdrawal-d1"]);
+    expect(compatibleDesignations(latest, designations).map((d) => d.id)).to.deep.equal([
+      "mldsa65-withdrawal-d1",
+      "mldsa65-withdrawal-d2",
+    ]);
     const otherCode = clone(latest);
     otherCode.pins.sp1VerifierCodehash = ethers.id("another verifier");
     expect(compatibleDesignations(otherCode, designations)).to.deep.equal([]);
@@ -225,7 +228,10 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
     });
 
     it("the zkvm subject on disk and at HEAD must be the latest designation's (the stale-vkey tripwire)", function () {
-      expect(subjectFreshnessErrors(d1, ".")).to.deep.equal([]);
+      const latest = designations[designations.length - 1];
+      expect(latest.id).to.equal("mldsa65-withdrawal-d2");
+      expect(subjectFreshnessErrors(d1, ".").join("\n")).to.match(/needs a new designation/);
+      expect(subjectFreshnessErrors(latest, ".")).to.deep.equal([]);
       const cases: [string, (d: ProgramDesignation) => void, RegExp][] = [
         ["guest tree", (d) => (d.subject.zkvmGuestTree = "88".repeat(20)), /HEAD:zkvm\/guest/],
         ["host tree", (d) => (d.subject.zkvmHostTree = "99".repeat(20)), /HEAD:zkvm\/host/],
@@ -233,7 +239,7 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
         ["lockfile", (d) => (d.subject.guestCargoLockSha256 = "bb".repeat(32)), /zkvm\/guest\/Cargo.lock/],
       ];
       for (const [label, change, rule] of cases) {
-        const d = clone(d1);
+        const d = clone(latest);
         change(d);
         expect(subjectFreshnessErrors(d, ".").join("\n"), label).to.match(rule);
         expect(subjectFreshnessErrors(d, ".").join("\n"), label).to.match(/needs a new designation/);
