@@ -1870,6 +1870,39 @@ proof truncated by a byte and another selector (each a revert, never success). T
   Written afterwards as [SP1_Production_Binding_Design.md](SP1_Production_Binding_Design.md), which adjudicates every
   residue above (design only; `PRODUCTION_SP1_BINDING = NOT_ESTABLISHED`).
 
+## Archive acceptance for a successor designation (SECURITY-08; no proof generated)
+
+The PA2B production record under `proving-archives/` is d1's, and everything that reads it (the installer, the
+archive-only gate, the availability record, the PA3 records) reads the production anchor, which is the latest
+designation and which `proving-availability.json` must name. With d2 committed, d1's record is therefore refused where
+the anchor is read, and that refusal is kept: a successor never inherits d1's acceptance, and matching bytes are
+availability, not acceptance.
+
+A successor is accepted by its own record under `evidence/zk/sp1-impl/archive-acceptances/<designation>/`
+(`scripts/lib/sp1-archive-acceptance.ts`; `npm run sp1:archive-acceptance`, `npm run validate:sp1-archive-acceptance`):
+
+- The record is the same `walletwall.sp1-proving-archive.v2` the PA2B derivation produces (`deriveArchiveRecord`,
+  `acquisitionErrors`, `archiveRecordErrors`, unchanged), derived from observations measured against THAT designation's
+  anchor: its circuit, PROGRAM_VKEY, verifier and VERIFIER_HASH. A d1 observation fails `ANCHOR_MISMATCH`, d1's record
+  fails `SUBJECT_MISMATCH`, and a d2 one fails the same way for d1. The first designation is refused: its record stays
+  the PA2B one.
+- The requirements are PA2B's, unchanged: two distinct hosts that agree with each other and the committed census, the
+  same inspection, the gnark image by digest, two distinct WalletWall mirrors re-read byte for byte.
+- The observations are made by this lane's own scripts (`scripts/measure-sp1-archive-acceptance.ts` and
+  `scripts/measure-sp1-archive-acceptance-mirror.ts`, with a required `--designation` and a derived, canonical output
+  path, created once), bound by sha256 as PA2B's are. PA2B's scripts are bound to d1's committed observations byte for
+  byte and are not edited; the validators gained one optional parameter (the script paths) whose default is PA2B's.
+- The directory is closed (the record, one acquisition per host, one mirror per provider; any other name, a link or a
+  nested path is refused), committed exactly as HEAD has it, and its history is append-only: no file it ever committed
+  is removed or edited (`directoryHistoryErrors`). A record is never accepted uncommitted, hand-edited or without all
+  its observations, and a refusal is never read as "no record".
+
+**What it grants.** Nothing toward proving. The gate, the installer and the availability record still require the
+production anchor and still refuse a successor; wiring a successor into any of them is a separate, owner-reviewed gate
+change, and real proving also stays blocked by the advisory decision. d2 holds no acceptance today: its directory
+does not exist, and `validate:sp1-archive-acceptance` reports `NO_RECORD`. Producing one needs two hosts, two
+WalletWall mirrors and an owner-authorized acquisition, none of which has been done.
+
 ## Limits
 
 The parser's rules (100-byte names, portable characters, no long-name forms, the listed PAX keys, UTF-8 values) stay
