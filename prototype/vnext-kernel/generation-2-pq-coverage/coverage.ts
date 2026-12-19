@@ -803,6 +803,13 @@ export interface ClosureSpec {
   readonly verifierEntryPoint: string;
   /** Which functions, by name, belong to which section 2 path. Complete, or the derivation refuses. */
   readonly functions: Readonly<Record<string, string>>;
+  /**
+   * True where the call to the verifier carries call options (a gas allowance). The repository's checker, used
+   * unmodified, labels an edge with any call options ":value"; it is the same call, and it sends no value.
+   */
+  readonly verifierCallHasOptions?: boolean;
+  /** What a reader must know that the columns cannot say: which verifier is asked on which path, and what else a path does. */
+  readonly notes?: readonly string[];
   /** What decides which verifier this closure can have, where it is not simply fixed at construction. */
   readonly verifierRoot?: string;
   /** For each function that can refuse on classical signatures alone: what bounds it. Required for every such one. */
@@ -967,6 +974,67 @@ export const CLOSURES: readonly ClosureSpec[] = [
           "the credential's ECDSA signature, its ML-DSA-65 signature under the verifier in place and its ML-DSA-65 signature under the incoming verifier: the verifier is replaced, its generation advances, and the credential spends under the new one",
       },
     },
+  },  {
+    id: "gen2-pq-verifier-recovery-closure",
+    title: "Post-quantum verifier-independent recovery closure",
+    contract: "VaultPqVerifierRecoveryClosurePrototype",
+    source:
+      "prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/contracts/VaultPqVerifierRecoveryClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/test/Gen2PqVerifierRecoveryClosure.test.ts",
+    // One internal function holds the call, to whichever verifier it is handed: the one in place or the incoming one.
+    verifierVariable: "verifier_",
+    verifierCallHasOptions: true,
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    verifierRoot:
+      "the vault itself: an executed recovery can replace the verifier, with one whose runtime code hash is one of two fixed at construction (eligibleVerifierCodeHash0, eligibleVerifierCodeHash1), only while the verifier in place fails a known answer committed at construction, and only if the incoming one accepts that answer and refuses it damaged. Eligibility is a code hash named at an unsigned genesis and two known answers are a sanity check: neither is a finding that the code is sound",
+    functions: {
+      constructor: "GENESIS",
+      spend: "SPEND",
+      initiateRecovery: "RECOVERY_INITIATION",
+      initiateVerifierRecovery: "RECOVERY_INITIATION",
+      executeRecovery: "RECOVERY_EXECUTION",
+      cancelRecovery: "REFUSAL_RECOVERY_CANCELLATION",
+      cancelRecoveryByQuorum: "REFUSAL_RECOVERY_CANCELLATION",
+    },
+    classicalRefusalBounds: {
+      cancelRecovery:
+        "counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected",
+    },
+    notes: [
+      "`initiateVerifierRecovery` and the execution of the request it records are also the section 2 path \"Verifier replacement and arming\": that execution writes the verifier with the credential, in one call",
+      "On `initiateVerifierRecovery` every post-quantum check is made by the INCOMING verifier, which therefore validates its own installation. The verifier in place is asked one thing, a known answer, and must fail it. On every other path the verifier in place is the one asked; at execution it is the verifier the request names",
+      "`cancelRecoveryByQuorum` is checked by the verifier in place, so it cannot succeed while that verifier is unavailable",
+    ],
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      initiateRecovery: {
+        classicalOnlyRefused:
+          "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "an ordinary recovery, two guardian seats with both factors each, replaces the credential after the delay and leaves the verifier where it was",
+      },
+      initiateVerifierRecovery: {
+        classicalOnlyRefused:
+          "initiateVerifierRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the incoming verifier's check",
+        validAccepted:
+          "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again",
+      },
+      executeRecovery: {
+        classicalOnlyRefused:
+          "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the check of the verifier the request names",
+        validAccepted:
+          "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again",
+      },
+      cancelRecoveryByQuorum: {
+        classicalOnlyRefused:
+          "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted: "two seats with both factors each withdraw the request, and it costs the credential none of its count",
+      },
+    },
   },
 ];
 
@@ -999,6 +1067,7 @@ export interface ClosureCoverage {
   readonly verifierClass: string;
   readonly verifierClassStanding: string;
   readonly verifierEntryPoint: string;
+  readonly notes?: string[];
   readonly rows: ClosureRow[];
   readonly summary: {
     readonly authorityPaths: number;
@@ -1068,7 +1137,7 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
   if (!built.asts) throw new Error("ast output was not produced");
   const compiled = buildCompiledSources(built.asts as Record<string, { ast: unknown }>);
   const facts = functionFacts(compiled, spec.contract);
-  const edge = `lowlevel.staticcall:${spec.verifierVariable}`;
+  const edge = `lowlevel.staticcall:${spec.verifierVariable}${spec.verifierCallHasOptions ? ":value" : ""}`;
   const messageArgumentType = /^verify\(bytes,([^,)]*)/.exec(spec.verifierEntryPoint)?.[1] ?? "?";
   const experimental = Object.hasOwn(EXPERIMENTAL_POST_QUANTUM_CLASSES, spec.verifierClass);
   const verifier: VerifierFacts = {
@@ -1153,6 +1222,7 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
       ? EXPERIMENTAL_POST_QUANTUM_CLASSES[spec.verifierClass]!
       : "not a registered class of any kind",
     verifierEntryPoint: spec.verifierEntryPoint,
+    ...(spec.notes ? { notes: [...spec.notes] } : {}),
     rows: rows.sort((a, b) => a.signature.localeCompare(b.signature)),
     summary: {
       authorityPaths: paths.length,
@@ -1422,7 +1492,8 @@ export function renderTable(receipt: CoverageReceipt): string {
       ),
       "",
       ...c.summary.classicalRefusals.map((r) => `- Classical refusal \`${r.function}\`: ${r.bound}.`),
-      ...(c.summary.classicalRefusals.length > 0 ? [""] : []),
+      ...(c.notes ?? []).map((n) => `- ${n}`),
+      ...(c.summary.classicalRefusals.length + (c.notes ?? []).length > 0 ? [""] : []),
     );
   }
   lines.push("## What this table does not establish", "", ...receipt.doesNotEstablish.map((d) => `- ${d}`), "");

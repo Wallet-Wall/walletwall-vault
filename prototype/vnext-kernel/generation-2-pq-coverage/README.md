@@ -66,7 +66,7 @@ Three facts decide every row, and all three are read from source:
 
 ## Experimental closures, counted apart
 
-Twelve paths outside every kernel now carry an actual post-quantum check: the `spend` of
+Sixteen paths outside every kernel now carry an actual post-quantum check: the `spend` of
 [`../generation-2-pq-spend-closure/`](../generation-2-pq-spend-closure/); the `spend` and `rotateCredential` of
 [`../generation-2-pq-credential-closure/`](../generation-2-pq-credential-closure/), the first authority-changing path
 so gated; the `spend`, `recover` and `rotateGuardians` of
@@ -75,7 +75,9 @@ every incoming seat carries a post-quantum signature; and the `spend`, `initiate
 `rotateGuardians` of [`../generation-2-pq-recovery-closure/`](../generation-2-pq-recovery-closure/), where recovery
 has two stages and a delay between them; and the `spend` and `replaceVerifier` of
 [`../generation-2-pq-verifier-closure/`](../generation-2-pq-verifier-closure/), where the verifier itself can be
-replaced, only to code named at birth. The matrix has a section for such
+replaced, only to code named at birth; and the `spend`, `initiateRecovery`, `initiateVerifierRecovery` and
+`executeRecovery` of [`../generation-2-pq-verifier-recovery-closure/`](../generation-2-pq-verifier-recovery-closure/),
+where a delayed recovery can replace a verifier that has stopped answering. The matrix has a section for such
 closures and a value for them, `EXPERIMENTAL_PQ_CHECK_UNREVIEWED`: every condition that is code holds, a real
 ML-DSA-65 verification answers, and an executed test shows the path refusing classical-only authorization and
 accepting a valid one. The verifier class is named in `EXPERIMENTAL_POST_QUANTUM_CLASSES`, which is not the sound
@@ -84,9 +86,9 @@ register: that one stays empty.
 | What the matrix distinguishes | Where it stands |
 | --- | --- |
 | Verified by a sound, reviewed post-quantum class (`PQ_SIGNATURE_VERIFIED`) | no path anywhere |
-| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 12 paths in five closures: `spend` in each, `rotateCredential`, `recover`, `initiateRecovery`, `executeRecovery`, `replaceVerifier`, and `rotateGuardians` in two |
-| A refusal that takes an unreviewed post-quantum check (`REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 1: the delayed-recovery closure's `cancelRecoveryByQuorum`. Not classical refusal authority |
-| A classical refusal in a closure (`CLASSICAL_REFUSAL`), with the bound it states | 1: the delayed-recovery closure's `cancelRecovery`, counted per epoch by an experimental parameter. The derivation refuses a closure whose classical refusal states no bound |
+| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 16 paths in six closures: `spend` in each, `rotateCredential`, `recover`, `replaceVerifier`, `initiateVerifierRecovery`, `initiateRecovery` and `executeRecovery` in two, and `rotateGuardians` in two |
+| A refusal that takes an unreviewed post-quantum check (`REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 2: `cancelRecoveryByQuorum` in the delayed-recovery and verifier-recovery closures. Not classical refusal authority |
+| A classical refusal in a closure (`CLASSICAL_REFUSAL`), with the bound it states | 2: `cancelRecovery` in the delayed-recovery and verifier-recovery closures, counted per epoch by an experimental parameter. The derivation refuses a closure whose classical refusal states no bound |
 | A verifier reached that is a classical attestation | every reached verifier in the four kernels |
 | No verifier reached, and classical completion executed | five paths on each kernel in this tree |
 | No verifier reached, not settled by the source, not executed | the rest |
