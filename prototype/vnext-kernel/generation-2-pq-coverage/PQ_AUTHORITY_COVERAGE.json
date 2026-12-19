@@ -1,0 +1,3723 @@
+{
+  "_WARNING": "EXPERIMENTAL PROTOTYPE EVIDENCE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. A static reading of prototype source. It changes no admission verdict: GEN2_NOT_ADMITTED stands, and no row here is evidence that any requirement is met.",
+  "schema": "vnext-kernel-gen2-pq-authority-coverage.v1",
+  "question": "For each state-changing function of each Generation-2 kernel, can a post-quantum signature verification stand between a caller and the effect?",
+  "inputs": {
+    "requirementSha256": "3a1431b62f70db654cb804dbef9fb108be5f239d78db8068e5f576646924a479",
+    "admissionCriteriaSha256": "4790434c97f5e1e895a9b3505e6cec564e18ed034932c45d8a755a05e4e11e1c",
+    "pathClassesSha256": "a88d97616181c94f51a13440262896aeeaae1f0d0dbc6c2c10de229c2652aac7"
+  },
+  "verifier": {
+    "interfaceSignature": "verify(bytes32,bytes,bytes)",
+    "messageArgumentType": "bytes32",
+    "root": "ImmutableAttestationVerifierFactoryPrototype",
+    "rootCreates": [
+      "ImmutableAttestationPQCVerifier"
+    ],
+    "className": "ImmutableAttestationPQCVerifier",
+    "classVerifySignature": "verify(bytes32,bytes,bytes)",
+    "classVerifyPrimitives": [
+      "precompile.ecrecover"
+    ],
+    "soundPostQuantumClass": false
+  },
+  "creation": [
+    {
+      "contract": "ImmutableAttestationVerifierFactoryPrototype",
+      "function": "deployVerifier",
+      "signature": "deployVerifier(address)",
+      "selector": "622d7042",
+      "pathClass": "VERIFIER_CREATION",
+      "kind": "GENESIS",
+      "section2": "Verifier replacement and arming (what can become a verifier at all)",
+      "effect": "creates a verifier the kernel will admit",
+      "gate": [],
+      "reachesVerifier": false,
+      "verifierCall": "NONE",
+      "verifierCallVia": [],
+      "whatAnswers": "NOTHING",
+      "upstream": {
+        "stateRead": [],
+        "verifierReachingWriters": []
+      },
+      "transitiveEnforcement": "NONE_POSSIBLE",
+      "executedWitness": null,
+      "classicalChecks": [],
+      "stateEffects": [
+        "isAdmissibleVerifier"
+      ],
+      "coverage": "UNSIGNED_GENESIS",
+      "authorizedBy": null,
+      "reasons": [
+        "no signature of any kind is checked: the authority is whatever the creation call names",
+        "no call edge to the verifier interface: no post-quantum material can be consulted"
+      ],
+      "admissionRows": [
+        "G2-PQ-SOUND-CLASS",
+        "G2-PQ-INDEPENDENCE"
+      ]
+    },
+    {
+      "contract": "VaultKernelGen2FactoryPrototype",
+      "function": "constructor",
+      "signature": "constructor(address,uint64,address,address)",
+      "selector": "constructor",
+      "pathClass": "NOT_A_PATH",
+      "kind": "NOT_A_PATH",
+      "section2": "none",
+      "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+      "gate": [],
+      "reachesVerifier": false,
+      "verifierCall": "NONE",
+      "verifierCallVia": [],
+      "whatAnswers": "NOTHING",
+      "upstream": {
+        "stateRead": [],
+        "verifierReachingWriters": []
+      },
+      "transitiveEnforcement": "NOT_APPLICABLE",
+      "executedWitness": null,
+      "classicalChecks": [],
+      "stateEffects": [
+        "admittedAsset",
+        "generation",
+        "implementation",
+        "verifierAuthority"
+      ],
+      "coverage": "NOT_AN_AUTHORITY_PATH",
+      "authorizedBy": null,
+      "reasons": [],
+      "admissionRows": []
+    },
+    {
+      "contract": "VaultKernelGen2FactoryPrototype",
+      "function": "deployVault",
+      "signature": "deployVault(bytes32,GenesisConfig,bytes)",
+      "selector": "1d0c155d",
+      "pathClass": "GENESIS",
+      "kind": "GENESIS",
+      "section2": "none of its own: the birth of every authority the table's rows then change",
+      "effect": "installs the credential, the roster, the verifier and the floor",
+      "gate": [],
+      "reachesVerifier": false,
+      "verifierCall": "NONE",
+      "verifierCallVia": [],
+      "whatAnswers": "NOTHING",
+      "upstream": {
+        "stateRead": [],
+        "verifierReachingWriters": []
+      },
+      "transitiveEnforcement": "NONE_POSSIBLE",
+      "executedWitness": null,
+      "classicalChecks": [],
+      "stateEffects": [],
+      "coverage": "UNSIGNED_GENESIS",
+      "authorizedBy": null,
+      "reasons": [
+        "no signature of any kind is checked: the authority is whatever the creation call names",
+        "no call edge to the verifier interface: no post-quantum material can be consulted"
+      ],
+      "admissionRows": [
+        "G2-PQ-GENESIS",
+        "G2-PQ-KEY",
+        "G2-PQ-PROFILE",
+        "G2-PQ-DEPLOYMENT-IDENTITY"
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "id": "gen2-admission-candidate",
+      "title": "Generation-2 admission candidate",
+      "kernelContract": "VaultKernelGen2Prototype",
+      "source": {
+        "kind": "worktree",
+        "path": "prototype/vnext-kernel/generation-2/contracts/VaultKernelGen2Prototype.sol"
+      },
+      "sourceSha256": "64d68a44c7f8c76a3d2314f6ca220b197da382863ca145624be9eb33e3dd4877",
+      "standing": "Measured by GEN2_ADMISSION.md: GEN2_NOT_ADMITTED, classified transitional-classical",
+      "secondFactor": {
+        "mandatoryFromGenesis": false,
+        "basis": "executed: a vault is born on an ECDSA-only floor and spends with no second factor"
+      },
+      "rows": [
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "bindMigration",
+          "signature": "bindMigration(Destination,QuorumProof,uint256,uint64,bytes)",
+          "selector": "bb0cea8a",
+          "pathClass": "MIGRATION_BINDING",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "fixes the destination of everything the vault holds",
+          "gate": [
+            "QUORUM",
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "policyEngine",
+              "recovery"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setPolicy"
+            ]
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the quorum and the credential's ECDSA key bind a destination, and a stranger moves the whole balance there",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "migration",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-FAIL-CLOSED"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "cancelRecovery",
+          "signature": "cancelRecovery(uint256,uint64,bytes)",
+          "selector": "1271666a",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that executeRecovery, rotateCredential write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "cancelRecoveryByQuorum",
+          "signature": "cancelRecoveryByQuorum(QuorumProof,uint256,uint64)",
+          "selector": "02abce4e",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "constructor",
+          "signature": "constructor()",
+          "selector": "constructor",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized"
+          ],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "egress",
+          "signature": "egress(address)",
+          "selector": "3eabc4e4",
+          "pathClass": "MIGRATION_EGRESS",
+          "kind": "DERIVED",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "moves every holding to the bound destination",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "migration"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the quorum and the credential's ECDSA key bind a destination, and a stranger moves the whole balance there",
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": "bindMigration",
+          "reasons": [
+            "permissionless: it completes what bindMigration authorized, so it is exactly as covered as bindMigration",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "enterContainment",
+          "signature": "enterContainment(QuorumProof,uint256,uint64)",
+          "selector": "5aabecec",
+          "pathClass": "REFUSAL_CONTAINMENT",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: containment",
+          "effect": "stops spending for a bounded episode",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "per window the quorum holds the vault for 6 days of 30; across windows nothing bounds the total",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "_earlierContainmentStart",
+            "_previousContainmentStart",
+            "containedUntil",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "execute",
+          "signature": "execute(address,uint256,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "6bc44090",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "effect": "moves the admitted asset",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "policyEngine",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setPolicy",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "executeRecovery",
+          "signature": "executeRecovery(CredentialChange)",
+          "selector": "bfd6b85c",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "replaces the credential and the verifier",
+          "gate": [
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "recovery"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-KEY",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-DESTINATION"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "initialize",
+          "signature": "initialize(GenesisConfig,bytes)",
+          "selector": "9d288286",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "effect": "installs the credential, the roster, the verifier and the floor",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "a vault can also be born with no second factor at all, and spends on one ECDSA signature",
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized",
+            "credentialGeneration",
+            "ecdsaSigner",
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "safeState",
+            "securityFloor"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "authorizedBy": null,
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-GENESIS",
+            "G2-PQ-KEY",
+            "G2-PQ-PROFILE",
+            "G2-PQ-DEPLOYMENT-IDENTITY"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(address,bytes32,address,QuorumProof,uint256,uint64)",
+          "selector": "2eeceb79",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "proposes the replacement credential, and names a verifier",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: a party holding ONLY the guardian keys installs its own credential under its own attestor, and spends everything",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-FAILURE-DOMAIN"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "receive",
+          "signature": "receive()",
+          "selector": "receive",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "retire",
+          "signature": "retire()",
+          "selector": "a4874d77",
+          "pathClass": "MIGRATION_RETIREMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "ends the vault, permanently",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "migration"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "rotateCredential",
+          "signature": "rotateCredential(CredentialChange,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "b809c196",
+          "pathClass": "CREDENTIAL_ROTATION",
+          "kind": "SUFFICIENT",
+          "section2": "Credential rotation",
+          "effect": "replaces who authorises",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "nonces",
+            "pqPublicKeyHash"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "setGuardians",
+          "signature": "setGuardians(uint64,address[],bool[],QuorumProof,uint256,uint64)",
+          "selector": "b19138b8",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "effect": "replaces who can recover",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the current quorum alone replaces the roster, and the credential is not asked",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "nonces"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "setPolicy",
+          "signature": "setPolicy(address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "5b704804",
+          "pathClass": "POLICY_CHANGE",
+          "kind": "SUFFICIENT",
+          "section2": "Policy-plane change",
+          "effect": "changes what a spend must also satisfy",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "policyEngine"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2Prototype",
+          "function": "setVerifier",
+          "signature": "setVerifier(address,SecurityFloor,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "35fae3fb",
+          "pathClass": "VERIFIER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Verifier replacement and arming",
+          "effect": "replaces what checks the post-quantum factor",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "pqPublicKeyHash",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "pqVerifier",
+            "securityFloor"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-SOUND-CLASS",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        }
+      ],
+      "summary": {
+        "stateChangingFunctions": 16,
+        "authorityPaths": 14,
+        "byCoverage": {
+          "CLASSICAL_REFUSAL": 3,
+          "NO_PQ_LEG": 5,
+          "NOT_AN_AUTHORITY_PATH": 2,
+          "UNSIGNED_GENESIS": 1,
+          "VERIFIER_LEG_NOT_PQ": 5
+        },
+        "noVerifierReached": [
+          "bindMigration",
+          "egress",
+          "initialize",
+          "initiateRecovery",
+          "retire",
+          "setGuardians"
+        ],
+        "classicalCompletionExecuted": [
+          "bindMigration",
+          "egress",
+          "initialize",
+          "initiateRecovery",
+          "setGuardians"
+        ],
+        "transitiveNotExcluded": [],
+        "verifierCalledDirectly": [],
+        "verifierCalledThroughInternal": [
+          "execute",
+          "executeRecovery",
+          "rotateCredential",
+          "setPolicy",
+          "setVerifier"
+        ],
+        "postQuantumSignatureVerified": []
+      }
+    },
+    {
+      "id": "gen2-binding-lapse",
+      "title": "Binding-lapse successor",
+      "kernelContract": "VaultKernelGen2LapsePrototype",
+      "source": {
+        "kind": "worktree",
+        "path": "prototype/vnext-kernel/generation-2-binding-lapse/contracts/VaultKernelGen2LapsePrototype.sol"
+      },
+      "sourceSha256": "97243fc66540583238aa7775539c81f98c10fcb78924d5ca40574d126c1c67d1",
+      "standing": "Successor candidate, merged as research, not admitted",
+      "secondFactor": {
+        "mandatoryFromGenesis": false,
+        "basis": "executed: a vault is born on an ECDSA-only floor and spends with no second factor"
+      },
+      "rows": [
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "bindMigration",
+          "signature": "bindMigration(Destination,QuorumProof,uint256,uint64,bytes)",
+          "selector": "bb0cea8a",
+          "pathClass": "MIGRATION_BINDING",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "fixes the destination of everything the vault holds",
+          "gate": [
+            "QUORUM",
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "policyEngine",
+              "recovery"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setPolicy"
+            ]
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the quorum and the credential's ECDSA key bind a destination, and a stranger moves the whole balance there",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "migration",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-FAIL-CLOSED"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "cancelRecovery",
+          "signature": "cancelRecovery(uint256,uint64,bytes)",
+          "selector": "1271666a",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that executeRecovery, rotateCredential write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "cancelRecoveryByQuorum",
+          "signature": "cancelRecoveryByQuorum(QuorumProof,uint256,uint64)",
+          "selector": "02abce4e",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "constructor",
+          "signature": "constructor()",
+          "selector": "constructor",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized"
+          ],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "egress",
+          "signature": "egress(address)",
+          "selector": "3eabc4e4",
+          "pathClass": "MIGRATION_EGRESS",
+          "kind": "DERIVED",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "moves every holding to the bound destination",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the quorum and the credential's ECDSA key bind a destination, and a stranger moves the whole balance there",
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": "bindMigration",
+          "reasons": [
+            "permissionless: it completes what bindMigration authorized, so it is exactly as covered as bindMigration",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "enterContainment",
+          "signature": "enterContainment(QuorumProof,uint256,uint64)",
+          "selector": "5aabecec",
+          "pathClass": "REFUSAL_CONTAINMENT",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: containment",
+          "effect": "stops spending for a bounded episode",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "per window the quorum holds the vault for 6 days of 30; across windows nothing bounds the total",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "_earlierContainmentStart",
+            "_previousContainmentStart",
+            "containedUntil",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "execute",
+          "signature": "execute(address,uint256,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "6bc44090",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "effect": "moves the admitted asset",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "policyEngine",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setPolicy",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "executeRecovery",
+          "signature": "executeRecovery(CredentialChange)",
+          "selector": "bfd6b85c",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "replaces the credential and the verifier",
+          "gate": [
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "recovery"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-KEY",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-DESTINATION"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "initialize",
+          "signature": "initialize(GenesisConfig,bytes)",
+          "selector": "9d288286",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "effect": "installs the credential, the roster, the verifier and the floor",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "a vault can also be born with no second factor at all, and spends on one ECDSA signature",
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized",
+            "credentialGeneration",
+            "ecdsaSigner",
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "safeState",
+            "securityFloor"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "authorizedBy": null,
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-GENESIS",
+            "G2-PQ-KEY",
+            "G2-PQ-PROFILE",
+            "G2-PQ-DEPLOYMENT-IDENTITY"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(address,bytes32,address,QuorumProof,uint256,uint64)",
+          "selector": "2eeceb79",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "proposes the replacement credential, and names a verifier",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: a party holding ONLY the guardian keys installs its own credential under its own attestor, and spends everything",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-FAILURE-DOMAIN"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "receive",
+          "signature": "receive()",
+          "selector": "receive",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "retire",
+          "signature": "retire(QuorumProof,uint256,uint64,bytes)",
+          "selector": "99c120cf",
+          "pathClass": "MIGRATION_RETIREMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "ends the vault, permanently",
+          "gate": [
+            "QUORUM",
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "credentialGeneration",
+              "ecdsaSigner",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that executeRecovery, rotateCredential write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "rotateCredential",
+          "signature": "rotateCredential(CredentialChange,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "b809c196",
+          "pathClass": "CREDENTIAL_ROTATION",
+          "kind": "SUFFICIENT",
+          "section2": "Credential rotation",
+          "effect": "replaces who authorises",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "nonces",
+            "pqPublicKeyHash"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "setGuardians",
+          "signature": "setGuardians(uint64,address[],bool[],QuorumProof,uint256,uint64)",
+          "selector": "b19138b8",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "effect": "replaces who can recover",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "EXCLUDED_BY_EXECUTION",
+          "executedWitness": "armed, real root: the current quorum alone replaces the roster, and the credential is not asked",
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "nonces"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "carried out on classical signatures alone, on an armed vault, by an executed test"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "setPolicy",
+          "signature": "setPolicy(address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "5b704804",
+          "pathClass": "POLICY_CHANGE",
+          "kind": "SUFFICIENT",
+          "section2": "Policy-plane change",
+          "effect": "changes what a spend must also satisfy",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "policyEngine"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2LapsePrototype",
+          "function": "setVerifier",
+          "signature": "setVerifier(address,SecurityFloor,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "35fae3fb",
+          "pathClass": "VERIFIER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Verifier replacement and arming",
+          "effect": "replaces what checks the post-quantum factor",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "pqVerifier",
+            "securityFloor"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-SOUND-CLASS",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        }
+      ],
+      "summary": {
+        "stateChangingFunctions": 16,
+        "authorityPaths": 14,
+        "byCoverage": {
+          "CLASSICAL_REFUSAL": 3,
+          "NO_PQ_LEG": 5,
+          "NOT_AN_AUTHORITY_PATH": 2,
+          "UNSIGNED_GENESIS": 1,
+          "VERIFIER_LEG_NOT_PQ": 5
+        },
+        "noVerifierReached": [
+          "bindMigration",
+          "egress",
+          "initialize",
+          "initiateRecovery",
+          "retire",
+          "setGuardians"
+        ],
+        "classicalCompletionExecuted": [
+          "bindMigration",
+          "egress",
+          "initialize",
+          "initiateRecovery",
+          "setGuardians"
+        ],
+        "transitiveNotExcluded": [
+          "retire"
+        ],
+        "verifierCalledDirectly": [],
+        "verifierCalledThroughInternal": [
+          "execute",
+          "executeRecovery",
+          "rotateCredential",
+          "setPolicy",
+          "setVerifier"
+        ],
+        "postQuantumSignatureVerified": []
+      }
+    },
+    {
+      "id": "gen2-committed-authority",
+      "title": "Committed-authority successor",
+      "kernelContract": "VaultKernelGen2CommittedPrototype",
+      "source": {
+        "kind": "pinned",
+        "pullRequest": 252,
+        "commit": "4635e5c97f1a1048ff4dcaabfcb25a37b5470917",
+        "path": "prototype/vnext-kernel/generation-2-committed-authority/contracts/VaultKernelGen2CommittedPrototype.sol"
+      },
+      "sourceSha256": "2d1fac4be27629d7426f0fb69aac4aa2640651ae63dd986b8818ba3dcde77332",
+      "standing": "Open draft pull request, not merged, not admitted",
+      "secondFactor": {
+        "mandatoryFromGenesis": false,
+        "basis": "that pull request's own record at the pinned commit (its successor lists the genesis mandate as an addition); not executed here"
+      },
+      "rows": [
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "bindMigration",
+          "signature": "bindMigration(Destination,QuorumProof,uint256,uint64,bytes)",
+          "selector": "bb0cea8a",
+          "pathClass": "MIGRATION_BINDING",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "fixes the destination of everything the vault holds",
+          "gate": [
+            "QUORUM",
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "exitCommitments",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "policyEngine",
+              "recovery"
+            ],
+            "verifierReachingWriters": [
+              "commitExit",
+              "executeRecovery",
+              "rotateCredential",
+              "setPolicy",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "migration",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that commitExit, executeRecovery, rotateCredential, setPolicy, setVerifier write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-FAIL-CLOSED"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "cancelRecovery",
+          "signature": "cancelRecovery(uint256,uint64,bytes)",
+          "selector": "1271666a",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "FLOOR_ONLY"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that executeRecovery, retire, rotateCredential write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "cancelRecoveryByQuorum",
+          "signature": "cancelRecoveryByQuorum(QuorumProof,uint256,uint64)",
+          "selector": "02abce4e",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "effect": "withdraws a live recovery request",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "retire"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that retire write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "commitExit",
+          "signature": "commitExit(uint256,Destination,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "ced362bc",
+          "pathClass": "MIGRATION_COMMITMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement (the choice of the destinations a binding can reach)",
+          "effect": "chooses where a later binding can send everything",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "exitCommitments",
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "commitRecovery",
+          "signature": "commitRecovery(CredentialChange,address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "08d6aaab",
+          "pathClass": "RECOVERY_COMMITMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution (the choice of the credential a recovery installs)",
+          "effect": "chooses the credential and verifier a later recovery installs",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recoveryCommitment"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-NO-DOWNGRADE"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "constructor",
+          "signature": "constructor()",
+          "selector": "constructor",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized"
+          ],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "egress",
+          "signature": "egress(address)",
+          "selector": "3eabc4e4",
+          "pathClass": "MIGRATION_EGRESS",
+          "kind": "DERIVED",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "moves every holding to the bound destination",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "retire"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": "bindMigration",
+          "reasons": [
+            "permissionless: it completes what bindMigration authorized, so it is exactly as covered as bindMigration",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that retire write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "enterContainment",
+          "signature": "enterContainment(QuorumProof,uint256,uint64)",
+          "selector": "5aabecec",
+          "pathClass": "REFUSAL_CONTAINMENT",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: containment",
+          "effect": "stops spending for a bounded episode",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration"
+            ],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "_earlierContainmentStart",
+            "_previousContainmentStart",
+            "containedUntil",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "execute",
+          "signature": "execute(address,uint256,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "6bc44090",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "effect": "moves the admitted asset",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "policyEngine",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setPolicy",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "executeRecovery",
+          "signature": "executeRecovery(CredentialChange)",
+          "selector": "bfd6b85c",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "replaces the credential and the verifier",
+          "gate": [
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "retire",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "recovery"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-KEY",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-DESTINATION"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "initialize",
+          "signature": "initialize(GenesisConfig,bytes)",
+          "selector": "9d288286",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "effect": "installs the credential, the roster, the verifier and the floor",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized",
+            "credentialGeneration",
+            "ecdsaSigner",
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "safeState",
+            "securityFloor"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "authorizedBy": null,
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-GENESIS",
+            "G2-PQ-KEY",
+            "G2-PQ-PROFILE",
+            "G2-PQ-DEPLOYMENT-IDENTITY"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(address,bytes32,address,QuorumProof,uint256,uint64)",
+          "selector": "2eeceb79",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "proposes the replacement credential, and names a verifier",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "recoveryCommitment",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "commitRecovery",
+              "retire",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that commitRecovery, retire, setVerifier write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-FAILURE-DOMAIN"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "receive",
+          "signature": "receive()",
+          "selector": "receive",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "retire",
+          "signature": "retire(QuorumProof,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "f4ebf39b",
+          "pathClass": "MIGRATION_RETIREMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "ends the vault, permanently",
+          "gate": [
+            "QUORUM",
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "credentialGeneration",
+              "ecdsaSigner",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "rotateCredential",
+          "signature": "rotateCredential(CredentialChange,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "b809c196",
+          "pathClass": "CREDENTIAL_ROTATION",
+          "kind": "SUFFICIENT",
+          "section2": "Credential rotation",
+          "effect": "replaces who authorises",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "nonces",
+            "pqPublicKeyHash"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "setGuardians",
+          "signature": "setGuardians(uint64,address[],bool[],QuorumProof,uint256,uint64)",
+          "selector": "b19138b8",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "effect": "replaces who can recover",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "retire"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "nonces"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that retire write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "setPolicy",
+          "signature": "setPolicy(address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "5b704804",
+          "pathClass": "POLICY_CHANGE",
+          "kind": "SUFFICIENT",
+          "section2": "Policy-plane change",
+          "effect": "changes what a spend must also satisfy",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "policyEngine"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2CommittedPrototype",
+          "function": "setVerifier",
+          "signature": "setVerifier(address,SecurityFloor,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "35fae3fb",
+          "pathClass": "VERIFIER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Verifier replacement and arming",
+          "effect": "replaces what checks the post-quantum factor",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "exitCommitments",
+            "nonces",
+            "pqVerifier",
+            "recoveryCommitment",
+            "securityFloor"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the verifier is consulted only on an armed floor, and a vault can be born unarmed",
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-SOUND-CLASS",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        }
+      ],
+      "summary": {
+        "stateChangingFunctions": 18,
+        "authorityPaths": 16,
+        "byCoverage": {
+          "CLASSICAL_REFUSAL": 3,
+          "NO_PQ_LEG": 4,
+          "NOT_AN_AUTHORITY_PATH": 2,
+          "UNSIGNED_GENESIS": 1,
+          "VERIFIER_LEG_NOT_PQ": 8
+        },
+        "noVerifierReached": [
+          "bindMigration",
+          "egress",
+          "initialize",
+          "initiateRecovery",
+          "setGuardians"
+        ],
+        "classicalCompletionExecuted": [],
+        "transitiveNotExcluded": [
+          "bindMigration",
+          "egress",
+          "initiateRecovery",
+          "setGuardians"
+        ],
+        "verifierCalledDirectly": [],
+        "verifierCalledThroughInternal": [
+          "commitExit",
+          "commitRecovery",
+          "execute",
+          "executeRecovery",
+          "retire",
+          "rotateCredential",
+          "setPolicy",
+          "setVerifier"
+        ],
+        "postQuantumSignatureVerified": []
+      }
+    },
+    {
+      "id": "gen2-authority-closure",
+      "title": "Authority-closure successor",
+      "kernelContract": "VaultKernelGen2ClosurePrototype",
+      "source": {
+        "kind": "pinned",
+        "pullRequest": 253,
+        "commit": "a0044980aa17bb4796d2c0b9d7f82d737bfe5829",
+        "path": "prototype/vnext-kernel/generation-2-authority-closure/contracts/VaultKernelGen2ClosurePrototype.sol"
+      },
+      "sourceSha256": "3585bd0e25d3080c8942d618e4d0624cd0f0b3caaa9d39cfbdb79a59f11bd122",
+      "standing": "Open draft pull request stacked on the committed-authority one, not merged, not admitted",
+      "secondFactor": {
+        "mandatoryFromGenesis": true,
+        "basis": "that pull request's own record at the pinned commit (declared delta 1: initialize refuses a floor that does not mandate the second factor); not executed here"
+      },
+      "rows": [
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "bindMigration",
+          "signature": "bindMigration(Destination,QuorumProof,uint256,uint64)",
+          "selector": "7b4abc80",
+          "pathClass": "MIGRATION_BINDING",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "fixes the destination of everything the vault holds",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "exitCommitments",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "policyEngine",
+              "recovery",
+              "triggersClosedUntil"
+            ],
+            "verifierReachingWriters": [
+              "commitExit",
+              "executeRecovery",
+              "initiateRecovery",
+              "rotateCredential",
+              "setGuardians",
+              "setPolicy",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "migration",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that commitExit, executeRecovery, initiateRecovery, rotateCredential, setGuardians, setPolicy, standDown write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-FAIL-CLOSED"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "commitExit",
+          "signature": "commitExit(uint256,Destination,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "ced362bc",
+          "pathClass": "MIGRATION_COMMITMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement (the choice of the destinations a binding can reach)",
+          "effect": "chooses where a later binding can send everything",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "exitCommitments",
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MIGRATION-FLOOR",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "commitRecovery",
+          "signature": "commitRecovery(CredentialChange,address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "08d6aaab",
+          "pathClass": "RECOVERY_COMMITMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution (the choice of the credential a recovery installs)",
+          "effect": "chooses the credential and verifier a later recovery installs",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "recovery",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "initiateRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recoveryCommitment"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-NO-DOWNGRADE"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "constructor",
+          "signature": "constructor()",
+          "selector": "constructor",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized"
+          ],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "egress",
+          "signature": "egress(address)",
+          "selector": "3eabc4e4",
+          "pathClass": "MIGRATION_EGRESS",
+          "kind": "DERIVED",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "moves every holding to the bound destination",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "migration",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "retire",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NO_PQ_LEG",
+          "authorizedBy": "bindMigration",
+          "reasons": [
+            "permissionless: it completes what bindMigration authorized, so it is exactly as covered as bindMigration",
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that retire, standDown write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "enterContainment",
+          "signature": "enterContainment(QuorumProof,uint256,uint64)",
+          "selector": "5aabecec",
+          "pathClass": "REFUSAL_CONTAINMENT",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: containment",
+          "effect": "stops spending for a bounded episode",
+          "gate": [
+            "QUORUM"
+          ],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration"
+            ],
+            "verifierReachingWriters": [
+              "setGuardians",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_EXCLUDED_STATICALLY",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "_earlierContainmentStart",
+            "_previousContainmentStart",
+            "containedUntil",
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "authorizedBy": null,
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted",
+            "it reads state that setGuardians, standDown write under a verifier call, so the source alone does not exclude a check through state; any such check would be answered by the same class (CLASSICAL_ATTESTATION)"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "execute",
+          "signature": "execute(address,uint256,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "6bc44090",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "effect": "moves the admitted asset",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "policyEngine",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setPolicy",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-FAIL-CLOSED",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "executeRecovery",
+          "signature": "executeRecovery(CredentialChange)",
+          "selector": "bfd6b85c",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "replaces the credential and the verifier",
+          "gate": [
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "retire",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "recovery"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-KEY",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-DESTINATION"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "initialize",
+          "signature": "initialize(GenesisConfig,bytes)",
+          "selector": "9d288286",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "effect": "installs the credential, the roster, the verifier and the floor",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NONE_POSSIBLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [
+            "_initialized",
+            "credentialGeneration",
+            "ecdsaSigner",
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "pqPublicKeyHash",
+            "pqVerifier",
+            "safeState",
+            "securityFloor"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "authorizedBy": null,
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "admissionRows": [
+            "G2-PQ-GENESIS",
+            "G2-PQ-KEY",
+            "G2-PQ-PROFILE",
+            "G2-PQ-DEPLOYMENT-IDENTITY"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(CredentialChange,address,uint256,uint64)",
+          "selector": "b7137bb1",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "effect": "proposes the replacement credential, and names a verifier",
+          "gate": [
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "guardianGeneration",
+              "migration",
+              "recoveryCommitment",
+              "safeState",
+              "securityFloor",
+              "triggersClosedUntil"
+            ],
+            "verifierReachingWriters": [
+              "commitRecovery",
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setGuardians",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "recovery"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-EMERGENCY",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-EMERGENCY-FAILURE-DOMAIN"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "receive",
+          "signature": "receive()",
+          "selector": "receive",
+          "pathClass": "NOT_A_PATH",
+          "kind": "NOT_A_PATH",
+          "section2": "none",
+          "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+          "gate": [],
+          "reachesVerifier": false,
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "upstream": {
+            "stateRead": [],
+            "verifierReachingWriters": []
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [],
+          "stateEffects": [],
+          "coverage": "NOT_AN_AUTHORITY_PATH",
+          "authorizedBy": null,
+          "reasons": [],
+          "admissionRows": []
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "retire",
+          "signature": "retire(QuorumProof,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "f4ebf39b",
+          "pathClass": "MIGRATION_RETIREMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Migration binding and retirement, and the egress a binding authorises",
+          "effect": "ends the vault, permanently",
+          "gate": [
+            "QUORUM",
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "credentialGeneration",
+              "ecdsaSigner",
+              "guardianCommitment",
+              "guardianGeneration",
+              "guardianThreshold",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setGuardians",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "safeState"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MIGRATION-FLOOR"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "rotateCredential",
+          "signature": "rotateCredential(CredentialChange,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "b809c196",
+          "pathClass": "CREDENTIAL_ROTATION",
+          "kind": "SUFFICIENT",
+          "section2": "Credential rotation",
+          "effect": "replaces who authorises",
+          "gate": [
+            "HYBRID",
+            "POSSESSION_PROOF"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise",
+            "_requireIncomingPossession"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "migration",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credentialGeneration",
+            "ecdsaSigner",
+            "nonces",
+            "pqPublicKeyHash"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING",
+            "G2-PQ-KEY",
+            "G2-PQ-SOUND-CLASS"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "setGuardians",
+          "signature": "setGuardians(uint64,address[],bool[],QuorumProof,uint256,uint64,ProfileProof)",
+          "selector": "4289973a",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "effect": "replaces who can recover",
+          "gate": [
+            "QUORUM",
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)",
+            "ERC-1271 guardian answer (staticcall)"
+          ],
+          "stateEffects": [
+            "guardianCommitment",
+            "guardianGeneration",
+            "guardianThreshold",
+            "nonces"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-GUARDIAN",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "setPolicy",
+          "signature": "setPolicy(address,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "5b704804",
+          "pathClass": "POLICY_CHANGE",
+          "kind": "SUFFICIENT",
+          "section2": "Policy-plane change",
+          "effect": "changes what a spend must also satisfy",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "safeState",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "setVerifier",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "policyEngine"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "setVerifier",
+          "signature": "setVerifier(address,SecurityFloor,uint256,uint64,bytes,bytes,bytes)",
+          "selector": "35fae3fb",
+          "pathClass": "VERIFIER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Verifier replacement and arming",
+          "effect": "replaces what checks the post-quantum factor",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "migration",
+              "pqPublicKeyHash",
+              "safeState"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "retire",
+              "rotateCredential",
+              "standDown"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "nonces",
+            "pqVerifier",
+            "securityFloor"
+          ],
+          "coverage": "VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-SCOPE",
+            "G2-PQ-NO-DOWNGRADE",
+            "G2-PQ-SOUND-CLASS",
+            "G2-PQ-MESSAGE-BINDING"
+          ]
+        },
+        {
+          "contract": "VaultKernelGen2ClosurePrototype",
+          "function": "standDown",
+          "signature": "standDown(uint256,uint64,bytes,bytes,bytes)",
+          "selector": "a3583101",
+          "pathClass": "REFUSAL_STAND_DOWN",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the withdrawal of a pending binding or recovery",
+          "effect": "withdraws a live binding and a live recovery, and shuts every trigger for a cooldown",
+          "gate": [
+            "HYBRID"
+          ],
+          "reachesVerifier": true,
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_authorise"
+          ],
+          "whatAnswers": "CLASSICAL_ATTESTATION",
+          "upstream": {
+            "stateRead": [
+              "containedUntil",
+              "credentialGeneration",
+              "ecdsaSigner",
+              "pqPublicKeyHash",
+              "pqVerifier",
+              "securityFloor"
+            ],
+            "verifierReachingWriters": [
+              "executeRecovery",
+              "rotateCredential",
+              "setVerifier"
+            ]
+          },
+          "transitiveEnforcement": "NOT_APPLICABLE",
+          "executedWitness": null,
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "migration",
+            "nonces",
+            "recovery",
+            "safeState",
+            "triggersClosedUntil"
+          ],
+          "coverage": "REFUSAL_VERIFIER_LEG_NOT_PQ",
+          "authorizedBy": null,
+          "reasons": [
+            "the only admissible verifier class (ImmutableAttestationPQCVerifier) is not a registered post-quantum class: its verify reaches precompile.ecrecover",
+            "the verifier is handed a bytes32, which cannot carry the authorization message or a commitment of at least 384 bits"
+          ],
+          "admissionRows": [
+            "G2-PQ-REFUSAL-BOUND"
+          ]
+        }
+      ],
+      "summary": {
+        "stateChangingFunctions": 17,
+        "authorityPaths": 15,
+        "byCoverage": {
+          "CLASSICAL_REFUSAL": 1,
+          "NO_PQ_LEG": 2,
+          "NOT_AN_AUTHORITY_PATH": 2,
+          "REFUSAL_VERIFIER_LEG_NOT_PQ": 1,
+          "UNSIGNED_GENESIS": 1,
+          "VERIFIER_LEG_NOT_PQ": 10
+        },
+        "noVerifierReached": [
+          "bindMigration",
+          "egress",
+          "initialize"
+        ],
+        "classicalCompletionExecuted": [],
+        "transitiveNotExcluded": [
+          "bindMigration",
+          "egress"
+        ],
+        "verifierCalledDirectly": [],
+        "verifierCalledThroughInternal": [
+          "commitExit",
+          "commitRecovery",
+          "execute",
+          "executeRecovery",
+          "initiateRecovery",
+          "retire",
+          "rotateCredential",
+          "setGuardians",
+          "setPolicy",
+          "setVerifier",
+          "standDown"
+        ],
+        "postQuantumSignatureVerified": []
+      }
+    }
+  ],
+  "totals": {
+    "subjects": 4,
+    "authorityPaths": 59,
+    "postQuantumSignatureVerified": 0
+  },
+  "doesNotEstablish": [
+    "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",
+    "That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.",
+    "Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.",
+    "That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.",
+    "Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).",
+    "Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README."
+  ]
+}
