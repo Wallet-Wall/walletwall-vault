@@ -473,7 +473,25 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
 
   describe("A6: experimental closures are counted apart, and never as verified", function () {
     it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
-      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(10);
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(12);
+      const replaceable = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-verifier-closure")!;
+      const replaceVerifier = replaceable.rows.find((r) => r.function === "replaceVerifier")!;
+      expect(replaceVerifier.pathClass).to.equal("VERIFIER_REPLACEMENT");
+      expect(replaceVerifier.coverage).to.equal("EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      expect(replaceVerifier.verifierCallVia, "the authorization is checked by the verifier in place").to.deep.equal(["_pqBy"]);
+      expect(replaceVerifier.stateEffects, "it writes the verifier, and nothing writes the admissible set").to.include.members([
+        "pqVerifier",
+        "pqVerifierCodeHash",
+        "verifierGeneration",
+      ]);
+      for (const r of replaceable.rows)
+        if (r.function !== "constructor")
+          expect(r.stateEffects.filter((e) => e.startsWith("admissibleVerifierCodeHash")), r.function).to.deep.equal([]);
+      // In every other closure the verifier is written at construction and by nothing else.
+      for (const c of fresh.experimentalClosures)
+        for (const r of c.rows)
+          if (c.id !== "gen2-pq-verifier-closure" && r.function !== "constructor")
+            expect(r.stateEffects, c.id + "." + r.function).to.not.include("pqVerifier");
       const delayed = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-recovery-closure")!;
       const row = (name: string) => delayed.rows.find((r) => r.function === name)!;
       expect(delayed.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([

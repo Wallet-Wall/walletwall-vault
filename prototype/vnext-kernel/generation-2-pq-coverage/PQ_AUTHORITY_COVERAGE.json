@@ -4264,13 +4264,125 @@
           }
         ]
       }
+    },
+    {
+      "id": "gen2-pq-verifier-closure",
+      "title": "Post-quantum verifier replacement closure",
+      "contract": "VaultPqVerifierClosurePrototype",
+      "source": "prototype/vnext-kernel/generation-2-pq-verifier-closure/contracts/VaultPqVerifierClosurePrototype.sol",
+      "sourceSha256": "b4e1ebae51907ac48e8bfc1bc0ce942578de19c7c82ea10e79bfd5ee6950479e",
+      "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-verifier-closure/test/Gen2PqVerifierClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
+      "verifierClass": "ZKNOX_dilithium65",
+      "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+      "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
+      "rows": [
+        {
+          "function": "constructor",
+          "signature": "constructor(address,address,address,bytes,bytes32)",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [],
+          "stateEffects": [
+            "admissibleVerifierCodeHash0",
+            "admissibleVerifierCodeHash1",
+            "asset",
+            "credential",
+            "pqVerifier",
+            "pqVerifierCodeHash"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "replaceVerifier",
+          "signature": "replaceVerifier(address,bytes,uint256,uint64,bytes[3])",
+          "pathClass": "VERIFIER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Verifier replacement and arming",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "credential",
+            "pqVerifier",
+            "pqVerifierCodeHash",
+            "retiredVerifier",
+            "verifierGeneration",
+            "verifierNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "replaceVerifier: the ECDSA signature valid and NO ML-DSA-65 signature under the verifier in place is refused by the post-quantum check",
+            "validAccepted": "the credential's ECDSA signature, its ML-DSA-65 signature under the verifier in place and its ML-DSA-65 signature under the incoming verifier: the verifier is replaced, its generation advances, and the credential spends under the new one"
+          }
+        },
+        {
+          "function": "spend",
+          "signature": "spend(address,uint256,uint256,uint64,bytes,bytes)",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "spendNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+            "validAccepted": "spend: both factors of the credential over the whole message move the asset"
+          }
+        }
+      ],
+      "summary": {
+        "authorityPaths": 3,
+        "experimentalPostQuantumCheckUnreviewed": [
+          "spend",
+          "replaceVerifier"
+        ],
+        "postQuantumSignatureVerified": [],
+        "noVerifierReached": [
+          "constructor"
+        ],
+        "refusalsUnderUnreviewedCheck": [],
+        "classicalRefusals": []
+      }
     }
   ],
   "totals": {
     "subjects": 4,
     "authorityPaths": 59,
     "postQuantumSignatureVerified": 0,
-    "experimentalClosurePathsWithUnreviewedCheck": 10
+    "experimentalClosurePathsWithUnreviewedCheck": 12
   },
   "doesNotEstablish": [
     "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",

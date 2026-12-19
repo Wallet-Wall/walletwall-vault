@@ -7,7 +7,7 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
-Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 10. They are not part of the count above.
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 12. They are not part of the count above.
 
 ## What a kernel can ask, and what answers
 
@@ -235,6 +235,19 @@ These are not kernels and not candidates. They are counted apart from everything
 | `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
 
 - Classical refusal `cancelRecovery`: counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected.
+
+### Post-quantum verifier replacement closure (`VaultPqVerifierClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-verifier-closure/contracts/VaultPqVerifierClosurePrototype.sol`; SHA-256 of the LF-normalised text `b4e1ebae51907ac48e8bfc1bc0ce942578de19c7c82ea10e79bfd5ee6950479e`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-verifier-closure/test/Gen2PqVerifierClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `replaceVerifier` | Verifier replacement and arming | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "replaceVerifier: the ECDSA signature valid and NO ML-DSA-65 signature under the verifier in place is refused by the post-quantum check"; acceptance: "the credential's ECDSA signature, its ML-DSA-65 signature under the verifier in place and its ML-DSA-65 signature under the incoming verifier: the verifier is replaced, its generation advances, and the credential spends under the new one" |
+| `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
 
 ## What this table does not establish
 

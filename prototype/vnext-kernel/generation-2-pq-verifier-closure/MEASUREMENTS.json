@@ -1,0 +1,21 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-verifier-closure/measurements.v1",
+  "replaceVerifier": {
+    "mlDsa65VerificationsPerCall": 2,
+    "verifiedBy": "one by the verifier in place, one by the incoming verifier",
+    "gasUsed": 3695159,
+    "leastGasLimitThatCompletes": 3695159,
+    "calldataBytes": 7204
+  },
+  "spendAfterReplacement": {
+    "mlDsa65VerificationsPerCall": 1,
+    "gasUsed": 1869455
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCapForAReplacement": 13082057,
+    "closureRuntimeBytes": 8050,
+    "eip170CodeSizeLimit": 24576
+  }
+}
