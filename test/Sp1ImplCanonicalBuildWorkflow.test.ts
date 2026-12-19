@@ -380,7 +380,11 @@ describe("SP1 implementation lane — the canonical-build workflow and the CI ch
   it("fails unless both hosts and the recompute reproduce the designation", function () {
     const compare = jobBlock(wf, "compare");
     expect(compare).to.match(/needs: \[changes, build, vkey-recompute\]/);
-    expect(compare).to.match(/npx tsx scripts\/check-sp1-canonical-build\.ts/);
+    // The revision-aware comparison: the designation-only one reports a recorded host revision as another subject.
+    expect(compare).to.match(/npx tsx scripts\/check-sp1-held-subject-build\.ts/);
+    expect(compare).to.not.match(/check-sp1-canonical-build\.ts/);
+    // It reads the designation's own trees from the object store, so the job needs the full history.
+    expect(compare).to.match(/fetch-depth: 0/);
     expect(compare.match(/--build github-ubuntu-2\d\.04=artifacts\/canonical-build-ubuntu-2\d\.04/g)).to.have.length(2);
     expect(compare.match(/--recompute artifacts\/vkey-recompute\//g)).to.have.length(2);
     expect(compare).to.match(/--min-hosts 2/);

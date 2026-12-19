@@ -226,7 +226,7 @@ What follows from it, and what does not:
   ([`docs/SP1_Host_Lockfile_Advisories.md`](SP1_Host_Lockfile_Advisories.md)).
 - **No proving authority.** The self-hosted path was exercised with d1's host binary. A revision's host binary is
   another binary (its digest is in the record); no proof has been made with it, and nothing here authorizes one.
-- **The canonical-build workflow's compare step is not revision-aware.** It compares the rebuilt subject with the
+- **The designation-only comparison is not revision-aware.** `scripts/check-sp1-canonical-build.ts` compares the rebuilt subject with the
   latest designation's own subject, and neither the checker nor the driver can change without re-deriving d1's
   committed rebuild observation, which other records bind by digest. On a revision it therefore reports
   `PROCEDURE_DRIFT` ("built another subject") with the ELF and the vkey reproduced; the revision's committed
@@ -239,9 +239,7 @@ What follows from it, and what does not:
   file, another ELF, vkey or ACVP program, another image or entrypoint, a changed guest lockfile, an incomplete build,
   one machine twice and a missing recompute (`test/Sp1HostRevision.test.ts` runs it on the committed records with each
   changed in turn). The script, the revision records and their rebuild evidence are inputs of the rebuild decision
-  (`scripts/sp1-canonical/ci-gate.mjs`). Calling it from the workflow's compare step is a one-line workflow change,
-  which needs an identity that may write workflow files: the exact patch is in the pull request that introduced host
-  revisions.
+  (`scripts/sp1-canonical/ci-gate.mjs`). The workflow's compare step calls it.
 
 `mldsa65-withdrawal-d1-h1` is the first: `zkvm/host` tree `bc82cbeb`, lockfile `61b0f5a2…`, rebuilt on GitHub-hosted
 `ubuntu-22.04` and `ubuntu-24.04` (Actions run 50519517256), ELF `2adddae7…` and `PROGRAM_VKEY` `0x0001a4c6…c2dc`
