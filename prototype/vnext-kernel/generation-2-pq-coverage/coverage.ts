@@ -818,6 +818,29 @@ export const CLOSURES: readonly ClosureSpec[] = [
       },
     },
   },
+  {
+    id: "gen2-pq-credential-closure",
+    title: "Post-quantum credential closure",
+    contract: "VaultPqCredentialClosurePrototype",
+    source: "prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    functions: { constructor: "GENESIS", spend: "SPEND", rotateCredential: "CREDENTIAL_ROTATION" },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      rotateCredential: {
+        classicalOnlyRefused:
+          "both ECDSA signatures valid and NO outgoing ML-DSA-65 signature: refused by the outgoing post-quantum check",
+        validAccepted:
+          "signed by both factors of the outgoing credential and both of the incoming one: the credential is replaced, the generation advances, and the new one spends",
+      },
+    },
+  },
 ];
 
 export interface ClosureRow {

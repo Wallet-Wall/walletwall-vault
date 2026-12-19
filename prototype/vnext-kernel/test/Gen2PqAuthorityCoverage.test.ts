@@ -469,7 +469,20 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
 
   describe("A6: experimental closures are counted apart, and never as verified", function () {
     it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
-      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(1);
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(3);
+      const rotation = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-credential-closure")!;
+      expect(rotation.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
+        "rotateCredential",
+        "spend",
+      ]);
+      const rotate = rotation.rows.find((r) => r.function === "rotateCredential")!;
+      expect(rotate.pathClass, "the first authority-changing path under an actual post-quantum check").to.equal(
+        "CREDENTIAL_ROTATION",
+      );
+      expect(rotate.verifierCall, "through the one internal function that holds the call").to.equal("THROUGH_INTERNAL");
+      expect(rotate.verifierCallVia).to.deep.equal(["_pqBy"]);
+      expect(rotate.stateEffects).to.deep.equal(["credential", "credentialGeneration", "credentialNonce"]);
+      expect(rotate.enforcement).to.equal("IMPLEMENTED_AND_EXECUTED");
       expect(fresh.totals.postQuantumSignatureVerified, "not counted as verified").to.equal(0);
       expect(fresh.totals.authorityPaths, "and not counted among the kernels' paths").to.equal(59);
       const closure = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-spend-closure")!;
