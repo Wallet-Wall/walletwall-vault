@@ -204,7 +204,7 @@ These are not kernels and not candidates. They are counted apart from everything
 
 ### Post-quantum guardian closure (`VaultPqGuardianClosurePrototype`)
 
-- Source: `prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol`; SHA-256 of the LF-normalised text `04eea5695769e35fe03f85d219c0c72309c15c95e897c93ed7d4f1eaef96963f`.
+- Source: `prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol`; SHA-256 of the LF-normalised text `16be780594ccba8246db929a59cd2b1443427b5b8d7ec471b787b911fe58885a`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
 - CI: none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it.

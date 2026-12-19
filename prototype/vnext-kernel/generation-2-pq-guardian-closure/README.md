@@ -59,7 +59,7 @@ Each of these is a decision that is not this prototype's to take, so it is left 
 
 ## What the suite shows
 
-[`test/Gen2PqGuardianClosure.test.ts`](test/Gen2PqGuardianClosure.test.ts), 28 tests, nine parties with real keys.
+[`test/Gen2PqGuardianClosure.test.ts`](test/Gen2PqGuardianClosure.test.ts), 31 tests, nine parties with real keys.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -76,6 +76,8 @@ Each of these is a decision that is not this prototype's to take, so it is left 
 | An approval is for one act | Approvals for one incoming credential, one incoming roster, one vault, or the other guardian act are refused for another, by the ML-DSA-65 check once the ECDSA legs are signed for the act submitted |
 | A recovery is good once | Replayed, it is refused; under the next nonce its ML-DSA-65 approvals are refused, and a fresh recovery is accepted |
 | One holder, one place | A vault cannot be born, and a roster cannot be seated, with a key in two places. A recovery cannot install the credential in place or a sitting guardian |
+| A verifier that reverts and one that answers false refuse alike | For a guardian's signature, the incoming credential's and an incoming seat's: a signature of the right length that does not verify (the verifier answers false) and one a byte short, a byte long or empty (it reverts) end in the same refusal, with nothing changed |
+| The source states the length its encoder produces | Every message is measured: one 340-byte head under all five, and no other length is stated |
 | The refusals are the ML-DSA check's | The same contract over a verifier that answers true to everything recovers and replaces its roster on ECDSA signatures alone |
 | Refusals change nothing | After every refusal: credential, roster, both generations, both nonces, balance and verifier are unchanged |
 
@@ -86,10 +88,10 @@ a cost claim for any network. Base costs are not measured.**
 
 | Quantity | `recover` (3 verifications) | `rotateGuardians` (5 verifications) |
 | --- | --- | --- |
-| Gas used | 5,548,114 | 9,551,587 |
-| Least gas limit under which it completes | 5,555,878 | 9,551,587 |
+| Gas used | 5,546,405 | 9,540,083 |
+| Least gas limit under which it completes | 5,554,100 | 9,540,083 |
 | Calldata | 10,980 bytes | 18,436 bytes |
-| Headroom under the EIP-7825 cap of 16,777,216 | 11,221,338 | 7,225,629 |
+| Headroom under the EIP-7825 cap of 16,777,216 | 11,223,116 | 7,237,133 |
 
 One below the least limit, sent for real, is refused and changes nothing. The closure's runtime code is 11,752
 bytes, against the 24,576-byte limit.

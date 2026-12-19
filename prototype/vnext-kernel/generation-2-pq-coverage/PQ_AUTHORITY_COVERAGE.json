@@ -3895,7 +3895,7 @@
       "title": "Post-quantum guardian closure",
       "contract": "VaultPqGuardianClosurePrototype",
       "source": "prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol",
-      "sourceSha256": "04eea5695769e35fe03f85d219c0c72309c15c95e897c93ed7d4f1eaef96963f",
+      "sourceSha256": "16be780594ccba8246db929a59cd2b1443427b5b8d7ec471b787b911fe58885a",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
       "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it",
       "verifierClass": "ZKNOX_dilithium65",

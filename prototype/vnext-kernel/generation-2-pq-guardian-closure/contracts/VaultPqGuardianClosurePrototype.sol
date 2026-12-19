@@ -189,7 +189,7 @@ contract VaultPqGuardianClosurePrototype {
     // ------------------------------------------------------------------------------------------------------
 
     /**
-     * @dev The head of every message, 320 bytes: operation, role, chain, this contract and its code, the verifier and
+     * @dev The head of every message, 340 bytes: operation, role, chain, this contract and its code, the verifier and
      *      its code, BOTH generations, and the party that signs.
      */
     function _head(bytes32 messageType, bytes32 role, Principal memory signer_) private view returns (bytes memory) {

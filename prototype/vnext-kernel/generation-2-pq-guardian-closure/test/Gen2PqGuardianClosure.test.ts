@@ -544,6 +544,93 @@ describe("Generation-2 post-quantum guardian closure — recovery and roster rep
     });
   });
 
+  describe("a verifier that reverts, and one that answers false, refuse alike and change nothing", function () {
+    // The pinned verifier says no in two ways: to a signature of the right length that does not verify it ANSWERS
+    // false, and to a signature of any other length it REVERTS. Both must end in the same refusal.
+    const short = (sig: string): string => ethers.dataSlice(sig, 0, ethers.dataLength(sig) - 1);
+    const long = (sig: string): string => ethers.concat([sig, "0x00"]);
+    const flipped = (sig: string): string => {
+      const bytes = ethers.getBytes(sig);
+      bytes[100] = bytes[100]! ^ 0x01;
+      return ethers.hexlify(bytes);
+    };
+    const verifierSays = async (h: Holder, message: string, sig: string, context: string): Promise<string> => {
+      try {
+        return (await verifier["verify(bytes,bytes,bytes,bytes)"].staticCall(h.handle, message, sig, utf8(context))) ? "true" : "false";
+      } catch {
+        return "reverts";
+      }
+    };
+    const WAYS = [
+      ["answers false", flipped, "false"],
+      ["reverts, one byte short", short, "reverts"],
+      ["reverts, one byte long", long, "reverts"],
+      ["reverts, empty", () => "0x", "reverts"],
+    ] as const;
+
+    it("the source states the length the encoder produces: a 340-byte head on every message", async function () {
+      const v = await deployVault();
+      const incoming = await principal(v, N);
+      const roster = [await principal(v, H[0]!), await principal(v, H[1]!), await principal(v, H[2]!)];
+      const length = async (message: Promise<unknown>): Promise<number> => ethers.dataLength((await message) as string);
+      // Each message is the head and then its own fields, counted here from the contract's encoder.
+      const PRINCIPAL = 20 + 20 + 20 + 32 + 32;
+      const own = {
+        spend: 20 + 20 + 32 + 32 + 8,
+        recoveryApproval: 1 + PRINCIPAL + PRINCIPAL + 32 + 8,
+        recoveryPossession: PRINCIPAL + 32 + 8,
+        rosterApproval: 1 + 3 * PRINCIPAL + 32 + 8,
+        rosterPossession: 1 + 3 * PRINCIPAL + 32 + 8,
+      };
+      const measured = {
+        spend: await length(v.spendMessage(recipient, AMOUNT, 0n, DEADLINE)),
+        recoveryApproval: await length(v.recoveryApprovalMessage(0, incoming, 0n, DEADLINE)),
+        recoveryPossession: await length(v.recoveryPossessionMessage(incoming, 0n, DEADLINE)),
+        rosterApproval: await length(v.rosterApprovalMessage(0, roster, 0n, DEADLINE)),
+        rosterPossession: await length(v.rosterPossessionMessage(0, roster, 0n, DEADLINE)),
+      };
+      const heads = Object.keys(own).map((k) => measured[k as keyof typeof own] - own[k as keyof typeof own]);
+      expect(new Set(heads).size, `one head length under every message: ${heads.join(", ")}`).to.equal(1);
+      expect(heads[0]).to.equal(340);
+      const source = fs.readFileSync(`${HERE}/contracts/VaultPqGuardianClosurePrototype.sol`, "utf8");
+      const stated = [...source.matchAll(/(?<![\d,])(\d+)[ -]bytes?\b/g)].map((m) => Number(m[1])).filter((n) => n > 100);
+      expect(stated, "every length the source states").to.deep.equal([340]);
+    });
+
+    it("recovery: whichever way the verifier says no, to a guardian's signature or to the incoming credential's, the refusal is that party's", async function () {
+      const v = await deployVault();
+      const good = await recoverySigs(v, G, [0, 1], N, 0n);
+      const incoming = await principal(v, N);
+      const approval = (await v.recoveryApprovalMessage(1, incoming, 0n, DEADLINE)) as string;
+      const possession = (await v.recoveryPossessionMessage(incoming, 0n, DEADLINE)) as string;
+      expect(await verifierSays(G[1]!, approval, good.approvals[1]!.pq, CTX.recover), "control: the guardian's real signature").to.equal("true");
+      expect(await verifierSays(N, possession, good.incoming.pq, CTX.recoverPossession), "control: the incoming one").to.equal("true");
+      const before_ = await snapshot(v);
+      for (const [name, damage, says] of WAYS) {
+        const badApproval = damage(good.approvals[1]!.pq);
+        expect(await verifierSays(G[1]!, approval, badApproval, CTX.recover), `the verifier, guardian: ${name}`).to.equal(says);
+        expect(await recover(v, N, 0n, withApproval(good, 1, { pq: badApproval })), `guardian: ${name}`).to.equal("GuardianPqRejected");
+        const badProof = damage(good.incoming.pq);
+        expect(await verifierSays(N, possession, badProof, CTX.recoverPossession), `the verifier, incoming: ${name}`).to.equal(says);
+        expect(await recover(v, N, 0n, { ...good, incoming: { ecdsa: good.incoming.ecdsa, pq: badProof } }), `incoming: ${name}`).to.equal(
+          "IncomingPqRejected",
+        );
+      }
+      expect(await snapshot(v)).to.deep.equal(before_);
+      expect(await recover(v, N, 0n, good), "control: undamaged, it is accepted").to.equal(null);
+    });
+
+    it("roster replacement: whichever way the verifier says no to an incoming seat's signature, the refusal is IncomingPqRejected", async function () {
+      const v = await deployVault();
+      const good = await rosterSigs(v, G, [0, 1], H, 0n);
+      const before_ = await snapshot(v);
+      for (const [name, damage] of WAYS)
+        expect(await rotate(v, H, 0n, withProof(good, 2, { pq: damage(good.incoming[2]!.pq) })), name).to.equal("IncomingPqRejected");
+      expect(await snapshot(v)).to.deep.equal(before_);
+      expect(await rotate(v, H, 0n, good), "control: undamaged, it is accepted").to.equal(null);
+    });
+  });
+
   describe("what the refusals rest on", function () {
     it("ABLATION: the same contract built over a verifier that answers true to everything recovers and replaces its roster on ECDSA signatures alone, so the refusals above are the ML-DSA check's", async function () {
       const alwaysTrue = await deployRaw("0x600160005260206000f3");
