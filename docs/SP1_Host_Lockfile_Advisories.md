@@ -69,8 +69,8 @@ The revision took every release that SP1 6.3.1's own requirements admit. **11 fi
 | guest | `yanked der@0.8.0` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 0.8.3 |
 | guest | `yanked pin-project-lite@0.2.17` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 0.2.19 |
 | guest | `yanked serde@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 1.0.230 |
-| guest | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde v1.0.229 requires serde_core = "=1.0.229" |
-| guest | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde_core v1.0.229 requires serde_derive = "=1.0.229" |
+| guest | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 1.0.230, with serde (which pins it exactly) |
+| guest | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 1.0.230, with serde and serde_core |
 | guest | `RUSTSEC-2025-0141 bincode@1.3.3` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
 | relation-tests | `RUSTSEC-2026-0385 ctutils@0.4.2` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 0.4.9 |
 | relation-tests | `RUSTSEC-2026-0649 serde_json@1.0.150` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
@@ -79,8 +79,8 @@ The revision took every release that SP1 6.3.1's own requirements admit. **11 fi
 | relation-tests | `RUSTSEC-2026-0190 anyhow@1.0.102` | unsound | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.105 |
 | relation-tests | `yanked der@0.8.0` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 0.8.3 |
 | relation-tests | `yanked serde@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.230 |
-| relation-tests | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde v1.0.229 requires serde_core = "=1.0.229" |
-| relation-tests | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde_core v1.0.229 requires serde_derive = "=1.0.229" |
+| relation-tests | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.230, with serde (which pins it exactly) |
+| relation-tests | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.230, with serde and serde_core |
 | relation-tests | `RUSTSEC-2025-0141 bincode@1.3.3` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
 
 ### What this record claims, and what it does not
@@ -104,19 +104,64 @@ The revision took every release that SP1 6.3.1's own requirements admit. **11 fi
 
 ### Upstream blockers, as measured
 
-Each is cargo's own refusal of the lowest patched release (`cargo update --precise`, dry run), recorded in the
-observation:
+Each is cargo's own refusal of the lowest patched release that is not yanked (`cargo update --precise`, dry run),
+recorded in the observation:
 
 | Crate | Locked | Patched | Refused because |
 |---|---|---|---|
-| crypto-bigint | 0.5.5 | 0.7.9 or later (0.7.6 to 0.7.8 were yanked) | elliptic-curve 0.13.8 requires `crypto-bigint = "^0.5"`; k256 0.13.4 and p256 0.13.2 require that elliptic-curve; sp1-curves and sp1-core-executor 6.3.1 require them |
+| crypto-bigint | 0.5.5 | 0.7.9 or later (0.7.6 to 0.7.8 were yanked) | elliptic-curve 0.13.8 requires `crypto-bigint = "^0.5"`; k256 0.13.4 and p256 0.13.2 require that elliptic-curve; sp1-curves 6.3.1 requires `k256 = "^0.13.4"`, `p256 = "^0.13.2"` and `elliptic-curve = "^0.13.8"`, and sp1-sdk 6.3.1 requires `k256 = "^0.13.4"` |
 | ruzstd | 0.8.3 | 0.9.1 | object 0.37.3 requires `ruzstd = "^0.8.1"`; sp1-core-executor 6.3.1 requires `object = "^0.37.3"` with its default compression feature |
 | lru | 0.12.5 | 0.16.3 (RUSTSEC-2026-0002), 0.18.2 (RUSTSEC-2026-0253) | sp1-prover 6.3.1 requires `lru = "^0.12.4"` |
 
-A newer SP1 does not close this. A disposable resolution of this host against SP1 6.10.0 on 2026-12-19 (a graph and
-audit experiment, not committed evidence) removed the ruzstd and lru findings, kept crypto-bigint 0.5.5
-(RUSTSEC-2026-0387) and added curve25519-dalek 4.1.3 (RUSTSEC-2026-0620): two vulnerabilities before, two after.
-Another SP1 release is also another procedure, another ELF and another `PROGRAM_VKEY`: it needs its own decision.
+### No host-only fix remains at SP1 6.3.1 (SECURITY-10, measured 2026-12-19)
+
+After the revision, the question was whether any of the 11 remaining host findings can still be fixed by the host
+lockfile alone, with the guest, the ELF and the SP1 release unchanged. It cannot. The measurements below are graph and
+audit experiments in disposable copies of `zkvm/` (cargo 1.96.0, cargo-audit 0.22.2, advisory-db `c5d0516f`, the
+crates.io index of that day); none is committed evidence and none changed a lockfile in this repository.
+
+| Resolution of `zkvm/host` | Vulnerabilities | Unsound | Unmaintained |
+|---|---:|---:|---:|
+| host revision h1, as committed (`61b0f5a2`) | 2 | 2 | 7 |
+| every package outside the SP1 family updated to its latest compatible release (192 packages move; the 19 `sp1-*` and 28 `slop-*` crates stay at 6.3.1) | 2 | 2 | 7 |
+| SP1 6.10.0 pins (`sp1-sdk`, `sp1-build`), then a full update | 2 | 0 | 6 |
+
+The second row is the widest update that holds SP1 at 6.3.1, and it leaves the same eleven findings (chrono moves to
+0.4.46, which RustSec reports the same way): each is held by a requirement of an SP1 6.3.1 crate or of a crate only
+SP1 uses. The third row is another SP1 release, not a host-only change: it fixes lru (0.18.5), stops compiling ruzstd
+and drops rustls-pemfile, keeps crypto-bigint 0.5.5 (RUSTSEC-2026-0387) and adds curve25519-dalek 4.1.3
+(RUSTSEC-2026-0620). Two vulnerabilities before, two after.
+
+`sp1-sdk = "=6.3.1"` pins only `sp1-sdk` itself: sp1-sdk requires its sibling crates by caret (`sp1-prover = "^6.3.1"`),
+so a bare `cargo update` in `zkvm/host` moves 17 `sp1-*` and 28 `slop-*` crates to 6.10.0 under an sp1-sdk that stays
+6.3.1. That mixed resolution is no SP1 release; it is not a remediation path, and the host lockfile is only ever
+updated package by package (`cargo update -p <crate>`).
+
+What holds each remaining finding, and what would release it (requirements as the crates.io index publishes them):
+
+| Finding | Held by | Lifted by an SP1 release? | Required resolution |
+|---|---|---|---|
+| crypto-bigint 0.5.5, RUSTSEC-2026-0387 | elliptic-curve 0.13.8 (`crypto-bigint = "^0.5"`), through k256 0.13.4 and p256 0.13.2, required by sp1-curves (`^0.13`) and sp1-sdk | no: sp1-curves 6.10.0 still requires k256 `^0.13.4`, p256 `^0.13.2`, elliptic-curve `^0.13.8` | SP1 on k256/p256 0.14 (elliptic-curve 0.14 requires `crypto-bigint = "^0.7.5"` or later), or a patched crypto-bigint 0.5.x; neither exists (0.5.5 is the last 0.5 release) |
+| ruzstd 0.8.3, RUSTSEC-2026-0344 | object 0.37.3 (`ruzstd = "^0.8.1"`, optional), enabled by sp1-core-executor 6.3.1 (`object = "^0.37.3"`, default features) | yes, 6.10.0: sp1-core-executor takes object with `default-features = false`, so ruzstd is not compiled | SP1 6.10.0, or object 0.40 or later (`ruzstd = "^0.9.0"`) admitted by sp1-core-executor; no 0.8.x carries the fix |
+| lru 0.12.5, RUSTSEC-2026-0002 and RUSTSEC-2026-0253 | sp1-prover 6.3.1 (`lru = "^0.12.4"`; unchanged through 6.9.0) | yes, 6.10.0: sp1-prover requires `lru = "^0.18.5"` | SP1 6.10.0; no 0.12.x carries either fix |
+| rustls-pemfile 2.2.0, unmaintained | tonic 0.12.3 (optional `rustls-pemfile = "^2.0"`), required by sp1-prover, sp1-prover-types and sp1-sdk (`tonic = "^0.12.3"`) | yes, 6.10.0: tonic `^0.14.6`, which no longer uses it | SP1 6.10.0 |
+| number_prefix 0.4.0, unmaintained | indicatif 0.17.11, required by sp1-prover (`indicatif = "^0.17.8"`) | no (sp1-prover 6.10.0 unchanged) | sp1-prover on indicatif 0.18 (which uses unit-prefix) |
+| ansi_term 0.12.1, unmaintained | tracing-forest 0.1.6, required by slop-utils (`tracing-forest = "^0.1.6"`) | no | slop-utils without tracing-forest's `ansi` feature, or a tracing-forest whose `ansi` feature drops ansi_term (0.3.1 still uses it) |
+| bincode 1.3.3, unmaintained | sp1-core-executor, sp1-prover, sp1-primitives, sp1-sdk and others (`bincode = "^1.3.3"`) | no | SP1 on bincode 2 or later, a serialization change upstream |
+| chrono 0.4.45, unmaintained (RUSTSEC-2026-0543) | sp1-build and sp1-prover-types (`chrono = "^0.4.38"`) | no | none exists: the advisory names no patched release, and 0.4.46 is reported the same way |
+| paste 1.0.15, unmaintained | rrs-succinct 0.2.0, required by sp1-core-executor | no | rrs-succinct without paste; 0.2.0 is its latest release |
+| proc-macro-error2 2.0.1, unmaintained | dynasm 3.2.1 (procedural macro), through dynasmrt 3.2.1, required by sp1-jit (`dynasmrt = "^3.2.0"`) | no (sp1-jit 6.10.0 unchanged) | sp1-jit on dynasmrt 5.1 (dynasm 5.1.0 no longer uses it) |
+
+So three kinds of change remain, and only the first kind is ever a host revision:
+
+- **Host-only, program identity unchanged:** none available today. When an upstream release changes that (a patched
+  0.5.x crypto-bigint, for instance), the networked job reports it as `FIX_DRIFT` and a further host revision records
+  it.
+- **Needs a successor designation (a guest change):** ctutils 0.4.2 (RUSTSEC-2026-0385) and the guest's yanked
+  releases. The fix is in the guest lockfile, so in the ELF.
+- **Blocked upstream or behind an SP1 release decision:** everything in the table above. Another SP1 release is
+  another procedure, another guest (`sp1-zkvm` is pinned with the host), another ELF and another `PROGRAM_VKEY`; it
+  needs its own decision, and 6.10.0 would trade the ruzstd vulnerability for RUSTSEC-2026-0620.
 
 ## Designation d1's own host lockfile (before the revision)
 
@@ -262,9 +307,14 @@ locked, none reachable on the frozen proving path.
   fix measurements are missing. Confirmed drift still exits 1 with each unmeasured fix listed beside it. A failed fetch
   step is infrastructure, not a finding.
   It is not a required check, so a RustSec, GitHub or crates.io outage never blocks an unrelated merge.
-  For host revision `mldsa65-withdrawal-d1-h1` it reports `FIX_MEASUREMENT_INCOMPLETE`: all 32 recorded findings
-  matched, and five fixes unmeasured (crypto-bigint's lowest patched release is yanked; a yanked serde_core and
-  serde_derive in the guest and relation-test lockfiles are pinned exactly by their dependents).
+  For host revision `mldsa65-withdrawal-d1-h1` it reports `MATCH`: all 32 recorded findings matched and every fix
+  measured. Until SECURITY-10 it reported `FIX_MEASUREMENT_INCOMPLETE` for five of them, and both causes were the
+  collector's, not Cargo's limits. A precise probe aimed at the lower bound of RustSec's patched range, and for
+  crypto-bigint that release (0.7.6) is yanked; the collector now reads the patched releases from the index and aims
+  at the lowest one that is not yanked (0.7.9), which Cargo refuses cleanly on elliptic-curve's requirement. And a
+  yanked serde_core and serde_derive, which Cargo will not update alone because serde pins them exactly, are measured
+  through serde's own dry-run update, which moves the three together. A probe through a yanked candidate, or a pinned
+  yanked release whose dependent's probe does not show it moving, is still `FIX_MEASUREMENT_INCOMPLETE`.
 
 ## Companion lockfiles
 
