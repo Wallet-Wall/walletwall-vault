@@ -254,8 +254,17 @@ locked, none reachable on the frozen proving path.
   cargo-audit against a fresh advisory-db checkout, and reconciles by exact advisory id, kind, crate, version and
   lockfile: exit 1 `SECURITY_DRIFT` (new or changed advisory, another version or lockfile, a changed graph, feature,
   source or fix fact), exit 2 `RECORD_CLEANUP_REQUIRED` (a recorded finding RustSec no longer reports), exit 3
-  `AUDIT_UNAVAILABLE` (no usable measurement; never read as clean). A failed fetch step is infrastructure, not a finding.
+  `AUDIT_UNAVAILABLE` (no usable measurement: the vulnerability inventory itself is unmeasured and nothing was
+  reconciled; never read as clean), exit 4 `FIX_MEASUREMENT_INCOMPLETE` (the inventory was measured and every recorded
+  finding reconciled with no drift, but Cargo could not measure whether a fix exists for the findings it names: a
+  yanked candidate, or a yanked release a dependent pins exactly). The two are different facts and are never reported
+  as one; neither is a `MATCH`, and the report states in so many words whether the inventory was measured and how many
+  fix measurements are missing. Confirmed drift still exits 1 with each unmeasured fix listed beside it. A failed fetch
+  step is infrastructure, not a finding.
   It is not a required check, so a RustSec, GitHub or crates.io outage never blocks an unrelated merge.
+  For host revision `mldsa65-withdrawal-d1-h1` it reports `FIX_MEASUREMENT_INCOMPLETE`: all 32 recorded findings
+  matched, and five fixes unmeasured (crypto-bigint's lowest patched release is yanked; a yanked serde_core and
+  serde_derive in the guest and relation-test lockfiles are pinned exactly by their dependents).
 
 ## Companion lockfiles
 

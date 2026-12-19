@@ -3193,7 +3193,15 @@ export function validationReport(v: Verdict): { pass: boolean; lines: string[] }
 // Live drift: a fresh measurement against the committed record (the networked, reporting-only job)
 // ---------------------------------------------------------------------------------------------------------
 
-export type DriftVerdict = "MATCH" | "SECURITY_DRIFT" | "RECORD_CLEANUP_REQUIRED" | "AUDIT_UNAVAILABLE";
+/**
+ * AUDIT_UNAVAILABLE and FIX_MEASUREMENT_INCOMPLETE are different facts and are never reported as one. The first says
+ * the vulnerability inventory itself is unmeasured (no usable observation: nothing was reconciled, `known` is 0). The
+ * second says the inventory was measured and reconciled in full, with no drift, and that Cargo could not measure
+ * whether a fix exists for the findings it names (a yanked candidate, a yanked release pinned exactly by a dependent).
+ * Neither is a MATCH, and each has its own exit code.
+ */
+export type DriftVerdict =
+  "MATCH" | "SECURITY_DRIFT" | "RECORD_CLEANUP_REQUIRED" | "AUDIT_UNAVAILABLE" | "FIX_MEASUREMENT_INCOMPLETE";
 export type DriftType =
   | "NEW_FINDING"
   | "DISAPPEARED"
@@ -3233,6 +3241,7 @@ export const DRIFT_EXIT: Readonly<Record<DriftVerdict, number>> = {
   SECURITY_DRIFT: 1,
   RECORD_CLEANUP_REQUIRED: 2,
   AUDIT_UNAVAILABLE: 3,
+  FIX_MEASUREMENT_INCOMPLETE: 4,
 };
 
 /**
@@ -3329,7 +3338,9 @@ function livePreciseOutput(f: MeasuredFinding, { spec, version, output }: Observ
 /**
  * Compares a fresh measurement with the committed record. Exact identities only (lockfile, kind, advisory id, crate,
  * version): a known justification never covers another advisory, another crate version or another lockfile. A live
- * measurement that is not a valid observation is AUDIT_UNAVAILABLE, never MATCH: unmeasured is not clean. `locks` are
+ * measurement that is not a valid observation is AUDIT_UNAVAILABLE, never MATCH: unmeasured is not clean. One that is
+ * valid and shows no drift, but in which Cargo could not measure a fix for some finding, is FIX_MEASUREMENT_INCOMPLETE,
+ * never MATCH either: every finding is reconciled and each unmeasured fix is named. `locks` are
  * the lockfiles the live measurement read (the checkout's); each must be the one it names, and its findings are held to it.
  */
 export function rustsecDrift(
@@ -3496,7 +3507,7 @@ export function rustsecDrift(
   const verdict: DriftVerdict = items.some((i) => RED.has(i.type))
     ? "SECURITY_DRIFT"
     : items.some((i) => i.type === "FIX_MEASUREMENT_UNAVAILABLE")
-      ? "AUDIT_UNAVAILABLE"
+      ? "FIX_MEASUREMENT_INCOMPLETE"
       : items.some((i) => i.type === "DISAPPEARED")
         ? "RECORD_CLEANUP_REQUIRED"
         : "MATCH";

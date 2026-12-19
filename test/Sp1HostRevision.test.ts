@@ -8,8 +8,8 @@
  * the repository holds it: regenerated from its committed observation, and the subject HEAD is held to.
  */
 import { expect } from "chai";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -588,5 +588,154 @@ describe("SP1 host revisions — the committed record", function () {
     } finally {
       writeFileSync(path, before);
     }
+  });
+});
+
+describe("SP1 host revisions — the revision-aware canonical comparison (scripts/check-sp1-held-subject-build.ts)", function () {
+  this.timeout(600_000);
+  const H1 = "mldsa65-withdrawal-d1-h1";
+  const records = hostRevisionObservationRel(H1).replace(/\.raw\.json$/, "");
+  const hosts = ["github-ubuntu-22.04", "github-ubuntu-24.04"];
+  let work: string;
+
+  /** Run a comparison script on build directories (by default the committed records of h1's rebuild). */
+  function compare(script: string, builds: Record<string, string> = {}) {
+    const args = hosts.flatMap((h) => ["--build", `${h}=${builds[h] ?? join(records, "builds", h)}`]);
+    for (const h of hosts) {
+      args.push("--recompute", join(records, "vkey-recompute", `canonical-build-${h.replace("github-", "")}.txt`));
+    }
+    const r = spawnSync(process.execPath, ["--import", "tsx", script, ...args, "--min-hosts", "2"], {
+      encoding: "utf8",
+    });
+    return { status: r.status, text: `${r.stdout}\n${r.stderr}` };
+  }
+  /** One host's committed build records, copied and changed in one file. */
+  function withChange(rel: string, change: (text: string) => string): Record<string, string> {
+    const dir = mkdtempSync(join(work, "build-"));
+    cpSync(join(records, "builds", hosts[0]), dir, { recursive: true });
+    const path = join(dir, rel);
+    writeFileSync(path, change(readFileSync(path, "utf8")));
+    return { [hosts[0]]: dir };
+  }
+  const HELD = "scripts/check-sp1-held-subject-build.ts";
+
+  before(function () {
+    d1 = readDesignations(".")[0];
+    work = mkdtempSync(join(tmpdir(), "vault-held-compare-"));
+  });
+  after(function () {
+    rmSync(work, { recursive: true, force: true });
+  });
+
+  it("reproduces on the recorded revision's rebuild, where the designation-only comparison reports another subject", function () {
+    const held = compare(HELD);
+    expect(held.status, held.text).to.equal(0);
+    expect(held.text).to.include(
+      `CANONICAL_BUILD_STATUS=REPRODUCED (github-ubuntu-22.04, github-ubuntu-24.04; designation ${d1.id} as host revision ${H1})`,
+    );
+    const designationOnly = compare("scripts/check-sp1-canonical-build.ts");
+    expect(designationOnly.status).to.equal(1);
+    expect(designationOnly.text).to.include("CANONICAL_BUILD_STATUS=PROCEDURE_DRIFT");
+    expect(designationOnly.text).to.include(`built another subject than ${d1.id}'s`);
+  });
+
+  // Everything the designation-only comparison refused is still refused: the revision widens nothing but the one
+  // subject it records. Each case changes one committed record of one host.
+  const line = (n: number, value: string) => (text: string) =>
+    text
+      .split("\n")
+      .map((l, i) => (i === n ? value : l))
+      .join("\n");
+  const refusals: [string, string, (text: string) => string, RegExp][] = [
+    ["another guest tree", "src/git-ids.txt", line(1, "88".repeat(20)), /PROCEDURE_DRIFT[\s\S]*built another subject/],
+    ["another host tree", "src/git-ids.txt", line(2, "99".repeat(20)), /PROCEDURE_DRIFT[\s\S]*built another subject/],
+    [
+      "the designation's own host tree (no longer the held subject)",
+      "src/git-ids.txt",
+      (text) => line(2, d1.subject.zkvmHostTree)(text),
+      /PROCEDURE_DRIFT[\s\S]*built another subject/,
+    ],
+    [
+      "a changed host source file",
+      "host/source-sha256.txt",
+      (text) => text.replace(/^[0-9a-f]{64}(\s+zkvm\/host\/src\/main\.rs)$/m, `${"ab".repeat(32)}$1`),
+      /PROCEDURE_DRIFT[\s\S]*built another subject/,
+    ],
+    [
+      "a changed guest source file",
+      "host/source-sha256.txt",
+      (text) => text.replace(/^[0-9a-f]{64}(\s+zkvm\/guest\/Cargo\.toml)$/m, `${"ac".repeat(32)}$1`),
+      /PROCEDURE_DRIFT[\s\S]*built another subject/,
+    ],
+    [
+      "another withdrawal ELF",
+      "host/elf-sha256.txt",
+      (text) => text.replace(d1.elf.sha256, "e1".repeat(32)),
+      /STOP: PROGRAM_IDENTITY_DRIFT[\s\S]*produced ELF e1e1/,
+    ],
+    [
+      "another in-build verification key",
+      "host/vkey.stdout",
+      (text) => text.replace(d1.programVKey, `0x${"00".repeat(31)}01`),
+      /STOP: PROGRAM_IDENTITY_DRIFT[\s\S]*in-build vkey/,
+    ],
+    [
+      "another ACVP program",
+      "host/acvp-vkey.stdout",
+      (text) => text.replace(/0x[0-9a-f]{64}/, `0x${"00".repeat(31)}02`),
+      /STOP: PROGRAM_IDENTITY_DRIFT[\s\S]*ACVP program/,
+    ],
+    [
+      "another entrypoint (the procedure)",
+      "driver.txt",
+      (text) => text.replace(/^entrypoint_sha256=.*$/m, `entrypoint_sha256=${"ee".repeat(32)}`),
+      /PROCEDURE_DRIFT[\s\S]*ran another entrypoint/,
+    ],
+    [
+      "an image by tag instead of the pinned digest (the procedure)",
+      "driver.txt",
+      (text) => text.replace(/^image=.*$/m, "image=ghcr.io/succinctlabs/sp1:latest"),
+      /PROCEDURE_DRIFT[\s\S]*did not run the image pinned by digest/,
+    ],
+    [
+      "a guest lockfile the build changed",
+      "host/lock-after.txt",
+      () => `${"af".repeat(32)}\n`,
+      /PROCEDURE_DRIFT[\s\S]*guest lockfile must be the subject's/,
+    ],
+    [
+      "a build that did not complete",
+      "host/run.log",
+      (text) => text.replace(/container_exit=0/, "container_exit=101"),
+      /INCOMPLETE[\s\S]*did not complete/,
+    ],
+  ];
+  for (const [label, rel, change, rule] of refusals) {
+    it(`still refuses ${label}`, function () {
+      const r = compare(HELD, withChange(rel, change));
+      expect(r.status, label).to.equal(1);
+      expect(r.text, label).to.match(rule);
+      expect(r.text, label).to.not.include("CANONICAL_BUILD_STATUS=REPRODUCED");
+    });
+  }
+
+  it("still requires two distinct hosts and an outside recompute", function () {
+    const oneMachine = compare(HELD, { [hosts[1]]: join(records, "builds", hosts[0]) });
+    expect(oneMachine.status).to.equal(1);
+    expect(oneMachine.text).to.not.include("CANONICAL_BUILD_STATUS=REPRODUCED");
+    const noRecompute = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        HELD,
+        ...hosts.flatMap((h) => ["--build", `${h}=${join(records, "builds", h)}`]),
+        "--min-hosts",
+        "2",
+      ],
+      { encoding: "utf8" },
+    );
+    expect(noRecompute.status).to.equal(1);
+    expect(`${noRecompute.stdout}${noRecompute.stderr}`).to.include("a recompute record is required");
   });
 });

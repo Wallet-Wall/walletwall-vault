@@ -233,8 +233,15 @@ What follows from it, and what does not:
   observation is that same output, judged in the required `Build, lint & test` job instead. The gate is not a required
   check. [`scripts/check-sp1-held-subject-build.ts`](../scripts/check-sp1-held-subject-build.ts) is the revision-aware
   comparison (the same arguments, the same library functions, the builds held to the subject `HEAD` is held to); it
-  reports `REPRODUCED` for the run above. Calling it from the workflow's compare step is a workflow change, which is
-  the owner's.
+  reports `REPRODUCED` for the run above, and on the designation's own subject it is the designation-only comparison.
+  It follows a revision only when every committed revision is what its own evidence derives, and it still refuses
+  another guest tree, another host tree (the designation's own included, once a revision holds `HEAD`), another source
+  file, another ELF, vkey or ACVP program, another image or entrypoint, a changed guest lockfile, an incomplete build,
+  one machine twice and a missing recompute (`test/Sp1HostRevision.test.ts` runs it on the committed records with each
+  changed in turn). The script, the revision records and their rebuild evidence are inputs of the rebuild decision
+  (`scripts/sp1-canonical/ci-gate.mjs`). Calling it from the workflow's compare step is a one-line workflow change,
+  which needs an identity that may write workflow files: the exact patch is in the pull request that introduced host
+  revisions.
 
 `mldsa65-withdrawal-d1-h1` is the first: `zkvm/host` tree `bc82cbeb`, lockfile `61b0f5a2…`, rebuilt on GitHub-hosted
 `ubuntu-22.04` and `ubuntu-24.04` (Actions run 50519517256), ELF `2adddae7…` and `PROGRAM_VKEY` `0x0001a4c6…c2dc`

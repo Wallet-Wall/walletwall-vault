@@ -18,7 +18,8 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /**
- * What the canonical build reads: the subject, the designations and their evidence, SP1-TD1's procedure, this
+ * What the canonical build reads: the subject, the designations and their evidence, the recorded host revisions and
+ * their rebuild evidence (they decide which subject HEAD is held to), SP1-TD1's procedure, this
  * driver, the workflow, every file the checker imports (test/Sp1ImplCanonicalBuildWorkflow.test.ts follows the
  * imports and fails on one missing here), the packages that run it, and every .gitattributes (git archive honours
  * export-ignore and export-subst). A pattern ending in a slash and two stars is everything under that directory; one
@@ -29,9 +30,12 @@ export const INPUTS = [
   "zkvm/host/**",
   "evidence/zk/sp1/designations/**",
   "evidence/zk/sp1/designation-evidence/**",
+  "evidence/zk/sp1/host-revisions/**",
+  "evidence/zk/sp1-impl/observations/host-revisions/**",
   "evidence/zk/sp1-td1/canonical-procedure/**",
   "scripts/sp1-canonical/**",
   "scripts/check-sp1-canonical-build.ts",
+  "scripts/check-sp1-held-subject-build.ts",
   "scripts/lib/reproducibility-evidence.ts",
   "scripts/lib/sp1-canonical-build.ts",
   "scripts/lib/sp1-designation.ts",

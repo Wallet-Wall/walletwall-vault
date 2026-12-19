@@ -16,6 +16,7 @@ import {
   ADVISORY_OBSERVATION_REL,
   CLAIMS,
   D1_ASSESSMENT,
+  DRIFT_EXIT,
   DISPOSITION_OPEN_AFTER_REVISION,
   DISPOSITION_OPEN_GUEST,
   HOST_ADVISORIES_REL,
@@ -203,7 +204,7 @@ describe("SP1 host advisory record — the checkout's host revision", function (
     // The reporting job's comparison (scripts/check-rustsec-drift.ts). Every recorded finding is matched and nothing is
     // new, changed or gone. Cargo could not measure a fix for five of them (the lowest patched crypto-bigint release is
     // yanked; a yanked serde_core and serde_derive are pinned exactly by their dependents), and the job reports that as
-    // AUDIT_UNAVAILABLE rather than as a clean match.
+    // FIX_MEASUREMENT_INCOMPLETE rather than as a clean match.
     const drift = rustsecDrift(recordOf(LIVE), LIVE.observation, LIVE.locks);
     expect(drift.known).to.equal(32);
     expect([...new Set(drift.items.map((i) => i.type))]).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
@@ -214,7 +215,9 @@ describe("SP1 host advisory record — the checkout's host revision", function (
       "relation-tests yanked serde_core@1.0.229",
       "relation-tests yanked serde_derive@1.0.229",
     ]);
-    expect(drift.verdict).to.equal("AUDIT_UNAVAILABLE");
+    // The inventory itself is complete: this is not the verdict of an unmeasured one (AUDIT_UNAVAILABLE).
+    expect(drift.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
+    expect(DRIFT_EXIT[drift.verdict]).to.equal(4);
   });
 });
 
