@@ -745,6 +745,69 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
       // Which is the trust model's first line, executed: the closure is worth exactly what its named verifier is.
     });
 
+    it("a verifier that reverts and one that answers false refuse alike: the pinned verifier does both, and both end in PqRejected with nothing changed", async function () {
+      // To a signature of the right length that does not verify the pinned verifier ANSWERS false; to one of any other
+      // length it REVERTS (FIPS 204 section 3.6.2 asks for false there). The closure must not tell them apart.
+      const before_ = await state(vault);
+      const act: Act = { to: recipient, amount: UNIT, nonce: before_.nonce, deadline: DEADLINE };
+      const message = await encodeMessage(vault, act);
+      const pq = pqLeg(message);
+      const says = async (sig: string): Promise<string> => {
+        try {
+          return (await verifier["verify(bytes,bytes,bytes,bytes)"].staticCall(
+            handle,
+            message,
+            sig,
+            new TextEncoder().encode(CONTEXT),
+          ))
+            ? "true"
+            : "false";
+        } catch {
+          return "reverts";
+        }
+      };
+      const bytes = ethers.getBytes(pq);
+      bytes[100] = bytes[100]! ^ 0x01;
+      const cases: [string, string, string][] = [
+        ["a bit flipped", ethers.hexlify(bytes), "false"],
+        ["one byte short", ethers.dataSlice(pq, 0, ethers.dataLength(pq) - 1), "reverts"],
+        ["one byte long", ethers.concat([pq, "0x00"]), "reverts"],
+        ["empty", "0x", "reverts"],
+      ];
+      expect(await says(pq), "control: the real signature").to.equal("true");
+      for (const [name, sig, verifierAnswer] of cases) {
+        expect(await says(sig), `the verifier itself, ${name}`).to.equal(verifierAnswer);
+        expect(await attempt(vault, act, ecdsaLeg(message), sig), `the closure, ${name}`).to.equal("PqRejected");
+      }
+      expect(await state(vault)).to.deep.equal(before_);
+    });
+
+    it("a closure whose NAMED verifier reverts, answers false, or answers anything but exactly true refuses a fully signed spend", async function () {
+      // Not a replaced verifier (that is refused before it is asked, above): the verifier the instance was built over.
+      const substitutes: [string, string][] = [
+        ["always reverts", "0x60006000fd"],
+        ["always answers false", "0x600060005260206000f3"],
+        ["answers 2, which is not true", "0x600260005260206000f3"],
+        ["answers true in 31 bytes", "0x6001600052601f6000f3"],
+        ["answers true in 64 bytes", "0x600160005260406000f3"],
+        ["succeeds and answers nothing", "0x00"],
+      ];
+      for (const [name, code] of substitutes) {
+        const stub = await deployRaw(code);
+        const hollow = (await ethers.deployContract(
+          "VaultPqSpendClosurePrototype",
+          [await asset.getAddress(), ethers.computeAddress(credential.publicKey), stub.address, handle],
+          signer,
+        )) as unknown as Contract;
+        await hollow.deploymentTransaction()!.wait();
+        await (await asset.mint(await hollow.getAddress(), MINT)).wait();
+        const act: Act = { to: recipient, amount: AMOUNT, nonce: 0n, deadline: DEADLINE };
+        const message = (await hollow.authorizationMessage(act.to, act.amount, act.nonce, act.deadline)) as string;
+        expect(await attempt(hollow, act, ecdsaLeg(message), pqLeg(message)), name).to.equal("PqRejected");
+        expect(await state(hollow), `${name}: nothing changed`).to.deep.equal({ nonce: 0n, balance: MINT });
+      }
+    });
+
     it("a verification that cannot complete for lack of gas refuses the spend and consumes no nonce", async function () {
       const before_ = await state(vault);
       const act: Act = { to: recipient, amount: UNIT, nonce: before_.nonce, deadline: DEADLINE };

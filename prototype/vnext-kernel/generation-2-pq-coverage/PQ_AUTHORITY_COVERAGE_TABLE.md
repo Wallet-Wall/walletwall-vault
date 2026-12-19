@@ -191,7 +191,7 @@ These are not kernels and not candidates. They are counted apart from everything
 
 ### Post-quantum credential closure (`VaultPqCredentialClosurePrototype`)
 
-- Source: `prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol`; SHA-256 of the LF-normalised text `9453e30d215235ab9b3929dca7e2eefbc13395a9f87b87fea0fb61d035c32a85`.
+- Source: `prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol`; SHA-256 of the LF-normalised text `1cd8eac1c94d6d9d2c6cd0cfcac7da986be792e21c3715a9adbdb836fd9303cc`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
 - CI: none: prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts has its own isolated build and no CI job runs it.

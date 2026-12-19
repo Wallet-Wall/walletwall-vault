@@ -3790,7 +3790,7 @@
       "title": "Post-quantum credential closure",
       "contract": "VaultPqCredentialClosurePrototype",
       "source": "prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol",
-      "sourceSha256": "9453e30d215235ab9b3929dca7e2eefbc13395a9f87b87fea0fb61d035c32a85",
+      "sourceSha256": "1cd8eac1c94d6d9d2c6cd0cfcac7da986be792e21c3715a9adbdb836fd9303cc",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
       "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts has its own isolated build and no CI job runs it",
       "verifierClass": "ZKNOX_dilithium65",

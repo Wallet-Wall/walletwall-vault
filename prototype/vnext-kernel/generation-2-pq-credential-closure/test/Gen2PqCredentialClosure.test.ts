@@ -502,4 +502,152 @@ describe("Generation-2 post-quantum credential closure — rotation, actually en
       );
     });
   });
+
+  describe("a verifier that reverts, and one that answers false, refuse alike and change nothing", function () {
+    // The pinned verifier says no in two ways. To a signature of the right length that does not verify it ANSWERS
+    // false. To a signature of any other length it REVERTS, where FIPS 204 section 3.6.2 asks an implementation that
+    // can take such a length to return false. Both must end in the same refusal, with nothing changed. The WalletWall
+    // Quantum Lab measured the two behaviours on this verifier's bytes; see the README. This is about the closure's
+    // handling of them, which that evidence does not cover.
+    let v: Contract;
+    let good: RotationSigs;
+    let before_: Record<string, string>;
+    const short = (sig: string): string => ethers.dataSlice(sig, 0, ethers.dataLength(sig) - 1);
+    const long = (sig: string): string => ethers.concat([sig, "0x00"]);
+    const flipped = (sig: string): string => {
+      const bytes = ethers.getBytes(sig);
+      bytes[100] = bytes[100]! ^ 0x01;
+      return ethers.hexlify(bytes);
+    };
+    /** What the verifier itself does with one signature: "true", "false", or "reverts". */
+    const verifierSays = async (h: Holder, message: string, sig: string, context: string): Promise<string> => {
+      try {
+        const ok = (await verifier["verify(bytes,bytes,bytes,bytes)"].staticCall(
+          h.handle,
+          message,
+          sig,
+          utf8(context),
+        )) as boolean;
+        return ok ? "true" : "false";
+      } catch {
+        return "reverts";
+      }
+    };
+
+    before(async function () {
+      v = await deployVault(A);
+      good = await rotationSigs(v, A, B, 0n);
+    });
+    beforeEach(async function () {
+      before_ = await snapshot(v);
+    });
+    afterEach(async function () {
+      expect(await snapshot(v), "a refusal changes nothing").to.deep.equal(before_);
+    });
+
+    it("the source states the lengths the encoder produces: a 332-byte head, a 444-byte spend message, 496-byte rotation and possession messages", async function () {
+      const incoming = await v.credentialOf(B.address, B.handle);
+      const tuple = [
+        incoming.ecdsaSigner,
+        incoming.pqKeyHandle0,
+        incoming.pqKeyHandle1,
+        incoming.pqKeyBlobHash0,
+        incoming.pqKeyBlobHash1,
+      ];
+      const measured = {
+        spend: ethers.dataLength((await v.spendMessage(recipient, AMOUNT, 0n, DEADLINE)) as string),
+        rotation: ethers.dataLength((await v.rotationMessage(tuple, 0n, DEADLINE)) as string),
+        possession: ethers.dataLength((await v.possessionMessage(tuple, 0n, DEADLINE)) as string),
+      };
+      expect(measured).to.deep.equal({ spend: 444, rotation: 496, possession: 496 });
+      // every message is the head, then its own fields: 20 + 20 + 32 + 32 + 8 for a spend, a 124-byte credential and 32 + 8 for the others
+      const head = measured.spend - 112;
+      expect(head).to.equal(332);
+      expect(measured.rotation - 124 - 40).to.equal(head);
+      const source = fs.readFileSync(`${HERE}/contracts/VaultPqCredentialClosurePrototype.sol`, "utf8");
+      const stated = [...source.matchAll(/(?<![\d,])(\d+)[ -]bytes?\b/g)]
+        .map((m) => Number(m[1]))
+        .filter((n) => n > 100);
+      expect(stated, "every length the source states").to.deep.equal([
+        head,
+        measured.spend,
+        measured.rotation,
+        measured.possession,
+      ]);
+    });
+
+    it("the verifier itself: false for a signature of the right length that does not verify, a revert for any other length", async function () {
+      const message = (await v.spendMessage(recipient, AMOUNT, 0n, DEADLINE)) as string;
+      const [, pq] = await spendSigs(v, A, AMOUNT, 0n);
+      expect(await verifierSays(A, message, pq, CTX.spend), "control: the real signature").to.equal("true");
+      expect(await verifierSays(A, message, flipped(pq), CTX.spend)).to.equal("false");
+      expect(await verifierSays(A, message, pq, CTX.rotate), "another context").to.equal("false");
+      expect(await verifierSays(A, message, short(pq), CTX.spend)).to.equal("reverts");
+      expect(await verifierSays(A, message, long(pq), CTX.spend)).to.equal("reverts");
+      expect(await verifierSays(A, message, "0x", CTX.spend)).to.equal("reverts");
+    });
+
+    it("spend: whichever way the verifier says no, the refusal is PqRejected", async function () {
+      const [ecdsa, pq] = await spendSigs(v, A, AMOUNT, 0n);
+      for (const [name, bad] of [
+        ["answers false", flipped(pq)],
+        ["reverts, one byte short", short(pq)],
+        ["reverts, one byte long", long(pq)],
+        ["reverts, empty", "0x"],
+      ] as const) {
+        expect(await spend(v, AMOUNT, 0n, [ecdsa, bad]), name).to.equal("PqRejected");
+      }
+    });
+
+    it("rotation: whichever way the verifier says no, each leg is refused by its own check", async function () {
+      for (const [name, change] of [
+        ["answers false", flipped],
+        ["reverts, one byte short", short],
+        ["reverts, one byte long", long],
+      ] as const) {
+        expect(await rotate(v, B, 0n, { ...good, outgoingPq: change(good.outgoingPq) }), `outgoing ${name}`).to.equal(
+          "PqRejected",
+        );
+        expect(await rotate(v, B, 0n, { ...good, incomingPq: change(good.incomingPq) }), `incoming ${name}`).to.equal(
+          "IncomingPqRejected",
+        );
+      }
+    });
+
+    it("a closure whose named verifier reverts, answers false, or answers anything but exactly true refuses both functions", async function () {
+      const substitutes: [string, string][] = [
+        ["always reverts", "0x60006000fd"],
+        ["always answers false", "0x600060005260206000f3"],
+        ["answers 2, which is not true", "0x600260005260206000f3"],
+        ["answers true in 31 bytes", "0x6001600052601f6000f3"],
+        ["answers true in 64 bytes", "0x600160005260406000f3"],
+        ["succeeds and answers nothing", "0x00"],
+      ];
+      for (const [name, code] of substitutes) {
+        const stub = await deployRaw(code);
+        const hollow = (await ethers.deployContract(
+          "VaultPqCredentialClosurePrototype",
+          [await asset.getAddress(), A.address, stub.address, A.handle],
+          signer,
+        )) as unknown as Contract;
+        await hollow.deploymentTransaction()!.wait();
+        await (await asset.mint(await hollow.getAddress(), MINT)).wait();
+        const at = await snapshot(hollow);
+        // real, valid signatures by the right keys over this instance's own messages: only the verifier's answer differs
+        expect(await spend(hollow, AMOUNT, 0n, await spendSigs(hollow, A, AMOUNT, 0n)), `${name}: spend`).to.equal(
+          "PqRejected",
+        );
+        expect(await rotate(hollow, B, 0n, await rotationSigs(hollow, A, B, 0n)), `${name}: rotation`).to.equal(
+          "PqRejected",
+        );
+        expect(await snapshot(hollow), `${name}: nothing changed`).to.deep.equal(at);
+      }
+    });
+
+    it("CONTROL: the same vault, untouched by every refusal above, still accepts the honest rotation", async function () {
+      expect(await rotate(v, B, 0n, good)).to.equal(null);
+      before_ = await snapshot(v);
+      expect(before_.generation).to.equal("1");
+    });
+  });
 });
