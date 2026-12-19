@@ -1,13 +1,129 @@
 # SP1 host lockfile advisories (zkvm/host RustSec record)
 
-**Status:** `ASSESSMENT_VALID` for designation `mldsa65-withdrawal-d1` (zkvm/host tree `30f72596`), and, separately,
-`NOT_DEPENDENCY_SAFE`. **Owner decision (2026-10-16):** `HOST_LOCKFILE_REMEDIATION = DEFER_TO_NEXT_PROGRAM_REBUILD`.
+**Status:** `ASSESSMENT_VALID` for host revision `mldsa65-withdrawal-d1-h1` of designation `mldsa65-withdrawal-d1`
+(zkvm/host tree `bc82cbeb`), and, separately, `NOT_DEPENDENCY_SAFE`: 2 vulnerabilities and 2 unsound crates remain
+locked, none with a release SP1 6.3.1 admits, and none accepted. d1's own host lockfile (zkvm/host tree `30f72596`)
+and its assessment under the **owner decision (2026-10-16)** `HOST_LOCKFILE_REMEDIATION = DEFER_TO_NEXT_PROGRAM_REBUILD`
+are kept below, unchanged, as the record of that lockfile.
 
 > An advisory record establishes what was assessed and why. It does not make a vulnerable dependency non-vulnerable.
 > This is not a security waiver: every finding below is still locked in `zkvm/host/Cargo.lock`, and nothing here
 > patches, updates or suppresses anything.
 
 Research prototype. Not audited. Testnet/local only. Do not use real funds.
+
+## The current host subject: host revision `mldsa65-withdrawal-d1-h1`
+
+`zkvm/host/Cargo.lock` is no longer designation d1's own lockfile. It is the lockfile of host revision
+`mldsa65-withdrawal-d1-h1` ([`docs/SP1_Implementation_Pin_Designation_Registry.md`](SP1_Implementation_Pin_Designation_Registry.md),
+"Host revisions"): the guest, the SP1 pins and every other host file are d1's, the canonical procedure run from the
+revised subject reproduced d1's ELF and `PROGRAM_VKEY` on two hosts, and d1 is still the latest designation. A
+revision is another lockfile, so it has its own observation, its own claims and its own record. It inherits nothing
+from d1's assessment: not the deferral, not a claim it does not list, not an acceptance.
+
+| | |
+|---|---|
+| Record (generated, never hand-edited) | [`evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-lockfile-advisories.json`](../evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-lockfile-advisories.json) |
+| Observation (measured) | [`evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-advisories-developer-workstation.raw.json`](../evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-advisories-developer-workstation.raw.json), made by [`scripts/measure-rustsec-live.ts`](../scripts/measure-rustsec-live.ts) (the original measurement script is pinned by sha256 in d1's observation and is left as it is) |
+| The revision | [`evidence/zk/sp1/host-revisions/mldsa65-withdrawal-d1-h1.json`](../evidence/zk/sp1/host-revisions/mldsa65-withdrawal-d1-h1.json) |
+| Claims (reviewed judgment) | [`scripts/lib/sp1-host-advisories.ts`](../scripts/lib/sp1-host-advisories.ts) (`HOST_REVISION_REVIEWS`; `assessmentProfileOf` selects the assessment the checkout calls for) |
+| Checks | the same two: `npm run validate:sp1-host-advisories` (blocking, offline) and the networked RustSec job, each against the revision's record |
+
+### What the revision fixed, and what remains
+
+Measured with cargo-audit 0.22.2 against advisory-db `c5d0516f` (2026-12-19), `--no-yanked`, yanked status read from
+the crates.io index:
+
+| `zkvm/host/Cargo.lock` | Vulnerabilities | Unsound | Unmaintained | Yanked |
+|---|---:|---:|---:|---:|
+| d1's own (`d3d07d2f`) | 22 | 5 | 7 | 2 |
+| host revision h1 (`61b0f5a2`) | 2 | 2 | 7 | 0 |
+
+The revision took every release that SP1 6.3.1's own requirements admit. **11 findings** remain in the host lockfile:
+2 vulnerabilities and 9 warnings (2 unsound, 7 unmaintained). None of them has a lockfile-only fix (`OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED` for all 11).
+
+| Bucket (host) | Findings |
+|---|---:|
+| `MUST_FIX_BEFORE_REAL_PROVING` | 1 |
+| `SHOULD_FIX_BEFORE_PRODUCTION` | 0 |
+| `NOT_REACHABLE_OR_UPSTREAM_ONLY` | 10 |
+
+| Lockfile | Finding | Kind | Compiled | Reachability | Bucket | Fix |
+|---|---|---|---|---|---|---|
+| host | `RUSTSEC-2026-0387 crypto-bigint@0.5.5` | vulnerability | yes | REACHABLE | MUST_FIX_BEFORE_REAL_PROVING | blocked: elliptic-curve v0.13.8 requires crypto-bigint = "^0.5" |
+| host | `RUSTSEC-2026-0344 ruzstd@0.8.3` | vulnerability | yes | PRECONDITION_ABSENT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: object v0.37.3 requires ruzstd = "^0.8.1" |
+| host | `RUSTSEC-2026-0002 lru@0.12.5` | unsound | yes | PRECONDITION_ABSENT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: sp1-prover v6.3.1 requires lru = "^0.12.4" |
+| host | `RUSTSEC-2026-0253 lru@0.12.5` | unsound | yes | PRECONDITION_ABSENT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: sp1-prover v6.3.1 requires lru = "^0.12.4" |
+| host | `RUSTSEC-2021-0139 ansi_term@0.12.1` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2025-0141 bincode@1.3.3` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2026-0543 chrono@0.4.45` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2025-0119 number_prefix@0.4.0` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2024-0436 paste@1.0.15` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2026-0173 proc-macro-error2@2.0.1` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| host | `RUSTSEC-2025-0134 rustls-pemfile@2.2.0` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| guest | `RUSTSEC-2026-0385 ctutils@0.4.2` | vulnerability | yes | REACHABLE | MUST_FIX_BEFORE_REAL_PROVING | lockfile-only → 0.4.9 |
+| guest | `RUSTSEC-2026-0649 serde_json@1.0.150` | vulnerability | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| guest | `RUSTSEC-2026-0650 serde_json@1.0.150` | vulnerability | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| guest | `RUSTSEC-2026-0659 serde_json@1.0.150` | vulnerability | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| guest | `RUSTSEC-2026-0190 anyhow@1.0.102` | unsound | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.105 |
+| guest | `yanked der@0.8.0` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 0.8.3 |
+| guest | `yanked pin-project-lite@0.2.17` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 0.2.19 |
+| guest | `yanked serde@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | SHOULD_FIX_BEFORE_PRODUCTION | lockfile-only → 1.0.230 |
+| guest | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde v1.0.229 requires serde_core = "=1.0.229" |
+| guest | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde_core v1.0.229 requires serde_derive = "=1.0.229" |
+| guest | `RUSTSEC-2025-0141 bincode@1.3.3` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+| relation-tests | `RUSTSEC-2026-0385 ctutils@0.4.2` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 0.4.9 |
+| relation-tests | `RUSTSEC-2026-0649 serde_json@1.0.150` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| relation-tests | `RUSTSEC-2026-0650 serde_json@1.0.150` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| relation-tests | `RUSTSEC-2026-0659 serde_json@1.0.150` | vulnerability | yes | REACHABLE | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.157 |
+| relation-tests | `RUSTSEC-2026-0190 anyhow@1.0.102` | unsound | **no** | NOT_COMPILED | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.105 |
+| relation-tests | `yanked der@0.8.0` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 0.8.3 |
+| relation-tests | `yanked serde@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | lockfile-only → 1.0.230 |
+| relation-tests | `yanked serde_core@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde v1.0.229 requires serde_core = "=1.0.229" |
+| relation-tests | `yanked serde_derive@1.0.229` | yanked | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | blocked: serde_core v1.0.229 requires serde_derive = "=1.0.229" |
+| relation-tests | `RUSTSEC-2025-0141 bincode@1.3.3` | unmaintained | yes | NO_KNOWN_DEFECT | NOT_REACHABLE_OR_UPSTREAM_ONLY | no patched release |
+
+### What this record claims, and what it does not
+
+- **No acceptance.** The record's decision block says `riskAcceptance: NONE`. The revision is the owner's direction
+  (SECURITY-09, 2026-12-19) to fix what can be fixed without a program rebuild; it takes effect when the owner merges
+  it, and it replaces `DEFER_TO_NEXT_PROGRAM_REBUILD` for the host lockfile only. What remains is open, not deferred.
+- **crypto-bigint 0.5.5 (RUSTSEC-2026-0387) is recorded as reachable.** It is compiled through elliptic-curve 0.13.8,
+  which k256 and p256 use for sp1-curves' point decompression and sp1-core-executor's ecrecover hooks. The catalog
+  holds no measured fact that the affected arithmetic never runs on a secret, so no absent precondition is claimed and
+  the finding is `MUST_FIX_BEFORE_REAL_PROVING`. Nothing in this repository authorizes a real proving run; this
+  finding is one more reason. A reviewed claim with measured evidence may reclassify it later, by the same rules as
+  every other claim.
+- **ruzstd 0.8.3 and lru 0.12.5 keep d1's claims**, because the evidence those claims rest on was measured again for
+  the revised lockfile and still holds (the object, backtrace and sp1-prover sources are the same crates).
+- **The guest is untouched, so its findings stay.** ctutils 0.4.2 (RUSTSEC-2026-0385) is compiled into the ELF and is
+  recorded as reachable for the same reason as crypto-bigint; the fix (0.4.4 or later) changes the guest lockfile and
+  therefore the program: it needs a successor designation. serde_json 1.0.150 (RUSTSEC-2026-0649, 0650, 0659) is in
+  the guest lockfile but compiled into neither guest program. The native relation tests are kept at the guest's
+  versions, so they carry the same four advisories; that harness is never shipped and is on no proving path.
+
+### Upstream blockers, as measured
+
+Each is cargo's own refusal of the lowest patched release (`cargo update --precise`, dry run), recorded in the
+observation:
+
+| Crate | Locked | Patched | Refused because |
+|---|---|---|---|
+| crypto-bigint | 0.5.5 | 0.7.9 or later (0.7.6 to 0.7.8 were yanked) | elliptic-curve 0.13.8 requires `crypto-bigint = "^0.5"`; k256 0.13.4 and p256 0.13.2 require that elliptic-curve; sp1-curves and sp1-core-executor 6.3.1 require them |
+| ruzstd | 0.8.3 | 0.9.1 | object 0.37.3 requires `ruzstd = "^0.8.1"`; sp1-core-executor 6.3.1 requires `object = "^0.37.3"` with its default compression feature |
+| lru | 0.12.5 | 0.16.3 (RUSTSEC-2026-0002), 0.18.2 (RUSTSEC-2026-0253) | sp1-prover 6.3.1 requires `lru = "^0.12.4"` |
+
+A newer SP1 does not close this. A disposable resolution of this host against SP1 6.10.0 on 2026-12-19 (a graph and
+audit experiment, not committed evidence) removed the ruzstd and lru findings, kept crypto-bigint 0.5.5
+(RUSTSEC-2026-0387) and added curve25519-dalek 4.1.3 (RUSTSEC-2026-0620): two vulnerabilities before, two after.
+Another SP1 release is also another procedure, another ELF and another `PROGRAM_VKEY`: it needs its own decision.
+
+## Designation d1's own host lockfile (before the revision)
+
+Everything from here on is d1's assessment as it was made: the record, the observation and the claims are unchanged,
+and it describes the lockfile of zkvm/host tree `30f72596`, which the revision above replaced. It is no longer the
+checkout's lockfile; `npm run validate:sp1-host-advisories` now judges the revision's record, and d1's is replayed
+from the commit that held it (`test/helpers/sp1HistoricalD1.ts`).
 
 | | |
 |---|---|

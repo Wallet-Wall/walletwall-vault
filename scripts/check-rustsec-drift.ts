@@ -21,7 +21,7 @@ import { resolve } from "node:path";
 
 import {
   DRIFT_EXIT,
-  HOST_ADVISORIES_REL,
+  currentAssessmentProfile,
   LOCKFILES,
   lockPathOf,
   rustsecDrift,
@@ -48,7 +48,10 @@ function main(): number {
   const i = process.argv.indexOf("--live");
   const livePath = i === -1 ? null : process.argv[i + 1];
   if (!livePath) throw new Error("--live <observation.json> is required");
-  const record = JSON.parse(readFileSync(resolve(HOST_ADVISORIES_REL), "utf8")) as HostAdvisoryRecord;
+  // The record of the repository's current host subject: d1's own, or its latest host revision's.
+  const record = JSON.parse(
+    readFileSync(resolve(currentAssessmentProfile(".").recordRel), "utf8"),
+  ) as HostAdvisoryRecord;
   const liveText = readText(resolve(livePath));
   let live: unknown = null;
   try {

@@ -8,6 +8,7 @@
  * observation below is the committed one with exactly one change.
  */
 import { expect } from "chai";
+import { historicalD1AdvisoryState } from "./helpers/sp1HistoricalD1";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -66,7 +67,10 @@ function setLruPreciseOutput(o: AdvisoryObservation, output: string): void {
 
 describe("RustSec drift — reconciling a fresh measurement with the committed record", function () {
   before(function () {
-    const s = advisoryStateFromRepo(".");
+    // d1's record and observation, as the commit that still held d1's host tree had them: the checkout's own record is
+    // a recorded host revision's now, and has its own drift check in test/Sp1HostRevisionAdvisories.test.ts.
+    this.timeout(120_000);
+    const s = historicalD1AdvisoryState();
     RECORD = JSON.parse(s.recordText as string) as HostAdvisoryRecord;
     OBS = s.observation as AdvisoryObservation;
     LOCKS = s.locks;

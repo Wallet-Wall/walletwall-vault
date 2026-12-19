@@ -35,6 +35,7 @@ export const INPUTS = [
   "scripts/lib/reproducibility-evidence.ts",
   "scripts/lib/sp1-canonical-build.ts",
   "scripts/lib/sp1-designation.ts",
+  "scripts/lib/sp1-host-revision.ts",
   "scripts/lib/sp1-p1-stop-receipt.ts",
   "scripts/lib/sp1-td1-decision.ts",
   "scripts/lib/sp1-wrapper-build.ts",
