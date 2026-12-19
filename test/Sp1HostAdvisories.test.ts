@@ -9,6 +9,7 @@
  * from the tampered inputs) shows that the inner layer refuses on its own.
  */
 import { expect } from "chai";
+import { historicalD1AdvisoryState } from "./helpers/sp1HistoricalD1";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -93,9 +94,12 @@ const hostAudit = (s: AdvisoryState) =>
 const findingOf = (s: AdvisoryState, key: string) =>
   deriveHostAdvisoryRecord(s).findings.find((f) => f.key === key) as { reachability: string; bucket: string };
 
-describe("SP1 host advisory record — the committed record and its two verdicts", function () {
+// Designation d1's own assessment, replayed from the commit that still held d1's host tree (test/helpers/sp1HistoricalD1.ts).
+// The checkout's current assessment, a recorded host revision's, has its own suite: test/Sp1HostRevisionAdvisories.test.ts.
+describe("SP1 host advisory record — d1's committed record and its two verdicts", function () {
   before(function () {
-    REPO = advisoryStateFromRepo(".");
+    this.timeout(120_000);
+    REPO = historicalD1AdvisoryState();
   });
 
   it("the committed record is ASSESSMENT_VALID, and the dependency status beside it is NOT_DEPENDENCY_SAFE", function () {
@@ -106,7 +110,7 @@ describe("SP1 host advisory record — the committed record and its two verdicts
     expect(REPO.recordText).to.equal(serializeHostAdvisoryRecord(deriveHostAdvisoryRecord(fresh())));
   });
 
-  it("records every current finding of zkvm/host/Cargo.lock: 14 vulnerabilities and 10 warnings, in the three buckets", function () {
+  it("records every finding of d1's zkvm/host/Cargo.lock: 14 vulnerabilities and 10 warnings, in the three buckets", function () {
     const r = deriveHostAdvisoryRecord(fresh());
     expect(r.assessment.counts.vulnerabilities).to.equal(14);
     expect(r.assessment.counts.warnings).to.equal(10);
