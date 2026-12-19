@@ -1022,4 +1022,67 @@ describe("Generation-2 post-quantum delayed recovery closure — two stages, and
       expect(fs.readFileSync(MEASUREMENTS_PATH, "utf8").split("\r\n").join("\n"), "the committed record").to.equal(text);
     });
   });
+
+  // Placed after the measured test on purpose: its deployments must not move the addresses that record depends on.
+  describe("discarded pending time is not the total recovery delay", function () {
+    it("the contract bounds the seconds classical cancellation discards, and not the time slow guardians add: with almost nothing discarded, the total still exceeds the bound plus one delay", async function () {
+      const p: Parameters_ = { delay: 1_000, expiry: 2_000, limit: 2 };
+      const v = await deployVault(p);
+      const bound = Number(await v.classicalCancellationSecondsBound());
+      expect(bound).to.equal(p.limit * (p.delay + p.expiry));
+      const EARLY = 10; // each request is cancelled ten seconds after it is initiated
+      const SLOW = 5_000; // and the guardians take this long to sign again: their time, which nothing here bounds
+      let clock = (await latest()) + 1_000;
+      const initiateAt = async (time: number): Promise<void> => {
+        const nonce = (await v.guardianNonce()) as bigint;
+        const sigs = await initiationSigs(v, G, [0, 1], N, nonce);
+        await at(time);
+        expect(await initiate(v, N, nonce, sigs)).to.equal(null);
+      };
+      const first = clock;
+      for (let i = 0; i < p.limit; i += 1) {
+        await initiateAt(clock);
+        const nonce = (await v.cancelNonce()) as bigint;
+        const sig = await cancelSig(v, A, nonce);
+        await at(clock + EARLY);
+        expect(await cancel(v, nonce, sig)).to.equal(null);
+        clock += EARLY + SLOW;
+      }
+      await initiateAt(clock);
+      expect(await cancelNow(v), "the count is spent, though almost no time was").to.equal("ChallengeExhausted");
+      const r = await request(v);
+      const proof = await possession(v, N);
+      await at(r.executableAt);
+      expect(await execute(v, proof)).to.equal(null);
+      // The epoch's accounting is read before execution reset it: recompute it from the schedule.
+      const discarded = p.limit * EARLY;
+      const total = Number(r.executableAt) - first;
+      expect(total, "the four parts, exactly").to.equal(discarded + p.limit * SLOW + p.delay + 0);
+      expect(discarded, "almost nothing was discarded").to.be.lessThan(bound / 100);
+      expect(total, "and the total is still longer than the bound plus one delay").to.be.greaterThan(bound + p.delay);
+      expect(String(await v.classicalCancellationSecondsUsed()), "the accounting resets with the count").to.equal("0");
+    });
+
+    it("the accounting is of elapsed time, and the count is what runs out: two cancellations a second after initiation use two seconds and the whole count", async function () {
+      const p: Parameters_ = { delay: 1_000, expiry: 2_000, limit: 2 };
+      const v = await deployVault(p);
+      let clock = (await latest()) + 1_000;
+      for (let i = 0; i < p.limit; i += 1) {
+        const gNonce = (await v.guardianNonce()) as bigint;
+        const sigs = await initiationSigs(v, G, [0, 1], N, gNonce);
+        await at(clock);
+        expect(await initiate(v, N, gNonce, sigs)).to.equal(null);
+        const nonce = (await v.cancelNonce()) as bigint;
+        const sig = await cancelSig(v, A, nonce);
+        await at(clock + 1);
+        expect(await cancel(v, nonce, sig)).to.equal(null);
+        clock += 100;
+      }
+      expect(String(await v.classicalCancellationSecondsUsed())).to.equal(String(p.limit));
+      expect(Number(await v.challengesUsed())).to.equal(p.limit);
+      expect(Number(await v.classicalCancellationSecondsBound()), "of a bound of six thousand").to.equal(6_000);
+      await open(v);
+      expect(await cancelNow(v)).to.equal("ChallengeExhausted");
+    });
+  });
 });

@@ -61,6 +61,35 @@ roster replacement and a new initiation all leave it standing. So within an epoc
 A party holding every ECDSA key in the vault and no ML-DSA-65 key can do exactly that much and nothing else. The
 suite carries it out.
 
+## Discarded pending time is not the total recovery delay
+
+These are two quantities, and the contract bounds only the first.
+
+| Quantity | What it is | Bounded by the contract |
+| --- | --- | --- |
+| **Discarded pending time** | For each classically cancelled request, the seconds between its initiation and its cancellation, summed over the epoch. `classicalCancellationSecondsUsed` | **Yes**: at most `classicalCancellationSecondsBound()` = `challengeLimit × (recoveryDelay + recoveryExpiry)` |
+| **Total recovery delay** | The seconds from the guardians' first initiation to the call in which the credential actually changes | **No**, not on its own |
+
+The total is the sum of four parts:
+
+```
+total recovery delay = discarded pending time            (classical cancellation: bounded, above)
+                     + the guardians' re-initiation time  (after each cancellation: theirs, not bounded here)
+                     + recoveryDelay                      (the last request's own wait: a parameter)
+                     + the time until somebody executes   (after maturity, within recoveryExpiry)
+```
+
+So what classical cancellation can add to a recovery is bounded, and what it cannot do is hold a recovery off
+indefinitely: once the count is spent, nothing classical stands between an initiation and its execution. But the
+contract does not promise a recovery by any deadline. Guardians who take a week to sign again after each cancellation
+add that week themselves, and nobody's classical key made them. With guardians who re-initiate at once and an
+execution at the first allowed second, the total is at most `classicalCancellationSecondsBound() + recoveryDelay`,
+and the suite shows both cases: a worst-case run that comes within a second per cancellation of the bound, and a run
+where almost nothing is discarded and the total still exceeds that sum, because the guardians were slow.
+
+The accounting is of elapsed time as the chain reports it. A cancellation one second after initiation discards one
+second and still uses one of the count: the count, not the seconds, is what runs out.
+
 ## Kept from the kernels' recovery
 
 | Guarantee | Here |
@@ -90,19 +119,34 @@ suite carries it out.
   and the admission evidence measures". This closure shows a **mechanism** that enforces a bound of that kind. It
   proposes no value and measures none on any network.
 
+## The experimental design direction
+
+Owner direction of 19 December 2026, for this experimental line. It is a direction for the prototype, not an admission
+decision: it selects no number, and row `G2-PQ-REFUSAL-BOUND` is unchanged.
+
+| Point | Direction | In the code |
+| --- | --- | --- |
+| The form of the bound | A cumulative **count** of classical cancellations is retained | `challengesUsed`, `challengeLimit` |
+| Renewal | **No standalone renewal mechanism.** The count is not topped up by any act of its own, classical or post-quantum | no function writes `challengesUsed` downward but the one below |
+| Reset | **Only upon a successful hybrid-authorized recovery** | one assignment, inside `executeRecovery`; the suite counts it |
+| Elapsed time | Cumulative elapsed-time accounting is **preserved** beside the count | `classicalCancellationSecondsUsed`, reset with the count |
+| Numbers | **Experimental**: constructor arguments, no default, none proposed | see above |
+
+What follows from having no renewal: a credential holder facing a **hostile but genuine quorum** can refuse
+`challengeLimit` times in an epoch and no more. The time that buys is for spending the vault out, which a pending
+request does not prevent. That is the stated consequence of the direction, not an oversight.
+
 ## What it does not settle
 
 | Open | Why it matters |
 | --- | --- |
-| Whether a count is the right form of the bound | The requirement speaks of cumulative effect and duration. A count gives a duration only through the delay and the window; a direct budget in seconds is another design |
-| Whether the credential's count should be renewable, and by whom | Once spent, it is spent until a recovery executes. The requirement allows a renewal that takes post-quantum authorization. None is built here. So a credential holder facing a **hostile but genuine quorum** can refuse `challengeLimit` times and no more; the time that buys is for spending the vault out, which a pending request does not prevent |
 | What a quorum may choose | Any credential that proves possession and is not already in the vault. The kernels' `commitRecovery` question is not answered here |
 | A replacement verifier inside a recovery | The kernels' recovery can name one, as the escape from a dead verifier. Verifier replacement is its own increment, and here a vault whose verifier breaks stays shut |
 | Any emergency escape | Section 6a keeps the generation blocked without one |
 
 ## What the suite shows
 
-[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 30 tests, nine parties with real keys.
+[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 32 tests, nine parties with real keys.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -110,6 +154,8 @@ suite carries it out.
 | Authorized recovery succeeds after the delay | At the first allowed second: the credential is replaced, its generation advances, and the recovered credential spends |
 | The window closes | Executable in its last second; refused at the second it closes; a fresh request is recorded over the expired one |
 | Cancellation cannot block a valid recovery indefinitely | Every request cancelled in the last second it can be, `challengeLimit` times; the next cancellation, perfectly signed, is refused; the recovery executes. The seconds discarded come within one per cancellation of the derived bound |
+| Discarded pending time is not the total recovery delay | With each request cancelled ten seconds in and guardians who take five thousand seconds to sign again, almost nothing is discarded and the total still exceeds the bound plus one delay; the total equals its four parts exactly |
+| The count is what runs out | Two cancellations a second after initiation use two seconds of a six-thousand-second bound, and the whole count |
 | Nothing classical resets the count | Expiry, a quorum cancellation and a roster replacement leave it exhausted. An executed recovery resets it, and the recovered credential has a count of its own |
 | The limit is the deployment's | At zero, no classical cancellation is accepted; at five, the sixth is refused |
 | ECDSA alone buys only the counted cancellations | With every ECDSA signature valid and no ML-DSA-65 signature: spend, initiation, execution, quorum cancellation and roster replacement are each refused by a post-quantum check |
