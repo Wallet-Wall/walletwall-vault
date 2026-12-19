@@ -207,7 +207,7 @@ These are not kernels and not candidates. They are counted apart from everything
 - That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.
 - That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.
 - Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.
-- That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.
+- That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and a passing run of that test, in CI or out of it, is regression coverage and not review.
 - That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.
 - Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).
 - Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README.

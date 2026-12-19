@@ -881,6 +881,57 @@ export interface ClosureCoverage {
   };
 }
 
+/** The workflow that can run the closures' isolated suites. Whether it does is read from it, never asserted. */
+export const CLOSURE_CI_WORKFLOW = ".github/workflows/vnext-kernel-assurance.yml";
+/** The one entry point that runs every closure's suite (run-closure-suites.ts iterates CLOSURES). */
+export const CLOSURE_SUITE_RUNNER = "prototype/vnext-kernel/generation-2-pq-coverage/run-closure-suites.ts";
+
+/** The directory holding a closure's own isolated Hardhat config. */
+export const closureDirectory = (spec: ClosureSpec): string => path.posix.dirname(path.posix.dirname(spec.test));
+
+function readClosureWorkflow(): string | null {
+  try {
+    return lf(fs.readFileSync(CLOSURE_CI_WORKFLOW, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/**
+ * What CI runs of a closure's suite, READ FROM THE WORKFLOW FILE. A suite counts as run only where a `run:` step
+ * (not a comment) invokes the closure runner, or names this closure's own Hardhat config in a test command. The
+ * receipt carries the answer, so a workflow that starts or stops running the suites changes the receipt's bytes.
+ */
+export function ciCoverageOf(spec: ClosureSpec, workflow: string | null = readClosureWorkflow()): string {
+  const none = `none: ${spec.test} has its own isolated build and no CI job runs it`;
+  if (workflow === null) return none;
+  const ownConfig = `${closureDirectory(spec)}/hardhat.config.ts`;
+  let job = "";
+  let inRun = false;
+  let runIndent = 0;
+  for (const line of workflow.split("\n")) {
+    const indent = line.length - line.trimStart().length;
+    const text = line.trim();
+    if (text === "" || text.startsWith("#")) continue;
+    const jobName = /^ {4}name:\s*(.+)$/.exec(line);
+    if (jobName) job = jobName[1]!.replace(/^["']|["']$/g, "");
+    if (inRun && indent <= runIndent) inRun = false;
+    const run = /^(?:- )?run:\s*(.*)$/.exec(text);
+    if (run) {
+      inRun = true;
+      runIndent = indent;
+    }
+    if (!inRun) continue;
+    const command = run ? run[1]! : text;
+    const runsIt =
+      command.includes(CLOSURE_SUITE_RUNNER) || (command.includes(ownConfig) && /\bhardhat\b.*\btest\b/.test(command));
+    if (runsIt)
+      return `the "${job}" job of ${CLOSURE_CI_WORKFLOW} runs ${spec.test}: regression coverage of an experimental prototype, which is not review and not assurance`;
+  }
+  return none;
+}
+
 /** One closure's rows, from its source. It is compiled here, in memory, by the candidates' own compiler path. */
 export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPathClasses()): ClosureCoverage {
   const source = lf(fs.readFileSync(spec.source, "utf8"));
@@ -955,7 +1006,7 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
     sourceSha256: sha256(source),
     maturity:
       "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
-    ciCoverage: `none: ${spec.test} has its own isolated build and no CI job runs it`,
+    ciCoverage: ciCoverageOf(spec),
     verifierClass: spec.verifierClass,
     verifierClassStanding: experimental
       ? EXPERIMENTAL_POST_QUANTUM_CLASSES[spec.verifierClass]!
@@ -1064,7 +1115,7 @@ export function buildReceipt(carried?: CoverageReceipt, declared?: PathClasses):
       "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",
       "That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.",
       "Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.",
-      "That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.",
+      "That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and a passing run of that test, in CI or out of it, is regression coverage and not review.",
       "That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.",
       "Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).",
       "Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README.",

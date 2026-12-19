@@ -33,6 +33,8 @@ import { gen2Unit, GEN2_KERNEL } from "../generation-2/compile.js";
 import { lapseUnit } from "../generation-2-binding-lapse/compile.js";
 import {
   CLOSURES,
+  CLOSURE_CI_WORKFLOW,
+  CLOSURE_SUITE_RUNNER,
   CRITERIA_PATH,
   EXPERIMENTAL_POST_QUANTUM_CLASSES,
   MINIMUM_MESSAGE_COMMITMENT_BITS,
@@ -43,6 +45,8 @@ import {
   TABLE_PATH,
   UnclassifiedEntryPoint,
   buildReceipt,
+  ciCoverageOf,
+  closureDirectory,
   coverageOf,
   deriveClosure,
   deriveSubject,
@@ -489,7 +493,6 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
       expect(closure.summary.experimentalPostQuantumCheckUnreviewed).to.deep.equal(["spend"]);
       expect(closure.summary.postQuantumSignatureVerified).to.deep.equal([]);
       expect(closure.maturity).to.match(/^Experimental/);
-      expect(closure.ciCoverage, "it says no CI job runs its suite").to.match(/^none/);
       const spend = closure.rows.find((r) => r.function === "spend")!;
       expect(spend.whatAnswers).to.equal("POST_QUANTUM_SIGNATURE_UNREVIEWED");
       expect(spend.verifierCall).to.equal("DIRECT");
@@ -507,6 +510,59 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
           expect(suite, `${c.id}.${r.function}: acceptance`).to.include(`it("${r.executed!.validAccepted}"`);
         }
       }
+    });
+
+    it("what CI runs of a closure's suite is read from the workflow file, and the receipt carries that reading", function () {
+      let workflow: string | null = null;
+      try {
+        workflow = lf(fs.readFileSync(CLOSURE_CI_WORKFLOW, "utf8"));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      for (const c of fresh.experimentalClosures) {
+        const spec_ = CLOSURES.find((x) => x.id === c.id)!;
+        expect(c.ciCoverage, c.id).to.equal(ciCoverageOf(spec_, workflow));
+        // Whichever it is, it never reads as more than regression coverage.
+        expect(c.ciCoverage, c.id).to.match(/^none: |not review and not assurance$/);
+      }
+    });
+
+    it("CONTROL: the reading answers none unless a run step really invokes the suite, and names the job when one does", function () {
+      const spec_ = CLOSURES.find((x) => x.id === "gen2-pq-spend-closure")!;
+      const other = CLOSURES.find((x) => x.id === "gen2-pq-credential-closure")!;
+      const job = (body: string): string => `jobs:\n  closures:\n    name: Experimental PQ Closures\n    steps:\n${body}`;
+      expect(ciCoverageOf(spec_, null), "no workflow file").to.match(/^none: /);
+      expect(ciCoverageOf(spec_, job("      - run: npx hardhat test\n")), "another suite").to.match(/^none: /);
+      expect(ciCoverageOf(spec_, job(`      # - run: npx tsx ${CLOSURE_SUITE_RUNNER}\n`)), "a comment").to.match(/^none: /);
+      expect(ciCoverageOf(spec_, job(`      - name: ${CLOSURE_SUITE_RUNNER}\n        run: echo no\n`)), "a step's name").to.match(
+        /^none: /,
+      );
+      expect(
+        ciCoverageOf(spec_, job(`      - run: npx hardhat --config ${closureDirectory(other)}/hardhat.config.ts test\n`)),
+        "the other closure's config",
+      ).to.match(/^none: /);
+      expect(
+        ciCoverageOf(spec_, job(`      - run: npx hardhat --config ${closureDirectory(spec_)}/hardhat.config.ts compile\n`)),
+        "compiled, not tested",
+      ).to.match(/^none: /);
+      const named = `the "Experimental PQ Closures" job of ${CLOSURE_CI_WORKFLOW} runs ${spec_.test}`;
+      for (const body of [
+        `      - run: npx tsx ${CLOSURE_SUITE_RUNNER}\n`,
+        `      - name: Run them\n        run: >-\n          npx tsx\n          ${CLOSURE_SUITE_RUNNER}\n`,
+        `      - run: npx hardhat --config ${closureDirectory(spec_)}/hardhat.config.ts test\n`,
+      ])
+        expect(ciCoverageOf(spec_, job(body)), body).to.include(named);
+    });
+
+    it("the closure runner runs every closure the matrix carries, after the verifier they all call", async function () {
+      const { suiteDirectories } = await import("../generation-2-pq-coverage/run-closure-suites.js");
+      const directories = suiteDirectories();
+      expect(directories[0]).to.equal("prototype/vnext-kernel/pq-verifier-spike");
+      expect(directories.slice(1).sort()).to.deep.equal(
+        fresh.experimentalClosures.map((c) => c.source.split("/contracts/")[0]!).sort(),
+      );
+      for (const directory of directories)
+        expect(fs.existsSync(`${directory}/hardhat.config.ts`), directory).to.equal(true);
     });
 
     it("the sound register is still empty, and the experimental one is not it", function () {

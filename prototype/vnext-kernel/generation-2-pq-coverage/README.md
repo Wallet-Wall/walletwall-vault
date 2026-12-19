@@ -83,8 +83,12 @@ register: that one stays empty.
 | No verifier reached, and classical completion executed | five paths on each kernel in this tree |
 | No verifier reached, not settled by the source, not executed | the rest |
 
-The closures are not kernels and not candidates. Their paths are never added to the kernels' count, and their
-suites are run by no CI job, which each matrix entry states.
+The closures are not kernels and not candidates. Their paths are never added to the kernels' count. Each has its own
+isolated build, so the prototype suite does not run it; [`run-closure-suites.ts`](run-closure-suites.ts) runs them
+all, after the verifier spike they call. Whether a CI job runs them is **read from the workflow file** into each
+matrix entry (`ciCoverage`), so the receipt cannot say one thing while the workflow does another. A green run of a
+closure suite, in CI or out of it, is regression coverage of an experimental prototype. It is not review, not
+assurance, and no admission row reads it.
 
 ## How it is derived
 
@@ -246,6 +250,12 @@ npx hardhat --config prototype/vnext-kernel/hardhat.config.ts test prototype/vne
 
 ```bash
 npx tsx prototype/vnext-kernel/generation-2-pq-coverage/coverage.ts --check
+```
+
+The experimental closures' isolated suites, and the verifier spike's:
+
+```bash
+npx tsx prototype/vnext-kernel/generation-2-pq-coverage/run-closure-suites.ts
 ```
 
 To recompute the two pinned kernels, fetch their commits first:
