@@ -1,10 +1,10 @@
 {
   "schema": "walletwall.rust-lockfile-advisories-observation.v1",
-  "measuredAtUtc": "2026-12-19T18:04:17Z",
+  "measuredAtUtc": "2026-12-19T22:09:35Z",
   "host": "developer-workstation",
   "tool": {
     "script": "scripts/measure-rustsec-live.ts",
-    "scriptSha256": "31a36f56b0badd1205f5be541c7ef85377ad26f57a875ce8d8f07988bba3092e",
+    "scriptSha256": "d7584db607ca7fcb5bb792f653f2b98e2db09c88acd0135a6cdcc4d298f617b0",
     "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
     "cargoAudit": "cargo-audit-audit 0.22.2"
   },
@@ -704,9 +704,9 @@
       "precise": [
         {
           "spec": "crypto-bigint@0.5.5",
-          "version": "0.7.6",
-          "command": "cargo update --dry-run -p crypto-bigint@0.5.5 --precise 0.7.6",
-          "output": "    Updating crates.io index\nwarning: selected package `crypto-bigint@0.7.6` was yanked by the author\n  |\n  = help: if possible, try a compatible non-yanked version\nerror: failed to select a version for the requirement `crypto-bigint = \"^0.5\"`\ncandidate versions found which didn't match: 0.7.6\nlocation searched: crates.io index\nrequired by package `elliptic-curve v0.13.8`\n    ... which satisfies dependency `elliptic-curve = \"^0.13.8\"` (locked to 0.13.8) of package `k256 v0.13.4`\n    ... which satisfies dependency `k256 = \"^0.13.4\"` (locked to 0.13.4) of package `sp1-sdk v6.3.1`\n    ... which satisfies dependency `sp1-sdk = \"=6.3.1\"` (locked to 6.3.1) of package `mldsa65-host v0.1.0 (zkvm/host)`\n"
+          "version": "0.7.9",
+          "command": "cargo update --dry-run -p crypto-bigint@0.5.5 --precise 0.7.9",
+          "output": "    Updating crates.io index\nerror: failed to select a version for the requirement `crypto-bigint = \"^0.5\"`\ncandidate versions found which didn't match: 0.7.9\nlocation searched: crates.io index\nrequired by package `elliptic-curve v0.13.8`\n    ... which satisfies dependency `elliptic-curve = \"^0.13.8\"` (locked to 0.13.8) of package `k256 v0.13.4`\n    ... which satisfies dependency `k256 = \"^0.13.4\"` (locked to 0.13.4) of package `sp1-sdk v6.3.1`\n    ... which satisfies dependency `sp1-sdk = \"=6.3.1\"` (locked to 6.3.1) of package `mldsa65-host v0.1.0 (zkvm/host)`\n"
         },
         {
           "spec": "lru@0.12.5",
@@ -725,6 +725,103 @@
           "version": "0.9.1",
           "command": "cargo update --dry-run -p ruzstd@0.8.3 --precise 0.9.1",
           "output": "    Updating crates.io index\nerror: failed to select a version for the requirement `ruzstd = \"^0.8.1\"`\ncandidate versions found which didn't match: 0.9.1\nlocation searched: crates.io index\nrequired by package `object v0.37.3`\n    ... which satisfies dependency `object = \"^0.37.3\"` (locked to 0.37.3) of package `sp1-core-executor v6.3.1`\n    ... which satisfies dependency `sp1-core-executor = \"^6.3.1\"` (locked to 6.3.1) of package `sp1-sdk v6.3.1`\n    ... which satisfies dependency `sp1-sdk = \"=6.3.1\"` (locked to 6.3.1) of package `mldsa65-host v0.1.0 (zkvm/host)`\n"
+        }
+      ],
+      "patchedReleases": [
+        {
+          "crate": "crypto-bigint",
+          "releases": [
+            {
+              "version": "0.7.6",
+              "yanked": true
+            },
+            {
+              "version": "0.7.7",
+              "yanked": true
+            },
+            {
+              "version": "0.7.8",
+              "yanked": true
+            },
+            {
+              "version": "0.7.9",
+              "yanked": false
+            },
+            {
+              "version": "0.7.10",
+              "yanked": false
+            },
+            {
+              "version": "0.7.11",
+              "yanked": false
+            },
+            {
+              "version": "0.7.12",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "lru",
+          "releases": [
+            {
+              "version": "0.16.3",
+              "yanked": false
+            },
+            {
+              "version": "0.16.4",
+              "yanked": false
+            },
+            {
+              "version": "0.17.0",
+              "yanked": false
+            },
+            {
+              "version": "0.18.0",
+              "yanked": false
+            },
+            {
+              "version": "0.18.1",
+              "yanked": false
+            },
+            {
+              "version": "0.18.2",
+              "yanked": false
+            },
+            {
+              "version": "0.18.3",
+              "yanked": false
+            },
+            {
+              "version": "0.18.4",
+              "yanked": false
+            },
+            {
+              "version": "0.18.5",
+              "yanked": false
+            },
+            {
+              "version": "0.19.0",
+              "yanked": false
+            },
+            {
+              "version": "0.19.1",
+              "yanked": false
+            },
+            {
+              "version": "0.19.2",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "ruzstd",
+          "releases": [
+            {
+              "version": "0.9.1",
+              "yanked": false
+            }
+          ]
         }
       ]
     },
@@ -1222,7 +1319,68 @@
           "output": "    Updating crates.io index\n     Locking 1 package to latest compatible version\n    Updating serde_json v1.0.150 -> v1.0.157\nnote: pass `--verbose` to see 81 unchanged dependencies behind latest\nwarning: not updating lockfile due to dry run\n"
         }
       ],
-      "precise": []
+      "precise": [],
+      "patchedReleases": [
+        {
+          "crate": "anyhow",
+          "releases": [
+            {
+              "version": "1.0.103",
+              "yanked": false
+            },
+            {
+              "version": "1.0.104",
+              "yanked": false
+            },
+            {
+              "version": "1.0.105",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "ctutils",
+          "releases": [
+            {
+              "version": "0.4.4",
+              "yanked": false
+            },
+            {
+              "version": "0.4.5",
+              "yanked": false
+            },
+            {
+              "version": "0.4.6",
+              "yanked": false
+            },
+            {
+              "version": "0.4.7",
+              "yanked": false
+            },
+            {
+              "version": "0.4.8",
+              "yanked": false
+            },
+            {
+              "version": "0.4.9",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "serde_json",
+          "releases": [
+            {
+              "version": "1.0.156",
+              "yanked": false
+            },
+            {
+              "version": "1.0.157",
+              "yanked": false
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "relation-tests",
@@ -1704,7 +1862,68 @@
           "output": "    Updating crates.io index\n     Locking 1 package to latest compatible version\n    Updating serde_json v1.0.150 -> v1.0.157\nnote: pass `--verbose` to see 32 unchanged dependencies behind latest\nwarning: not updating lockfile due to dry run\n"
         }
       ],
-      "precise": []
+      "precise": [],
+      "patchedReleases": [
+        {
+          "crate": "anyhow",
+          "releases": [
+            {
+              "version": "1.0.103",
+              "yanked": false
+            },
+            {
+              "version": "1.0.104",
+              "yanked": false
+            },
+            {
+              "version": "1.0.105",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "ctutils",
+          "releases": [
+            {
+              "version": "0.4.4",
+              "yanked": false
+            },
+            {
+              "version": "0.4.5",
+              "yanked": false
+            },
+            {
+              "version": "0.4.6",
+              "yanked": false
+            },
+            {
+              "version": "0.4.7",
+              "yanked": false
+            },
+            {
+              "version": "0.4.8",
+              "yanked": false
+            },
+            {
+              "version": "0.4.9",
+              "yanked": false
+            }
+          ]
+        },
+        {
+          "crate": "serde_json",
+          "releases": [
+            {
+              "version": "1.0.156",
+              "yanked": false
+            },
+            {
+              "version": "1.0.157",
+              "yanked": false
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "evidence-validator",
@@ -1743,7 +1962,8 @@
       "trees": [],
       "features": [],
       "updates": [],
-      "precise": []
+      "precise": [],
+      "patchedReleases": []
     }
   ],
   "sourceFacts": [
