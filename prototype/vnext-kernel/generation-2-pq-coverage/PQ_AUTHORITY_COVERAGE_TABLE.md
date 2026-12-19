@@ -183,7 +183,7 @@ These are not kernels and not candidates. They are counted apart from everything
 - Source: `prototype/vnext-kernel/generation-2-pq-spend-closure/contracts/VaultPqSpendClosurePrototype.sol`; SHA-256 of the LF-normalised text `02213f8324aa4967029c3e0176deb66820e0cf8a84b7d178825c6cc53375a79e`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
-- CI: none: prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts has its own isolated build and no CI job runs it.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
 
 | Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ These are not kernels and not candidates. They are counted apart from everything
 - Source: `prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol`; SHA-256 of the LF-normalised text `1cd8eac1c94d6d9d2c6cd0cfcac7da986be792e21c3715a9adbdb836fd9303cc`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
-- CI: none: prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts has its own isolated build and no CI job runs it.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
 
 | Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -208,7 +208,7 @@ These are not kernels and not candidates. They are counted apart from everything
 - Source: `prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol`; SHA-256 of the LF-normalised text `16be780594ccba8246db929a59cd2b1443427b5b8d7ec471b787b911fe58885a`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
-- CI: none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
 
 | Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ These are not kernels and not candidates. They are counted apart from everything
 - Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
-- CI: none: prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts has its own isolated build and no CI job runs it.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
 
 | Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -152,4 +152,6 @@ In the order the coverage matrix gives, each needing the decisions named:
 npx hardhat --config prototype/vnext-kernel/generation-2-pq-credential-closure/hardhat.config.ts test
 ```
 
-Like the spend closure and the verifier spike, this suite has its own isolated build and is **run by no CI job**.
+Like the spend closure and the verifier spike, this suite has its own isolated build. The "Experimental PQ
+Closures" job of the vNext Kernel workflow runs all three through `generation-2-pq-coverage/run-closure-suites.ts`.
+That is regression coverage of an experimental prototype: not review, not assurance, and no admission row reads it.

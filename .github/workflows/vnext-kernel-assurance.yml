@@ -102,6 +102,42 @@ jobs:
       - name: Verify prototype reproducibility (independent solc rebuild)
         run: npx tsx prototype/vnext-kernel/reproduce.ts
 
+  experimental-pq-closures:
+    # REGRESSION COVERAGE OF RESEARCH PROTOTYPES, AND NOTHING MORE. The Generation-2 post-quantum closures
+    # (prototype/vnext-kernel/generation-2-pq-*-closure) and the verifier spike they call each have their own
+    # isolated Hardhat config, outside the prototype's compilation unit, so the Prototype Tests job does not run
+    # them. This job does. A green run says the mechanisms still behave as their suites say. It is not review,
+    # not assurance and not admission evidence: no admission row reads it, the verifier is unreviewed, and
+    # Generation 2 stays GEN2_NOT_ADMITTED whatever this job reports. The job name says "Experimental" so the
+    # check cannot be read as coverage of an admitted path.
+    #
+    # A SEPARATE JOB, so the existing jobs' steps, time limits and results are untouched.
+    name: Experimental PQ Closures
+    needs: pull-request-scope
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.pull-request-scope.outputs.changed == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the verifier spike and every experimental closure suite
+        # One entry point: the list is the coverage matrix's own (CLOSURES in generation-2-pq-coverage/coverage.ts),
+        # so a closure entered in the matrix is run here without another edit to this file. The runner also fails
+        # if a suite changes a committed file, which is how a deleted and silently rewritten measurement record
+        # would show. The matrix reads THIS step to say what CI runs (ciCoverage), and its receipt is byte-compared
+        # in the Prototype Tests job, so removing this step without regenerating the receipt fails that job.
+        run: npx tsx prototype/vnext-kernel/generation-2-pq-coverage/run-closure-suites.ts
+
   slither:
     name: Slither
     needs: pull-request-scope
