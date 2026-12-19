@@ -1903,6 +1903,24 @@ change, and real proving also stays blocked by the advisory decision. d2 holds n
 does not exist, and `validate:sp1-archive-acceptance` reports `NO_RECORD`. Producing one needs two hosts, two
 WalletWall mirrors and an owner-authorized acquisition, none of which has been done.
 
+### Canonical rebuild of a successor
+
+d1's canonical rebuild observation is one fixed file judged by `canonicalRebuildEvidenceErrors`, and is not touched. A
+successor's lives under `evidence/zk/sp1-impl/observations/canonical-rebuild-successors/<designation>/<host>.raw.json`,
+its raw records beside it (`<host>/builds`, `<host>/vkey-recompute`), and is judged by
+`scripts/lib/sp1-canonical-successor.ts` (`npm run validate:sp1-canonical-successor`) with the same re-derivation plus:
+
+- the observation is of that designation and its verdict against it is `REPRODUCED` (the first designation is refused:
+  its observation is d1's);
+- the outside recompute's tool is the released cargo-prove v6.3.1, bound by `vkey-recompute/cargo-prove-provenance.json`:
+  the release URL, the tarball digest (which must equal the digest the CI workflow pins), the binary's digest (which must
+  equal the one the recompute names) and the response's length; a signed URL is never recorded;
+- the directory is closed, committed as HEAD has it, and append-only.
+
+d2's observation was made by the unmodified committed driver on one host (`wsl2`), rebuilt the
+host executable `69ebefbf...` a second time, and recomputed both vkeys outside the build. It is self-attested, as d1's is,
+and reproduces the designation on one host; the release rebuild still requires two (CI). It grants no proving authority.
+
 ## Limits
 
 The parser's rules (100-byte names, portable characters, no long-name forms, the listed PAX keys, UTF-8 values) stay
