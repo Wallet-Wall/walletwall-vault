@@ -1,0 +1,65 @@
+{
+  "schema": "walletwall.sp1-host-revision.v1",
+  "id": "mldsa65-withdrawal-d1-h1",
+  "sequence": 1,
+  "designation": {
+    "id": "mldsa65-withdrawal-d1",
+    "identity": "0xf3c63083eba01e6833512ed1a6067bf5f99a8ade2393a5429b79af64289f16c8"
+  },
+  "predecessor": null,
+  "reason": "SECURITY-09: zkvm/host/Cargo.lock revised to patched releases compatible with SP1 6.3.1, fixing 20 of the 22 RustSec vulnerability findings in d1's host lockfile (advisory-db c5d0516f, 2026-12-19); the guest, the SP1 pins and every other host file are d1's. Rebuilt on two GitHub-hosted runners by Wallet-Wall/walletwall-vault Actions run 50519517256 (pull request 258).",
+  "subject": {
+    "zkvmGuestTree": "f61fdc6c8785df742857574c5dbf47aa62283c49",
+    "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+    "sourceManifestSha256": "c0201b7679b70432851edd081196021cf4c30cce0b27c0e98e91a808e34ec018",
+    "guestCargoLockSha256": "87ae1246c7cf2691ab135e0ad8ee79167e23d80aad386b531f7381e9d80f9f48",
+    "hostCargoLockSha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707"
+  },
+  "changed": [
+    {
+      "path": "zkvm/host/Cargo.lock",
+      "designated": "d3d07d2ffc7f7b3a10e3f59362ec985a157f2cbb103a84f18000a31c18b33541",
+      "revised": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707"
+    }
+  ],
+  "program": {
+    "elfSha256": "2adddae753011fb08e30127e38befe99c0092c956e01bf4486ca81827a632d8a",
+    "elfBytes": 206504,
+    "programVKey": "0x0001a4c62de43425bce9febc352a74acc01bac70c02d8acedc09085c4eb8c2dc"
+  },
+  "rebuild": {
+    "verdict": "REPRODUCED",
+    "minimumHosts": 2,
+    "hosts": [
+      "github-ubuntu-22.04",
+      "github-ubuntu-24.04"
+    ],
+    "sourceCommits": [
+      "7151564dc57a350324e13f6d1fcbc81f138d68bb"
+    ],
+    "hostBinaries": [
+      {
+        "hostId": "github-ubuntu-22.04",
+        "sha256": "a41e00fe84aad0fc7d5d62ae54752e38f6e0bc9841ab11dd84c3d1b19400f43b"
+      },
+      {
+        "hostId": "github-ubuntu-24.04",
+        "sha256": "a41e00fe84aad0fc7d5d62ae54752e38f6e0bc9841ab11dd84c3d1b19400f43b"
+      }
+    ],
+    "vkeyRecomputed": {
+      "tool": "cargo-prove sp1 (8252c29 2026-06-25T11:50:01.543258355Z)",
+      "toolSha256": "e21aa7bd13ace2049ca5115ba89236cbf1d3cf716aa6dafc35c10fab6ac7e969",
+      "agreeing": 2,
+      "conflicting": 0
+    }
+  },
+  "evidence": {
+    "observation": {
+      "path": "evidence/zk/sp1-impl/observations/host-revisions/mldsa65-withdrawal-d1-h1.raw.json",
+      "sha256": "2a93ca1cdeae6bb2de62ef0f7fa10de4816e541c887f68b1d7274fa2b09b55a2"
+    }
+  },
+  "soundness": "NOT_ESTABLISHED_BY_DESIGNATION",
+  "scope": "One more subject that builds the designation's program: the guest tree and lockfile are the designation's, only zkvm/host/Cargo.lock differs, and the canonical procedure run from this subject reproduced the designation's ELF and vkey on two hosts. Not a designation: no identity, ELF or vkey of its own. It states nothing about the safety of any dependency, and evidence bound to the designation's own host tree stays bound to that tree."
+}

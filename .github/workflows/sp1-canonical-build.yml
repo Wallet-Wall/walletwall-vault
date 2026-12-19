@@ -10,9 +10,12 @@ name: SP1 canonical build
 #                      preserved entrypoint run unchanged, the guest lockfile recorded before and after the build;
 #   vkey-recompute   - on a third runner, from the ELF files only, with Succinct's released cargo-prove v6.3.1 verified
 #                      against its published digest: the vkey recomputed outside every build;
-#   compare          - scripts/check-sp1-canonical-build.ts: fails on ELF, vkey, lockfile, image, entrypoint, driver
-#                      or subject drift, on a conflicting recompute, on an incomplete build, and on fewer than two
-#                      distinct hosts; uploads the observation with its raw records, in the committed evidence's layout;
+#   compare          - scripts/check-sp1-held-subject-build.ts: the same comparison, held to the subject HEAD is held
+#                      to (the latest designation's own, or its latest recorded host revision's, which may differ in
+#                      zkvm/host/Cargo.lock only and is followed only when it validates). Fails on ELF, vkey, lockfile,
+#                      image, entrypoint, driver or subject drift, on a conflicting recompute, on an incomplete build,
+#                      and on fewer than two distinct hosts; uploads the observation with its raw records, in the
+#                      committed evidence's layout;
 #   gate             - "SP1 canonical build gate": always runs, and passes only when every job the change requires
 #                      passed (a job skipped because the rebuild was required and something failed is no pass).
 # The workflow runs for every pull request, so its gate can be required without leaving unrelated pull requests
@@ -168,10 +171,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout repository
+      # Full history, because a host revision is checked against the designation's own trees.
+      - name: Checkout repository (full history)
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -190,7 +195,7 @@ jobs:
       - name: Compare every host and the recompute with the designation (two hosts required)
         run: |
           set -euo pipefail
-          npx tsx scripts/check-sp1-canonical-build.ts \
+          npx tsx scripts/check-sp1-held-subject-build.ts \
             --build github-ubuntu-24.04=artifacts/canonical-build-ubuntu-24.04 \
             --build github-ubuntu-22.04=artifacts/canonical-build-ubuntu-22.04 \
             --recompute artifacts/vkey-recompute/canonical-build-ubuntu-24.04.txt \

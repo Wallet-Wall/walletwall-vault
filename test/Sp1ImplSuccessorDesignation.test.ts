@@ -29,7 +29,7 @@ import {
   type DesignationEvidenceBundle,
   type ProgramDesignation,
 } from "../scripts/lib/sp1-designation";
-import { readDecisionContext } from "../scripts/lib/sp1-td1-decision";
+import { designatedSourceManifest } from "../scripts/lib/sp1-host-revision";
 import { sourceManifestDigest, workingTreeSourceManifest } from "../scripts/lib/sp1-p1-stop-receipt";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -247,14 +247,14 @@ describe("SP1 implementation lane — successor designations", function () {
     }
 
     it("refuses the subject of an earlier designation: under the same procedure it is that designation's build", function () {
-      // Use the original vendor manifest so this still exercises the historical d1 subject.
+      // d1's own subject (read from its trees; the checkout may hold a recorded host revision of it): a bundle claiming
+      // another ELF or vkey for it contradicts d1's measured build, and one claiming d1's own is d1's identity. Either
+      // way it is no successor.
       const same = newProgramBundle(d1);
       same.subject = {
         zkvmGuestTree: d1.subject.zkvmGuestTree,
         zkvmHostTree: d1.subject.zkvmHostTree,
-        sourceManifest: readDecisionContext(".").sp1p1Identity.environments.find(
-          (e) => e.procedure === "vendor-image-host-flow" && e.sourceManifest,
-        )!.sourceManifest!,
+        sourceManifest: designatedSourceManifest(d1, "."),
       };
       expect(sourceManifestDigest(same.subject.sourceManifest)).to.equal(d1.subject.sourceManifestSha256);
       expect(() => deriveSuccessorDesignation(same, set)).to.throw(/the subject is mldsa65-withdrawal-d1's/);

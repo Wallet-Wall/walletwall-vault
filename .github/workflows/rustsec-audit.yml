@@ -5,18 +5,21 @@ name: RustSec advisory drift
 # unrelated merge. The blocking, offline gate is `npm run validate:sp1-host-advisories` in ci.yml's build-test job.
 #
 # It re-measures the four committed Rust lockfiles (scripts/measure-rustsec-live.ts) against a fresh checkout of
-# the RustSec advisory database, with the pinned cargo-audit, and reconciles the result with the committed record
-# (evidence/zk/sp1-impl/host-lockfile-advisories.json) by exact advisory id, kind, crate, version and lockfile
+# the RustSec advisory database, with the pinned cargo-audit, and reconciles the result with the committed record of
+# the host subject HEAD is held to (designation d1's own, evidence/zk/sp1-impl/host-lockfile-advisories.json, or its
+# latest host revision's, under evidence/zk/sp1-impl/host-revisions/) by exact advisory id, kind, crate, version and lockfile
 # (scripts/check-rustsec-drift.ts). Which step fails says what happened:
 #   the fetch steps or "Measure": infrastructure or tooling; the lockfiles are unmeasured, which is never read as clean;
 #   "Reconcile": exit 1 SECURITY_DRIFT (a new or changed advisory, another crate version or lockfile, or a changed
 #     graph, feature, source or fix fact), exit 2 RECORD_CLEANUP_REQUIRED (a recorded finding RustSec no longer
-#     reports), exit 3 AUDIT_UNAVAILABLE (no usable measurement reached it).
+#     reports), exit 3 AUDIT_UNAVAILABLE (no usable measurement reached it: the inventory is unmeasured), exit 4
+#     FIX_MEASUREMENT_INCOMPLETE (the inventory was measured and reconciled with no drift, but Cargo could not measure
+#     whether a fix exists for the findings it names).
 # The weekly schedule exists because RustSec changes while this repository does not; pull requests and main pushes run
 # it only when a Rust manifest or lockfile, the record or its tooling changes.
 #
 # It changes nothing: cargo runs on a git-archive copy of HEAD:zkvm, so no lockfile is written; nothing is committed;
-# no dependency is updated (HOST_LOCKFILE_REMEDIATION = DEFER_TO_NEXT_PROGRAM_REBUILD).
+# no dependency is updated by this job.
 
 on:
   schedule:
@@ -29,6 +32,8 @@ on:
       - "zkvm/**/Cargo.lock"
       - "evidence/zk/sp1-impl/host-lockfile-advisories.json"
       - "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json"
+      - "evidence/zk/sp1-impl/host-revisions/**"
+      - "evidence/zk/sp1/host-revisions/**"
       - "scripts/lib/sp1-host-advisories.ts"
       - "scripts/measure-sp1-host-advisories.ts"
       - "scripts/measure-rustsec-live.ts"
@@ -42,6 +47,8 @@ on:
       - "zkvm/**/Cargo.lock"
       - "evidence/zk/sp1-impl/host-lockfile-advisories.json"
       - "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json"
+      - "evidence/zk/sp1-impl/host-revisions/**"
+      - "evidence/zk/sp1/host-revisions/**"
       - "scripts/lib/sp1-host-advisories.ts"
       - "scripts/measure-sp1-host-advisories.ts"
       - "scripts/measure-rustsec-live.ts"
@@ -106,7 +113,7 @@ jobs:
           npx tsx scripts/measure-rustsec-live.ts --db "$RUNNER_TEMP/advisory-db" \
             --host github-hosted-runner --out "$RUNNER_TEMP/rustsec-live.json"
 
-      - name: Reconcile with the committed record (exit 1 drift, 2 cleanup, 3 unavailable)
+      - name: Reconcile with the committed record (exit 1 drift, 2 cleanup, 3 unavailable, 4 fix measurement incomplete)
         if: ${{ !cancelled() }}
         run: npx tsx scripts/check-rustsec-drift.ts --live "$RUNNER_TEMP/rustsec-live.json"
 
