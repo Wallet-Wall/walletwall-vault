@@ -115,8 +115,8 @@
   "assessment": {
     "observation": {
       "path": "evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-advisories-developer-workstation.raw.json",
-      "sha256": "173c3116f33e9a2c3fff65b7b4641fbd12778a1ca822e38b001d5635c0f419dd",
-      "measuredAtUtc": "2026-12-19T18:04:17Z",
+      "sha256": "129af3901ba2cd8a4b9e9fb34485895457fc375e8f26147b9ebd9baf7cf892ad",
+      "measuredAtUtc": "2026-12-19T22:09:35Z",
       "host": "developer-workstation"
     },
     "tools": {
@@ -225,7 +225,7 @@
         "upstreamBlocked": true,
         "blockedBy": "elliptic-curve v0.13.8 requires crypto-bigint = \"^0.5\"",
         "lockfileOnly": false,
-        "lowestPatched": "0.7.6",
+        "lowestPatched": "0.7.9",
         "noPatchedRelease": false
       },
       "bucket": "MUST_FIX_BEFORE_REAL_PROVING",
@@ -1607,15 +1607,18 @@
           "condition": null,
           "evidence": [],
           "fix": {
-            "lockfileOnly": false,
-            "compatibleVersion": null,
-            "alsoChanges": [],
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
             "lowestPatched": null,
-            "upstreamBlocked": true,
-            "blockedBy": "serde v1.0.229 requires serde_core = \"=1.0.229\" (cargo will not replace a yanked release that a dependent pins exactly; updating that dependent is what moves it)",
+            "upstreamBlocked": false,
+            "blockedBy": null,
             "noPatchedRelease": false
           },
-          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
           "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
         },
         {
@@ -1649,15 +1652,18 @@
           "condition": null,
           "evidence": [],
           "fix": {
-            "lockfileOnly": false,
-            "compatibleVersion": null,
-            "alsoChanges": [],
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_core v1.0.229 -> v1.0.230"
+            ],
             "lowestPatched": null,
-            "upstreamBlocked": true,
-            "blockedBy": "serde_core v1.0.229 requires serde_derive = \"=1.0.229\" (cargo will not replace a yanked release that a dependent pins exactly; updating that dependent is what moves it)",
+            "upstreamBlocked": false,
+            "blockedBy": null,
             "noPatchedRelease": false
           },
-          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
           "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
         },
         {
@@ -2103,12 +2109,15 @@
           "condition": null,
           "evidence": [],
           "fix": {
-            "lockfileOnly": false,
-            "compatibleVersion": null,
-            "alsoChanges": [],
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
             "lowestPatched": null,
-            "upstreamBlocked": true,
-            "blockedBy": "serde v1.0.229 requires serde_core = \"=1.0.229\" (cargo will not replace a yanked release that a dependent pins exactly; updating that dependent is what moves it)",
+            "upstreamBlocked": false,
+            "blockedBy": null,
             "noPatchedRelease": false
           },
           "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
@@ -2143,12 +2152,15 @@
           "condition": null,
           "evidence": [],
           "fix": {
-            "lockfileOnly": false,
-            "compatibleVersion": null,
-            "alsoChanges": [],
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_core v1.0.229 -> v1.0.230"
+            ],
             "lowestPatched": null,
-            "upstreamBlocked": true,
-            "blockedBy": "serde_core v1.0.229 requires serde_derive = \"=1.0.229\" (cargo will not replace a yanked release that a dependent pins exactly; updating that dependent is what moves it)",
+            "upstreamBlocked": false,
+            "blockedBy": null,
             "noPatchedRelease": false
           },
           "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",

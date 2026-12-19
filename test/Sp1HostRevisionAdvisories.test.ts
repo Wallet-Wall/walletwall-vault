@@ -28,9 +28,11 @@ import {
   deriveHostAdvisoryRecord,
   evaluateHostAdvisories,
   hostAdvisoryVerdict,
+  preciseTargetOf,
   rustsecDrift,
   serializeHostAdvisoryRecord,
   validationReport,
+  yankedFixViaDependent,
   type AdvisoryObservation,
   type AdvisoryState,
   type Verdict,
@@ -190,34 +192,135 @@ describe("SP1 host advisory record — the checkout's host revision", function (
     expect(by["evidence-validator"].findings).to.deep.equal([]);
   });
 
-  it("a yanked release that a dependent pins exactly is recorded as blocked by that dependent, never as fixable", function () {
+  it("a yanked release that a dependent pins exactly is fixable only through the measured update of that dependent", function () {
     const r = deriveHostAdvisoryRecord(fresh());
-    const guest = r.companionLockfiles.find((c) => c.id === "guest") as (typeof r.companionLockfiles)[number];
-    const core = guest.findings.find((f) => f.key === "yanked serde_core@1.0.229") as (typeof guest.findings)[number];
-    expect(core.fix).to.include({ lockfileOnly: false, compatibleVersion: null, upstreamBlocked: true });
-    expect(core.fix.blockedBy).to.match(/^serde v1\.0\.229 requires serde_core = "=1\.0\.229" /);
-    const serde = guest.findings.find((f) => f.key === "yanked serde@1.0.229") as (typeof guest.findings)[number];
-    expect(serde.fix.lockfileOnly).to.equal(true);
+    for (const id of ["guest", "relation-tests"]) {
+      const c = r.companionLockfiles.find((x) => x.id === id) as (typeof r.companionLockfiles)[number];
+      const find = (key: string) => c.findings.find((f) => f.key === key) as (typeof c.findings)[number];
+      // Cargo refuses each on its own; serde's own probe moves the three together, and that probe is the measurement.
+      const core = find("yanked serde_core@1.0.229");
+      expect(core.fix, id).to.include({ lockfileOnly: true, compatibleVersion: "1.0.230", upstreamBlocked: false });
+      expect(core.fix.alsoChanges, id).to.include("Updating serde v1.0.229 -> v1.0.230");
+      const derive = find("yanked serde_derive@1.0.229");
+      expect(derive.fix, id).to.include({ lockfileOnly: true, compatibleVersion: "1.0.230" });
+      expect(derive.fix.alsoChanges, id).to.include.members([
+        "Updating serde v1.0.229 -> v1.0.230",
+        "Updating serde_core v1.0.229 -> v1.0.230",
+      ]);
+      expect(find("yanked serde@1.0.229").fix.lockfileOnly, id).to.equal(true);
+    }
+    // Without the dependent's probe nothing is measured, and the release is blocked by that dependent as before.
+    const s = fresh();
+    const guest = (s.observation as AdvisoryObservation).lockfiles[1];
+    const serde = guest.updates.find((u) => u.spec === "serde@1.0.229") as (typeof guest.updates)[number];
+    expect(yankedFixViaDependent(guest, { crate: "serde_derive", version: "1.0.229" })).to.deep.include({
+      to: "1.0.230",
+      via: "serde@1.0.229",
+    });
+    for (const output of [
+      serde.output.replace(/^\s*Updating serde_core v1\.0\.229 -> .*\n/m, ""),
+      serde.output.replace("warning: not updating lockfile due to dry run", ""),
+      `${serde.output}error: failed to download\n`,
+    ]) {
+      const cut = structuredClone(guest);
+      (cut.updates.find((u) => u.spec === "serde@1.0.229") as (typeof cut.updates)[number]).output = output;
+      expect(yankedFixViaDependent(cut, { crate: "serde_core", version: "1.0.229" }), output).to.equal(null);
+    }
+    const unprobed = structuredClone(guest);
+    unprobed.updates = unprobed.updates.filter((u) => u.spec !== "serde@1.0.229");
+    expect(yankedFixViaDependent(unprobed, { crate: "serde_core", version: "1.0.229" })).to.equal(null);
+    expect(yankedFixViaDependent(unprobed, { crate: "serde_derive", version: "1.0.229" })).to.equal(null);
+    // A release that was never refused has no dependent to go through: its own probe is its measurement.
+    expect(yankedFixViaDependent(guest, { crate: "serde", version: "1.0.229" })?.via).to.equal("serde@1.0.229");
   });
 
-  it("against its own record the committed observation shows no drift, and is still never a MATCH while a fix measurement is unavailable", function () {
-    // The reporting job's comparison (scripts/check-rustsec-drift.ts). Every recorded finding is matched and nothing is
-    // new, changed or gone. Cargo could not measure a fix for five of them (the lowest patched crypto-bigint release is
-    // yanked; a yanked serde_core and serde_derive are pinned exactly by their dependents), and the job reports that as
-    // FIX_MEASUREMENT_INCOMPLETE rather than as a clean match.
+  it("a precise probe aims at the lowest patched release that is not yanked, and the plan is held to the index's releases", function () {
+    const obs = LIVE.observation as AdvisoryObservation;
+    const host = obs.lockfiles[0];
+    const listed = host.patchedReleases?.find((p) => p.crate === "crypto-bigint");
+    // RustSec's lower bound, 0.7.6, is yanked (as are 0.7.7 and 0.7.8): Cargo measures nothing through it.
+    expect(listed?.releases.slice(0, 4)).to.deep.equal([
+      { version: "0.7.6", yanked: true },
+      { version: "0.7.7", yanked: true },
+      { version: "0.7.8", yanked: true },
+      { version: "0.7.9", yanked: false },
+    ]);
+    expect(host.precise.map((p) => `${p.spec} ${p.version}`)).to.include("crypto-bigint@0.5.5 0.7.9");
+    const bigint = deriveHostAdvisoryRecord(fresh()).findings.find((f) => f.key === BIGINT);
+    expect(bigint?.fix).to.include({
+      lockfileOnly: false,
+      upstreamBlocked: true,
+      lowestPatched: "0.7.9",
+      blockedBy: 'elliptic-curve v0.13.8 requires crypto-bigint = "^0.5"',
+    });
+    const advisory = { patched: [">= 0.7.6"] } as never;
+    expect(preciseTargetOf({ crate: "crypto-bigint", advisory }, undefined)).to.equal("0.7.6");
+    expect(preciseTargetOf({ crate: "crypto-bigint", advisory }, host.patchedReleases)).to.equal("0.7.9");
+    // Every patched release yanked: the lower bound stays, and the probe reports that no fix could be measured.
+    const allYanked = [{ crate: "crypto-bigint", releases: [{ version: "0.7.6", yanked: true }] }];
+    expect(preciseTargetOf({ crate: "crypto-bigint", advisory }, allYanked)).to.equal("0.7.6");
+
+    // The live collector's observation must carry the releases, and may not be edited to move a probe.
+    const without = fresh();
+    delete (without.observation as AdvisoryObservation).lockfiles[0].patchedReleases;
+    expect(codes(hostAdvisoryVerdict(without))).to.include("OBSERVATION_MALFORMED");
+    const unyanked = fresh();
+    for (const r of (unyanked.observation as AdvisoryObservation).lockfiles[0].patchedReleases ?? []) {
+      for (const x of r.releases) x.yanked = false;
+    }
+    const v = hostAdvisoryVerdict(unyanked);
+    expect(v.issues.map((i) => i.message).join("\n")).to.include("the precise probes must be exactly");
+    const reordered = fresh();
+    (reordered.observation as AdvisoryObservation).lockfiles[0].patchedReleases?.[0].releases.reverse();
+    expect(
+      hostAdvisoryVerdict(reordered)
+        .issues.map((i) => i.message)
+        .join("\n"),
+    ).to.include("are not ascending patched releases");
+    const dropped = fresh();
+    (dropped.observation as AdvisoryObservation).lockfiles[0].patchedReleases?.pop();
+    expect(
+      hostAdvisoryVerdict(dropped)
+        .issues.map((i) => i.message)
+        .join("\n"),
+    ).to.include("the patched releases must be exactly those of");
+  });
+
+  it("against its own record the committed observation is a MATCH: every finding reconciled and every fix measured", function () {
+    // The reporting job's comparison (scripts/check-rustsec-drift.ts). Every recorded finding is matched, nothing is
+    // new, changed or gone, and Cargo measured whether a fix exists for each of them.
     const drift = rustsecDrift(recordOf(LIVE), LIVE.observation, LIVE.locks);
     expect(drift.known).to.equal(32);
-    expect([...new Set(drift.items.map((i) => i.type))]).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
-    expect(drift.items.map((i) => `${i.lockfile} ${i.key}`)).to.deep.equal([
-      `host ${BIGINT}`,
-      "guest yanked serde_core@1.0.229",
-      "guest yanked serde_derive@1.0.229",
-      "relation-tests yanked serde_core@1.0.229",
-      "relation-tests yanked serde_derive@1.0.229",
+    expect(drift.items).to.deep.equal([]);
+    expect(drift.verdict).to.equal("MATCH");
+    expect(DRIFT_EXIT[drift.verdict]).to.equal(0);
+  });
+
+  it("a fix that Cargo cannot measure is still FIX_MEASUREMENT_INCOMPLETE, never a MATCH", function () {
+    // A probe aimed at a yanked candidate (what the collector measured before it read the index's releases).
+    const yanked = structuredClone(LIVE.observation) as AdvisoryObservation;
+    const probe = yanked.lockfiles[0].precise.find((p) => p.spec === "crypto-bigint@0.5.5");
+    if (!probe) throw new Error("the observation has no precise crypto-bigint probe");
+    probe.output = probe.output.replace(
+      /^error: /m,
+      `warning: selected package \`crypto-bigint@${probe.version}\` was yanked by the author\nerror: `,
+    );
+    const a = rustsecDrift(recordOf(LIVE), yanked, LIVE.locks);
+    expect(a.items.map((i) => `${i.type} ${i.lockfile} ${i.key}`)).to.deep.equal([
+      `FIX_MEASUREMENT_UNAVAILABLE host ${BIGINT}`,
     ]);
-    // The inventory itself is complete: this is not the verdict of an unmeasured one (AUDIT_UNAVAILABLE).
-    expect(drift.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
-    expect(DRIFT_EXIT[drift.verdict]).to.equal(4);
+    expect(a.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
+    // An exact-pinned yanked release whose dependent's probe no longer shows it moving.
+    const pinned = structuredClone(LIVE.observation) as AdvisoryObservation;
+    const serde = pinned.lockfiles[1].updates.find((u) => u.spec === "serde@1.0.229");
+    if (!serde) throw new Error("the observation has no serde probe");
+    serde.output = serde.output.replace(/^\s*Updating serde_derive v1\.0\.229 -> .*\n/m, "");
+    const b = rustsecDrift(recordOf(LIVE), pinned, LIVE.locks);
+    expect(b.items.map((i) => `${i.type} ${i.lockfile} ${i.key}`)).to.deep.equal([
+      "FIX_MEASUREMENT_UNAVAILABLE guest yanked serde_derive@1.0.229",
+    ]);
+    expect(b.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
+    expect(DRIFT_EXIT[b.verdict]).to.equal(4);
   });
 });
 
