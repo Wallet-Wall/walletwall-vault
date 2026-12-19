@@ -32,6 +32,9 @@ contract VaultPqSpendClosurePrototype {
     /// @notice First field of every authorization message: this message type and no other.
     bytes32 public constant MESSAGE_TYPE = keccak256("WalletWall.Gen2.SpendClosure.Spend.v1");
 
+    /// @notice Second field: the authorization role that signs. This contract has one role, the credential.
+    bytes32 public constant ROLE = keccak256("WalletWall.Gen2.Role.Credential");
+
     /// @dev Prefix of the ECDSA leg's digest, so the same bytes are never a digest of another protocol.
     bytes private constant ECDSA_LEG_TAG = "WalletWall/Gen2/spend-closure/1/ECDSA-leg";
 
@@ -87,7 +90,7 @@ contract VaultPqSpendClosurePrototype {
 
     /**
      * @notice The complete authorization message for one spend: every field at a fixed width, in a fixed order.
-     * @dev 372 bytes. Nothing a spend's effect depends on is outside it, and both signatures cover exactly it.
+     * @dev 436 bytes. Nothing a spend's effect depends on is outside it, and both signatures cover exactly it.
      */
     function authorizationMessage(
         address to,
@@ -99,19 +102,23 @@ contract VaultPqSpendClosurePrototype {
         return bytes.concat(_identityBlock(), abi.encodePacked(ecdsaSigner, asset, to, amount, nonce, deadline));
     }
 
-    /// @dev The deployment and key identity: 240 bytes, the same for every spend of this instance.
+    /**
+     * @dev The operation, the role, and the deployment and key identity: 304 bytes, the same for every spend of this
+     *      instance. This contract is not a clone and has no factory or root: its implementation identity is its own
+     *      code, bound here by its code hash beside its address.
+     */
     function _identityBlock() private view returns (bytes memory) {
         return
-            abi.encodePacked(
-                MESSAGE_TYPE,
-                block.chainid,
-                address(this),
-                pqVerifier,
-                pqVerifierCodeHash,
-                pqKeyHandle0,
-                pqKeyHandle1,
-                pqKeyBlobHash0,
-                pqKeyBlobHash1
+            bytes.concat(
+                abi.encodePacked(MESSAGE_TYPE, ROLE, block.chainid, address(this), address(this).codehash),
+                abi.encodePacked(
+                    pqVerifier,
+                    pqVerifierCodeHash,
+                    pqKeyHandle0,
+                    pqKeyHandle1,
+                    pqKeyBlobHash0,
+                    pqKeyBlobHash1
+                )
             );
     }
 

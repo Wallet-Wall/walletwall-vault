@@ -31,10 +31,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { findContract, type AstNode, type CompiledSources } from "../authority/ast.js";
+import { buildCompiledSources, findContract, type AstNode, type CompiledSources } from "../authority/ast.js";
 import { GEN1_FACTORY, GEN1_KERNEL } from "../erc20-spend-plane/compile.js";
 import { compiledForChecker, functionFacts, runGen2Census } from "../generation-2/authority/census.js";
 import {
+  compileGen2,
   GEN1_CONTRACTS_DIR,
   GEN2_CONTRACTS,
   GEN2_FACTORY,
@@ -206,6 +207,11 @@ export interface VerifierFacts {
   readonly classVerifyPrimitives: string[];
   /** True only for a class registered in SOUND_POST_QUANTUM_CLASSES. No class is. */
   readonly soundPostQuantumClass: boolean;
+  /**
+   * True for a class named in EXPERIMENTAL_POST_QUANTUM_CLASSES: it runs a real post-quantum signature verification,
+   * and nobody independent has reviewed it. Never the same thing as sound.
+   */
+  readonly experimentalPostQuantumClass?: boolean;
 }
 
 /**
@@ -230,8 +236,19 @@ export function messageArgumentCarriesTheMessage(type: string): boolean {
   return fixed !== null && Number(fixed[1]) * 8 >= MINIMUM_MESSAGE_COMMITMENT_BITS;
 }
 
+/**
+ * Verifier classes that run an actual post-quantum signature verification and are NOT reviewed. A path gated by one
+ * is reported as EXPERIMENTAL_PQ_CHECK_UNREVIEWED: implemented and executed, and neither assured nor counted as
+ * verified. Moving a class from here to SOUND_POST_QUANTUM_CLASSES takes the review PQR-3 and PQR-10 name.
+ */
+export const EXPERIMENTAL_POST_QUANTUM_CLASSES: Readonly<Record<string, string>> = {
+  ZKNOX_dilithium65:
+    "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+};
+
 export type Coverage =
   | "NOT_AN_AUTHORITY_PATH"
+  | "EXPERIMENTAL_PQ_CHECK_UNREVIEWED"
   | "UNSIGNED_GENESIS"
   | "NO_PQ_LEG"
   | "VERIFIER_LEG_NOT_PQ"
@@ -275,6 +292,16 @@ export function coverageOf(i: CoverageInputs): { coverage: Coverage; reasons: st
       `the verifier is handed a ${i.verifier.messageArgumentType}, which cannot carry the authorization message or a commitment of at least ${MINIMUM_MESSAGE_COMMITMENT_BITS} bits`,
     );
   const verified = reasons.length === 0;
+  // Everything that is code holds, the check is a real post-quantum verification, and only its review is missing.
+  const experimentalOnly =
+    i.kind === "SUFFICIENT" &&
+    reasons.length === 1 &&
+    i.reachesVerifier &&
+    !i.verifier.soundPostQuantumClass &&
+    i.verifier.experimentalPostQuantumClass === true &&
+    i.secondFactorMandatoryFromGenesis &&
+    messageArgumentCarriesTheMessage(i.verifier.messageArgumentType);
+  if (experimentalOnly) return { coverage: "EXPERIMENTAL_PQ_CHECK_UNREVIEWED", reasons };
 
   if (i.kind === "GENESIS") {
     if (i.mechanisms.length === 0) {
@@ -294,7 +321,12 @@ export function coverageOf(i: CoverageInputs): { coverage: Coverage; reasons: st
 }
 
 export type VerifierCall = "DIRECT" | "THROUGH_INTERNAL" | "NONE";
-export type WhatAnswers = "NOTHING" | "CLASSICAL_ATTESTATION" | "POST_QUANTUM_SIGNATURE" | "UNCLASSIFIED_CLASS";
+export type WhatAnswers =
+  | "NOTHING"
+  | "CLASSICAL_ATTESTATION"
+  | "POST_QUANTUM_SIGNATURE_UNREVIEWED"
+  | "POST_QUANTUM_SIGNATURE"
+  | "UNCLASSIFIED_CLASS";
 /**
  * A function with no call to the verifier may still be bound by one, through state another function wrote under a
  * check. The call graph alone cannot say, so this is recorded apart from it:
@@ -310,6 +342,7 @@ export type TransitiveEnforcement =
 /** What a verifier of the one admissible class is, from what its `verify` reaches. */
 export function whatAnswersOf(v: VerifierFacts): Exclude<WhatAnswers, "NOTHING"> {
   if (v.soundPostQuantumClass) return "POST_QUANTUM_SIGNATURE";
+  if (v.experimentalPostQuantumClass === true) return "POST_QUANTUM_SIGNATURE_UNREVIEWED";
   const p = v.classVerifyPrimitives;
   return p.length > 0 && p.every((x) => x === "precompile.ecrecover") ? "CLASSICAL_ATTESTATION" : "UNCLASSIFIED_CLASS";
 }
@@ -743,6 +776,180 @@ export function deriveCreationRows(classes: PathClasses, verifier: VerifierFacts
   return rows.sort((a, b) => `${a.contract}.${a.signature}`.localeCompare(`${b.contract}.${b.signature}`));
 }
 
+// ------------------------------------------------------------------------------------------------------------------
+// Experimental closures: paths with an actual post-quantum check on them, outside every kernel
+// ------------------------------------------------------------------------------------------------------------------
+
+export interface ClosureSpec {
+  readonly id: string;
+  readonly title: string;
+  readonly contract: string;
+  readonly source: string;
+  readonly test: string;
+  /** The state variable holding the verifier a low-level call is made to. */
+  readonly verifierVariable: string;
+  readonly verifierClass: string;
+  /** The verifier entry point the contract calls, and the type of its message argument. */
+  readonly verifierEntryPoint: string;
+  /** Which functions, by name, belong to which section 2 path. Complete, or the derivation refuses. */
+  readonly functions: Readonly<Record<string, string>>;
+  /** For each authority path, the executed tests that show it enforced: a refusal and an acceptance. */
+  readonly executed: Readonly<
+    Record<string, { readonly classicalOnlyRefused: string; readonly validAccepted: string }>
+  >;
+}
+
+export const CLOSURES: readonly ClosureSpec[] = [
+  {
+    id: "gen2-pq-spend-closure",
+    title: "Post-quantum spend closure",
+    contract: "VaultPqSpendClosurePrototype",
+    source: "prototype/vnext-kernel/generation-2-pq-spend-closure/contracts/VaultPqSpendClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    functions: { constructor: "GENESIS", spend: "SPEND" },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "a VALID ML-DSA-65 signature over the same message by a different ML-DSA key: refused",
+        validAccepted:
+          "ECDSA by the credential AND an ML-DSA-65 signature over the whole message: the asset moves, once",
+      },
+    },
+  },
+];
+
+export interface ClosureRow {
+  readonly function: string;
+  readonly signature: string;
+  readonly pathClass: string;
+  readonly kind: PathKind;
+  readonly section2: string;
+  readonly verifierCall: VerifierCall;
+  readonly verifierCallVia: string[];
+  readonly whatAnswers: WhatAnswers;
+  readonly classicalChecks: string[];
+  readonly stateEffects: string[];
+  readonly coverage: Coverage;
+  readonly reasons: string[];
+  /** IMPLEMENTED_AND_EXECUTED only where both named tests exist; a row is never "enforced" on source alone. */
+  readonly enforcement: "IMPLEMENTED_AND_EXECUTED" | "NOT_EXECUTED" | "NOT_APPLICABLE";
+  readonly executed: { readonly classicalOnlyRefused: string; readonly validAccepted: string } | null;
+}
+
+export interface ClosureCoverage {
+  readonly id: string;
+  readonly title: string;
+  readonly contract: string;
+  readonly source: string;
+  readonly sourceSha256: string;
+  readonly maturity: string;
+  readonly ciCoverage: string;
+  readonly verifierClass: string;
+  readonly verifierClassStanding: string;
+  readonly verifierEntryPoint: string;
+  readonly rows: ClosureRow[];
+  readonly summary: {
+    readonly authorityPaths: number;
+    readonly experimentalPostQuantumCheckUnreviewed: string[];
+    readonly postQuantumSignatureVerified: string[];
+    readonly noVerifierReached: string[];
+  };
+}
+
+/** One closure's rows, from its source. It is compiled here, in memory, by the candidates' own compiler path. */
+export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPathClasses()): ClosureCoverage {
+  const source = lf(fs.readFileSync(spec.source, "utf8"));
+  const built = compileGen2({ extraSources: { [spec.source]: source }, only: [spec.contract], ast: true });
+  if (!built.asts) throw new Error("ast output was not produced");
+  const compiled = buildCompiledSources(built.asts as Record<string, { ast: unknown }>);
+  const facts = functionFacts(compiled, spec.contract);
+  const edge = `lowlevel.staticcall:${spec.verifierVariable}`;
+  const messageArgumentType = /^verify\(bytes,([^,)]*)/.exec(spec.verifierEntryPoint)?.[1] ?? "?";
+  const experimental = Object.hasOwn(EXPERIMENTAL_POST_QUANTUM_CLASSES, spec.verifierClass);
+  const verifier: VerifierFacts = {
+    interfaceSignature: spec.verifierEntryPoint,
+    messageArgumentType,
+    root: "none: the verifier is named at construction and is immutable",
+    rootCreates: [spec.verifierClass],
+    className: spec.verifierClass,
+    classVerifySignature: spec.verifierEntryPoint,
+    classVerifyPrimitives: [],
+    soundPostQuantumClass: SOUND_POST_QUANTUM_CLASSES.has(spec.verifierClass),
+    experimentalPostQuantumClass: experimental,
+  };
+  const internalsWithCall = facts
+    .filter((f) => (f.visibility === "internal" || f.visibility === "private") && f.externalCalls.includes(edge))
+    .map((f) => f.name);
+
+  const rows: ClosureRow[] = [];
+  for (const f of facts) {
+    const external = f.visibility === "external" || f.visibility === "public" || f.kind === "constructor";
+    const changing = f.stateMutability === "nonpayable" || f.stateMutability === "payable";
+    if (!external || !changing) continue;
+    const [pathClass, cls] = classOf(classes, spec.functions as Record<string, string>, f.name, spec.id);
+    if (cls.kind === "DERIVED")
+      throw new StaleClassification(`${spec.id}.${f.name}: a closure function cannot be DERIVED`);
+    const reachesVerifier = f.externalCalls.includes(edge);
+    const judged = coverageOf({
+      kind: cls.kind,
+      mechanisms: [],
+      reachesVerifier,
+      verifier,
+      // No floor flag exists in a closure: a function that reaches the verifier requires it in every state.
+      secondFactorMandatoryFromGenesis: true,
+    });
+    const tests = Object.hasOwn(spec.executed, f.name) ? spec.executed[f.name]! : null;
+    rows.push({
+      function: f.name,
+      signature: f.signature,
+      pathClass,
+      kind: cls.kind,
+      section2: cls.section2,
+      verifierCall: !reachesVerifier ? "NONE" : internalsWithCall.length > 0 ? "THROUGH_INTERNAL" : "DIRECT",
+      verifierCallVia: reachesVerifier ? internalsWithCall : [],
+      whatAnswers: reachesVerifier ? whatAnswersOf(verifier) : "NOTHING",
+      classicalChecks: Object.entries(CLASSICAL_EDGES)
+        .filter(([e]) => f.externalCalls.includes(e))
+        .map(([, label]) => label),
+      stateEffects: f.writes,
+      coverage: judged.coverage,
+      reasons: judged.reasons,
+      enforcement: !reachesVerifier ? "NOT_APPLICABLE" : tests ? "IMPLEMENTED_AND_EXECUTED" : "NOT_EXECUTED",
+      executed: reachesVerifier ? tests : null,
+    });
+  }
+  const stale = Object.keys(spec.functions).filter((name) => !rows.some((r) => r.function === name));
+  if (stale.length > 0)
+    throw new StaleClassification(`${spec.id}: no state-changing function named ${stale.join(", ")}`);
+  const paths = rows.filter((r) => r.kind !== "NOT_A_PATH");
+  return {
+    id: spec.id,
+    title: spec.title,
+    contract: spec.contract,
+    source: spec.source,
+    sourceSha256: sha256(source),
+    maturity:
+      "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+    ciCoverage: `none: ${spec.test} has its own isolated build and no CI job runs it`,
+    verifierClass: spec.verifierClass,
+    verifierClassStanding: experimental
+      ? EXPERIMENTAL_POST_QUANTUM_CLASSES[spec.verifierClass]!
+      : "not a registered class of any kind",
+    verifierEntryPoint: spec.verifierEntryPoint,
+    rows: rows.sort((a, b) => a.signature.localeCompare(b.signature)),
+    summary: {
+      authorityPaths: paths.length,
+      experimentalPostQuantumCheckUnreviewed: paths
+        .filter((r) => r.coverage === "EXPERIMENTAL_PQ_CHECK_UNREVIEWED")
+        .map((r) => r.function),
+      postQuantumSignatureVerified: paths.filter((r) => r.coverage === "PQ_SIGNATURE_VERIFIED").map((r) => r.function),
+      noVerifierReached: paths.filter((r) => r.verifierCall === "NONE").map((r) => r.function),
+    },
+  };
+}
+
 export interface CoverageReceipt {
   readonly _WARNING: string;
   readonly schema: string;
@@ -755,10 +962,14 @@ export interface CoverageReceipt {
   readonly verifier: VerifierFacts;
   readonly creation: CoverageRow[];
   readonly subjects: SubjectCoverage[];
+  /** Paths outside every kernel that carry an actual, unreviewed post-quantum check. Counted apart, always. */
+  readonly experimentalClosures: ClosureCoverage[];
   readonly totals: {
     readonly subjects: number;
     readonly authorityPaths: number;
     readonly postQuantumSignatureVerified: number;
+    /** Closure paths with an implemented, executed, UNREVIEWED post-quantum check. Not part of the count above. */
+    readonly experimentalClosurePathsWithUnreviewedCheck: number;
   };
   readonly doesNotEstablish: string[];
 }
@@ -801,6 +1012,7 @@ export function buildReceipt(carried?: CoverageReceipt, declared?: PathClasses):
     );
 
   const paths = subjects.flatMap((s) => s.rows.filter((r) => r.kind !== "NOT_A_PATH"));
+  const closures = CLOSURES.map((c) => deriveClosure(c, classes));
   const receipt: CoverageReceipt = {
     _WARNING:
       "EXPERIMENTAL PROTOTYPE EVIDENCE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. A static reading of prototype source. It changes no admission verdict: GEN2_NOT_ADMITTED stands, and no row here is evidence that any requirement is met.",
@@ -815,15 +1027,21 @@ export function buildReceipt(carried?: CoverageReceipt, declared?: PathClasses):
     verifier,
     creation: deriveCreationRows(classes, verifier),
     subjects,
+    experimentalClosures: closures,
     totals: {
       subjects: subjects.length,
       authorityPaths: paths.length,
       postQuantumSignatureVerified: subjects.reduce((n, s) => n + s.summary.postQuantumSignatureVerified.length, 0),
+      experimentalClosurePathsWithUnreviewedCheck: closures.reduce(
+        (n, c) => n + c.summary.experimentalPostQuantumCheckUnreviewed.length,
+        0,
+      ),
     },
     doesNotEstablish: [
       "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",
       "That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.",
       "Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.",
+      "That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.",
       "That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.",
       "Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).",
       "Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README.",
@@ -843,6 +1061,7 @@ const ANSWER_WORDS: Readonly<Record<WhatAnswers, string>> = {
   NOTHING: "nothing",
   CLASSICAL_ATTESTATION: "a classical attestation",
   POST_QUANTUM_SIGNATURE: "a post-quantum signature check",
+  POST_QUANTUM_SIGNATURE_UNREVIEWED: "an ML-DSA-65 verification, unreviewed",
   UNCLASSIFIED_CLASS: "an unclassified class",
 };
 const STATE_WORDS: Readonly<Record<TransitiveEnforcement, string>> = {
@@ -885,6 +1104,8 @@ export function renderTable(receipt: CoverageReceipt): string {
     "",
     `**Paths on which a post-quantum signature is verified, over all ${receipt.totals.subjects} kernels: ${receipt.totals.postQuantumSignatureVerified} of ${receipt.totals.authorityPaths}.**`,
     "",
+    `Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: ${receipt.totals.experimentalClosurePathsWithUnreviewedCheck}. They are not part of the count above.`,
+    "",
     "## What a kernel can ask, and what answers",
     "",
     "| Fact | Read from source |",
@@ -918,6 +1139,7 @@ export function renderTable(receipt: CoverageReceipt): string {
     "| `UNSIGNED_GENESIS` | Creation: no signature of any kind is checked |",
     "| `CLASSICAL_REFUSAL` | Can only refuse, on classical signatures alone |",
     "| `REFUSAL_VERIFIER_LEG_NOT_PQ` | Can only refuse, with an edge to the verifier that is not a post-quantum check |",
+    "| `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Every condition that is code holds and a real post-quantum verification runs, by a class nobody independent has reviewed. Only an experimental closure has it. **Not counted as verified** |",
     "| `PQ_SIGNATURE_VERIFIED` | Structure allows a sound post-quantum check. **No row has it** |",
     "| `NOT_AN_AUTHORITY_PATH` | Authorizes nothing |",
     "",
@@ -944,6 +1166,30 @@ export function renderTable(receipt: CoverageReceipt): string {
       `- Of those, not settled by the source and not executed here: ${list(s.summary.transitiveNotExcluded)}.`,
       "",
       ...rowsTable(s.rows, false),
+      "",
+    );
+  }
+  lines.push(
+    "## Experimental closures: an actual post-quantum check, implemented and executed, unreviewed",
+    "",
+    "These are not kernels and not candidates. They are counted apart from everything above, and none is counted as verified.",
+    "",
+  );
+  for (const c of receipt.experimentalClosures) {
+    lines.push(
+      `### ${c.title} (\`${c.contract}\`)`,
+      "",
+      `- Source: \`${c.source}\`; SHA-256 of the LF-normalised text \`${c.sourceSha256}\`.`,
+      `- Maturity: ${c.maturity}`,
+      `- Verifier: \`${c.verifierClass}\`, entry point \`${c.verifierEntryPoint}\`. ${c.verifierClassStanding}.`,
+      `- CI: ${c.ciCoverage}.`,
+      "",
+      "| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      ...c.rows.map(
+        (r) =>
+          `| \`${r.function}\` | ${cell(r.section2)} | ${r.verifierCall === "NONE" ? "none" : r.verifierCall === "DIRECT" ? "direct" : `through ${list(r.verifierCallVia)}`} | ${ANSWER_WORDS[r.whatAnswers]} | \`${r.coverage}\` | ${r.enforcement === "IMPLEMENTED_AND_EXECUTED" ? "implemented and executed" : r.enforcement === "NOT_EXECUTED" ? "implemented, not executed" : "n/a"} | ${r.executed ? `refusal: "${cell(r.executed.classicalOnlyRefused)}"; acceptance: "${cell(r.executed.validAccepted)}"` : "nothing"} |`,
+      ),
       "",
     );
   }

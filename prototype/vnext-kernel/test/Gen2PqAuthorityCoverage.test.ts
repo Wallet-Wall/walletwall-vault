@@ -32,7 +32,9 @@ import { ethers } from "./connection.js";
 import { gen2Unit, GEN2_KERNEL } from "../generation-2/compile.js";
 import { lapseUnit } from "../generation-2-binding-lapse/compile.js";
 import {
+  CLOSURES,
   CRITERIA_PATH,
+  EXPERIMENTAL_POST_QUANTUM_CLASSES,
   MINIMUM_MESSAGE_COMMITMENT_BITS,
   RECEIPT_PATH,
   SOUND_POST_QUANTUM_CLASSES,
@@ -42,6 +44,7 @@ import {
   UnclassifiedEntryPoint,
   buildReceipt,
   coverageOf,
+  deriveClosure,
   deriveSubject,
   loadCommittedReceipt,
   loadPathClasses,
@@ -461,6 +464,54 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
       for (const f of moved) expect(after[f], f).to.equal("NO_PQ_LEG");
       // Rotation keeps its edge through the incoming credential's possession proof, which the cut did not touch.
       expect(after.rotateCredential).to.equal("VERIFIER_LEG_NOT_PQ");
+    });
+  });
+
+  describe("A6: experimental closures are counted apart, and never as verified", function () {
+    it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(1);
+      expect(fresh.totals.postQuantumSignatureVerified, "not counted as verified").to.equal(0);
+      expect(fresh.totals.authorityPaths, "and not counted among the kernels' paths").to.equal(59);
+      const closure = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-spend-closure")!;
+      expect(closure.summary.experimentalPostQuantumCheckUnreviewed).to.deep.equal(["spend"]);
+      expect(closure.summary.postQuantumSignatureVerified).to.deep.equal([]);
+      expect(closure.maturity).to.match(/^Experimental/);
+      expect(closure.ciCoverage, "it says no CI job runs its suite").to.match(/^none/);
+      const spend = closure.rows.find((r) => r.function === "spend")!;
+      expect(spend.whatAnswers).to.equal("POST_QUANTUM_SIGNATURE_UNREVIEWED");
+      expect(spend.verifierCall).to.equal("DIRECT");
+      // Its genesis is as unsigned as every kernel's.
+      expect(closure.rows.find((r) => r.function === "constructor")!.coverage).to.equal("UNSIGNED_GENESIS");
+    });
+
+    it("a closure row reads enforced only where the two executed tests it names exist", function () {
+      for (const c of fresh.experimentalClosures) {
+        const spec_ = CLOSURES.find((x) => x.id === c.id)!;
+        const suite = lf(fs.readFileSync(spec_.test, "utf8"));
+        for (const r of c.rows) {
+          if (r.enforcement !== "IMPLEMENTED_AND_EXECUTED") continue;
+          expect(suite, `${c.id}.${r.function}: refusal`).to.include(`it("${r.executed!.classicalOnlyRefused}"`);
+          expect(suite, `${c.id}.${r.function}: acceptance`).to.include(`it("${r.executed!.validAccepted}"`);
+        }
+      }
+    });
+
+    it("the sound register is still empty, and the experimental one is not it", function () {
+      expect([...SOUND_POST_QUANTUM_CLASSES]).to.deep.equal([]);
+      expect(Object.keys(EXPERIMENTAL_POST_QUANTUM_CLASSES)).to.deep.equal(["ZKNOX_dilithium65"]);
+      expect(EXPERIMENTAL_POST_QUANTUM_CLASSES.ZKNOX_dilithium65).to.match(/no independent review/);
+    });
+
+    it("CONTROL: a closure given a second state-changing function is refused until it is classified", function () {
+      const spec_ = CLOSURES[0]!;
+      expect(() => deriveClosure({ ...spec_, functions: { constructor: "GENESIS" } })).to.throw(
+        UnclassifiedEntryPoint,
+        /"spend"/,
+      );
+      expect(() => deriveClosure({ ...spec_, functions: { ...spec_.functions, sweep: "SPEND" } })).to.throw(
+        StaleClassification,
+        /sweep/,
+      );
     });
   });
 

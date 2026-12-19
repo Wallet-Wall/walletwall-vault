@@ -39,14 +39,24 @@ import {
   unhex,
   with0x,
 } from "../../pq-verifier-spike/lib/world.js";
-import { coverageOf, type CoverageInputs, type VerifierFacts } from "../../generation-2-pq-coverage/coverage.js";
+import {
+  CLOSURES,
+  SOUND_POST_QUANTUM_CLASSES,
+  coverageOf,
+  deriveClosure,
+  type CoverageInputs,
+  type VerifierFacts,
+} from "../../generation-2-pq-coverage/coverage.js";
 
 const HERE = "prototype/vnext-kernel/generation-2-pq-spend-closure";
 const CONTEXT = "WalletWall/Gen2/spend-closure/1/ML-DSA-65/pure";
 const ECDSA_TAG = "WalletWall/Gen2/spend-closure/1/ECDSA-leg";
 const MESSAGE_TYPE = ethers.id("WalletWall.Gen2.SpendClosure.Spend.v1");
+const ROLE = ethers.id("WalletWall.Gen2.Role.Credential");
+const TX_GAS_CAP = 16_777_216; // EIP-7825
+const MEASUREMENTS_PATH = "prototype/vnext-kernel/generation-2-pq-spend-closure/MEASUREMENTS.json";
 const UNIT = 1_000_000n;
-const MINT = 1_000n * UNIT;
+const MINT = 100_000n * UNIT;
 const AMOUNT = 250n * UNIT;
 const DEADLINE = 4_000_000_000n;
 const ML_DSA_65_SIGNATURE_BYTES = 3309;
@@ -81,14 +91,20 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
   const otherPq = ml_dsa65.keygen(seed("pq-spend-closure/another-ml-dsa-65-key"));
 
   /** The message, encoded HERE, independently of the contract: fixed widths, fixed order. */
-  async function encodeMessage(target: Contract, a: Act): Promise<string> {
+  async function encodeMessage(
+    target: Contract,
+    a: Act,
+    other: { messageType?: string; role?: string; chainId?: bigint } = {},
+  ): Promise<string> {
     const address = await target.getAddress();
     const { chainId } = await ethers.provider.getNetwork();
     return ethers.solidityPacked(
       [
         "bytes32",
+        "bytes32",
         "uint256",
         "address",
+        "bytes32",
         "address",
         "bytes32",
         "bytes20",
@@ -103,9 +119,11 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
         "uint64",
       ],
       [
-        MESSAGE_TYPE,
-        chainId,
+        other.messageType ?? MESSAGE_TYPE,
+        other.role ?? ROLE,
+        other.chainId ?? chainId,
         address,
+        ethers.keccak256(await rpc<string>("eth_getCode", [address, "latest"])),
         verifierAddress,
         ethers.keccak256(await rpc<string>("eth_getCode", [verifierAddress, "latest"])),
         handle.slice(0, 42),
@@ -156,6 +174,20 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
     balance: (await asset.balanceOf(await target.getAddress())) as bigint,
   });
 
+  /** Everything that says who authorizes and what checks it. All of it is immutable, and this reads it back. */
+  const authority = async (target: Contract): Promise<Record<string, string>> => ({
+    asset: (await target.asset()) as string,
+    ecdsaSigner: (await target.ecdsaSigner()) as string,
+    pqVerifier: (await target.pqVerifier()) as string,
+    pqVerifierCodeHash: (await target.pqVerifierCodeHash()) as string,
+    pqKeyHandle0: (await target.pqKeyHandle0()) as string,
+    pqKeyHandle1: (await target.pqKeyHandle1()) as string,
+    pqKeyBlobHash0: (await target.pqKeyBlobHash0()) as string,
+    pqKeyBlobHash1: (await target.pqKeyBlobHash1()) as string,
+    code: ethers.keccak256(await rpc<string>("eth_getCode", [await target.getAddress(), "latest"])),
+  });
+  let authorityAtBirth: Record<string, string>;
+
   async function deployVault(): Promise<Contract> {
     const v = await ethers.deployContract(
       "VaultPqSpendClosurePrototype",
@@ -192,6 +224,12 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
     await asset.deploymentTransaction()!.wait();
     vault = await deployVault();
     vaultAddress = await vault.getAddress();
+    authorityAtBirth = await authority(vault);
+  });
+
+  afterEach(async function () {
+    // After every test, accepted or refused: who authorizes, and what checks it, is what it was at birth.
+    expect(await authority(vault), "authority unchanged").to.deep.equal(authorityAtBirth);
   });
 
   describe("the surface: one path, and nothing that changes authority", function () {
@@ -220,45 +258,65 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
       expect((artifact.deployedBytecode.length - 2) / 2, "runtime size, bytes").to.be.lessThan(6_000);
     });
 
-    it("on the coverage matrix's own judgement, three of the four conditions now hold on this path; the one left is assurance, not code", function () {
+    it("on the coverage matrix: every condition that is code holds on this path, and it is reported as experimental and unreviewed, never as verified", function () {
+      const row = deriveClosure(CLOSURES.find((c) => c.id === "gen2-pq-spend-closure")!).rows.find(
+        (r) => r.function === "spend",
+      )!;
+      expect(row.verifierCall, "the call is in spend's own body").to.equal("DIRECT");
+      expect(row.whatAnswers).to.equal("POST_QUANTUM_SIGNATURE_UNREVIEWED");
+      expect(row.coverage).to.equal("EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      expect(row.reasons, "exactly one reason is left").to.have.length(1);
+      expect(row.reasons[0]).to.match(/not a registered post-quantum class/);
+      expect(row.enforcement).to.equal("IMPLEMENTED_AND_EXECUTED");
+      expect(row.classicalChecks).to.deep.equal(["ecrecover (secp256k1)"]);
+      expect(row.stateEffects, "it writes the nonce and nothing else").to.deep.equal(["spendNonce"]);
+
+      // The verifier the suite deploys takes the message itself: the entry point's second argument is `bytes`.
       const verifyWithContext = verifier.interface.getFunction("verify(bytes,bytes,bytes,bytes)")!;
+      expect(verifyWithContext.inputs[1]!.type).to.equal("bytes");
       const facts: VerifierFacts = {
         interfaceSignature: verifyWithContext.format("sighash"),
         messageArgumentType: verifyWithContext.inputs[1]!.type,
-        root: "none: the verifier is named at construction",
+        root: "none",
         rootCreates: ["ZKNOX_dilithium65"],
         className: "ZKNOX_dilithium65",
         classVerifySignature: verifyWithContext.format("sighash"),
-        classVerifyPrimitives: ["an ML-DSA-65 verification, by a pinned third-party implementation, unreviewed"],
+        classVerifyPrimitives: [],
         soundPostQuantumClass: false,
+        experimentalPostQuantumClass: true,
       };
       const inputs: CoverageInputs = {
         kind: "SUFFICIENT",
-        mechanisms: ["HYBRID"],
+        mechanisms: [],
         reachesVerifier: true,
         verifier: facts,
         secondFactorMandatoryFromGenesis: true,
       };
-      expect(facts.messageArgumentType, "the verifier is handed the message, not a digest").to.equal("bytes");
-      const judged = coverageOf(inputs);
-      expect(judged.reasons, "exactly one reason is left").to.have.length(1);
-      expect(judged.reasons[0]).to.match(/not a registered post-quantum class/);
-      expect(judged.coverage, "so the matrix does not count it as verified, and should not").to.equal(
+      expect(coverageOf(inputs).coverage).to.equal("EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      // Experimental is not a way round any other condition: hand it a digest, and it is an ordinary failure again.
+      expect(coverageOf({ ...inputs, verifier: { ...facts, messageArgumentType: "bytes32" } }).coverage).to.equal(
         "VERIFIER_LEG_NOT_PQ",
       );
-      // What would move it: registration of the class, which needs the review PQR-3 and PQR-10 name. Nothing here.
-      expect(coverageOf({ ...inputs, verifier: { ...facts, soundPostQuantumClass: true } }).coverage).to.equal(
-        "PQ_SIGNATURE_VERIFIED",
+      expect(coverageOf({ ...inputs, secondFactorMandatoryFromGenesis: false }).coverage).to.equal(
+        "VERIFIER_LEG_NOT_PQ",
       );
+      // And a class nobody has named experimental is not one.
+      expect(coverageOf({ ...inputs, verifier: { ...facts, experimentalPostQuantumClass: false } }).coverage).to.equal(
+        "VERIFIER_LEG_NOT_PQ",
+      );
+      // What would make it count: registration as sound, which needs the review PQR-3 and PQR-10 name. Nothing here.
+      expect(SOUND_POST_QUANTUM_CLASSES.has("ZKNOX_dilithium65")).to.equal(false);
     });
   });
 
   describe("the authorization message", function () {
-    it("is one fixed-width encoding of 372 bytes, and an independent encoder produces the same bytes", async function () {
+    it("is one fixed-width encoding of 436 bytes, and an independent encoder produces the same bytes", async function () {
       const act: Act = { to: recipient, amount: AMOUNT, nonce: 0n, deadline: DEADLINE };
       const onChain = (await vault.authorizationMessage(act.to, act.amount, act.nonce, act.deadline)) as string;
       expect(onChain).to.equal(await encodeMessage(vault, act));
-      expect(ethers.getBytes(onChain).length).to.equal(372);
+      expect(ethers.getBytes(onChain).length).to.equal(436);
+      expect(await vault.ROLE()).to.equal(ROLE);
+      expect(await vault.MESSAGE_TYPE()).to.equal(MESSAGE_TYPE);
       expect(
         ethers.toUtf8String((await vault.PQ_CONTEXT()) as string),
         "the context names algorithm and mode",
@@ -431,7 +489,224 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
     });
   });
 
+  describe("what the message binds, field by field, each refusal the post-quantum signature's own", function () {
+    it("the operation, the role, the chain, the deployment, the verifier, the key, the credential, the asset, the recipient, the amount, the nonce and the deadline each occupy their own bytes", async function () {
+      const act: Act = { to: recipient, amount: AMOUNT, nonce: 7n, deadline: DEADLINE };
+      const message = ethers.getBytes(await encodeMessage(vault, act));
+      const { chainId } = await ethers.provider.getNetwork();
+      const a = authorityAtBirth;
+      const word = (v: bigint | string): string => ethers.zeroPadValue(ethers.toBeHex(v), 32);
+      const layout: [string, number, string][] = [
+        ["operation (message type)", 32, MESSAGE_TYPE],
+        ["authorization role", 32, ROLE],
+        ["chain id", 32, word(chainId)],
+        ["this contract", 20, vaultAddress],
+        ["this contract's code hash (the implementation identity)", 32, a.code!],
+        ["verifier", 20, a.pqVerifier!],
+        ["verifier code hash", 32, a.pqVerifierCodeHash!],
+        ["key handle, first half", 20, a.pqKeyHandle0!],
+        ["key handle, second half", 20, a.pqKeyHandle1!],
+        ["key blob code hash, first", 32, a.pqKeyBlobHash0!],
+        ["key blob code hash, second", 32, a.pqKeyBlobHash1!],
+        ["credential (ECDSA signer)", 20, a.ecdsaSigner!],
+        ["asset", 20, a.asset!],
+        ["recipient", 20, act.to],
+        ["amount", 32, word(act.amount)],
+        ["nonce", 32, word(act.nonce)],
+        ["deadline", 8, ethers.zeroPadValue(ethers.toBeHex(act.deadline), 8)],
+      ];
+      let at = 0;
+      for (const [name, width, expected] of layout) {
+        expect(ethers.hexlify(message.slice(at, at + width)), name).to.equal(expected.toLowerCase());
+        at += width;
+      }
+      expect(at, "and nothing else is in it").to.equal(message.length);
+    });
+
+    it("cross-operation, cross-role and cross-chain: a real signature by the right key over a message that differs only there is refused", async function () {
+      const before_ = await state(vault);
+      const act: Act = { to: recipient, amount: AMOUNT, nonce: before_.nonce, deadline: DEADLINE };
+      const message = await encodeMessage(vault, act);
+      const { chainId } = await ethers.provider.getNetwork();
+      const elsewhere: [string, { messageType?: string; role?: string; chainId?: bigint }][] = [
+        ["another operation", { messageType: ethers.id("WalletWall.Gen2.SpendClosure.RotateCredential.v1") }],
+        ["another role", { role: ethers.id("WalletWall.Gen2.Role.Guardian") }],
+        ["another chain", { chainId: chainId + 1n }],
+      ];
+      for (const [name, other] of elsewhere) {
+        const foreign = await encodeMessage(vault, act, other);
+        expect(foreign, name).to.not.equal(message);
+        const sig = pqLeg(foreign);
+        expect(ml_dsa65.verify(unhex(sig), unhex(foreign), pq.publicKey, { context: utf8(CONTEXT) }), name).to.equal(
+          true,
+        );
+        // The ECDSA leg is valid for the act submitted, so only the ML-DSA check stands in the way.
+        expect(await attempt(vault, act, ecdsaLeg(message), sig), name).to.equal("PqRejected");
+      }
+      expect(await state(vault)).to.deep.equal(before_);
+    });
+  });
+
+  describe("malformed and invalid ML-DSA-65 signatures, against an independent implementation", function () {
+    it("truncated, extended, bit-flipped in each of its three parts, and for a changed message: every one refused, and the independent verifier agrees on every verdict", async function () {
+      const before_ = await state(vault);
+      const act: Act = { to: recipient, amount: AMOUNT, nonce: before_.nonce, deadline: DEADLINE };
+      const message = await encodeMessage(vault, act);
+      const good = ethers.getBytes(pqLeg(message));
+      const flip = (at: number): string => {
+        const copy = Uint8Array.from(good);
+        copy[at] = copy[at]! ^ 0x01;
+        return ethers.hexlify(copy);
+      };
+      const cases: [string, string][] = [
+        ["one byte short", ethers.hexlify(good.slice(0, good.length - 1))],
+        ["one byte long", ethers.hexlify(ethers.concat([good, "0x00"]))],
+        ["empty", "0x"],
+        ["a bit flipped in the challenge (c~)", flip(0)],
+        ["a bit flipped in the response (z)", flip(48 + 1600)],
+        ["a bit flipped in the hint (h)", flip(48 + 3200 + 5)],
+        ["a bit flipped in the last byte", flip(good.length - 1)],
+        ["all 0xff", "0x" + "ff".repeat(ML_DSA_65_SIGNATURE_BYTES)],
+      ];
+      for (const [name, sig] of cases) {
+        let independent: boolean;
+        try {
+          independent = ml_dsa65.verify(unhex(sig), unhex(message), pq.publicKey, { context: utf8(CONTEXT) });
+        } catch {
+          independent = false; // the independent implementation refuses a wrong length by throwing
+        }
+        expect(independent, `${name}: the independent verifier`).to.equal(false);
+        expect(await attempt(vault, act, ecdsaLeg(message), sig), name).to.equal("PqRejected");
+      }
+      expect(await state(vault)).to.deep.equal(before_);
+      // CONTROL: the unmodified signature is accepted by both.
+      expect(ml_dsa65.verify(good, unhex(message), pq.publicKey, { context: utf8(CONTEXT) })).to.equal(true);
+      expect(await attempt(vault, act, ecdsaLeg(message), ethers.hexlify(good))).to.equal(null);
+    });
+  });
+
   describe("fail closed", function () {
+    it("every way the pinned verifier's code can be made to fail or lie is refused before it is asked: reverting, answering false, answering garbage, having no code", async function () {
+      const before_ = await state(vault);
+      const act: Act = { to: recipient, amount: AMOUNT, nonce: before_.nonce, deadline: DEADLINE };
+      const message = await encodeMessage(vault, act);
+      const original = await rpc<string>("eth_getCode", [verifierAddress, "latest"]);
+      const substitutes: [string, string][] = [
+        ["always reverts", "0x60006000fd"],
+        ["always answers false", "0x600060005260206000f3"],
+        ["answers 2, which is not true", "0x600260005260206000f3"],
+        ["answers with 31 bytes", "0x6001600052601f6000f3"],
+        ["no code at all", "0x"],
+      ];
+      for (const [name, code] of substitutes) {
+        await rpc("hardhat_setCode", [verifierAddress, code]);
+        try {
+          // With a REAL, valid signature: a failed verifier does not let it through, and does not let anything else.
+          expect(await attempt(vault, act, ecdsaLeg(message), pqLeg(message)), name).to.equal("IdentityChanged");
+          expect(await attempt(vault, act, ecdsaLeg(message), "0x"), name + ", classical only").to.equal(
+            "IdentityChanged",
+          );
+        } finally {
+          await rpc("hardhat_setCode", [verifierAddress, original]);
+        }
+      }
+      expect(await state(vault)).to.deep.equal(before_);
+    });
+
+    it("a replaced key blob is refused: the key the message names must still be the key that is there", async function () {
+      const before_ = await state(vault);
+      const act: Act = { to: recipient, amount: AMOUNT, nonce: before_.nonce, deadline: DEADLINE };
+      const message = await encodeMessage(vault, act);
+      const half = authorityAtBirth.pqKeyHandle1!;
+      const original = await rpc<string>("eth_getCode", [half, "latest"]);
+      await rpc("hardhat_setCode", [half, original.slice(0, -2) + (original.endsWith("00") ? "01" : "00")]);
+      try {
+        expect(await attempt(vault, act, ecdsaLeg(message), pqLeg(message))).to.equal("IdentityChanged");
+      } finally {
+        await rpc("hardhat_setCode", [half, original]);
+      }
+      expect(await state(vault)).to.deep.equal(before_);
+    });
+
+    it("MEASURED: the gas a spend uses, the least gas limit it completes under, and that anything less fails closed", async function () {
+      const fresh = await deployVault();
+      const used: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        const act: Act = { to: recipient, amount: UNIT * BigInt(i + 1), nonce: BigInt(i), deadline: DEADLINE };
+        const message = (await fresh.authorizationMessage(act.to, act.amount, act.nonce, act.deadline)) as string;
+        const tx = await fresh.spend(act.to, act.amount, act.nonce, act.deadline, ecdsaLeg(message), pqLeg(message));
+        used.push(Number((await tx.wait())!.gasUsed));
+      }
+      // The least gas limit one fixed spend completes under, by bisection on the simulated EVM.
+      const act: Act = { to: recipient, amount: UNIT, nonce: 6n, deadline: DEADLINE };
+      const message = (await fresh.authorizationMessage(act.to, act.amount, act.nonce, act.deadline)) as string;
+      const data = fresh.interface.encodeFunctionData("spend", [
+        act.to,
+        act.amount,
+        act.nonce,
+        act.deadline,
+        ecdsaLeg(message),
+        pqLeg(message),
+      ]);
+      const completes = async (gas: number): Promise<boolean> => {
+        try {
+          await ethers.provider.call({ to: await fresh.getAddress(), data, gasLimit: gas, from: signer.address });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      let low = 21_000;
+      let high = 4_000_000;
+      expect(await completes(high)).to.equal(true);
+      while (high - low > 1) {
+        const mid = (low + high) >> 1;
+        if (await completes(mid)) high = mid;
+        else low = mid;
+      }
+      // One below the least limit, sent for real: refused, nothing consumed. At it: accepted.
+      const before_ = await state(fresh);
+      expect(await attempt(fresh, act, ecdsaLeg(message), pqLeg(message), BigInt(low))).to.not.equal(null);
+      expect(await state(fresh)).to.deep.equal(before_);
+      expect(await attempt(fresh, act, ecdsaLeg(message), pqLeg(message), BigInt(high))).to.equal(null);
+
+      const artifact = JSON.parse(
+        fs.readFileSync(
+          `${HERE}/artifacts/${HERE}/contracts/VaultPqSpendClosurePrototype.sol/VaultPqSpendClosurePrototype.json`,
+          "utf8",
+        ),
+      ) as { deployedBytecode: string };
+      const measured = {
+        _WARNING:
+          "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+        schema: "gen2-pq-spend-closure/measurements.v1",
+        spend: {
+          transactions: used.length,
+          gasUsedMin: Math.min(...used),
+          gasUsedMax: Math.max(...used),
+          leastGasLimitThatCompletes: high,
+          calldataBytes: (data.length - 2) / 2,
+          authorizationMessageBytes: (message.length - 2) / 2,
+          mlDsa65SignatureBytes: ML_DSA_65_SIGNATURE_BYTES,
+        },
+        limits: {
+          eip7825TransactionGasCap: TX_GAS_CAP,
+          headroomUnderTheCap: TX_GAS_CAP - high,
+          spendsThatFitOneCapAtTheLeastLimit: Math.floor(TX_GAS_CAP / high),
+          closureRuntimeBytes: (artifact.deployedBytecode.length - 2) / 2,
+          eip170CodeSizeLimit: 24_576,
+        },
+      };
+      expect(high).to.be.lessThan(TX_GAS_CAP);
+      console.log("      " + JSON.stringify(measured.spend));
+      console.log("      " + JSON.stringify(measured.limits));
+      const text = JSON.stringify(measured, null, 2) + "\n";
+      if (!fs.existsSync(MEASUREMENTS_PATH)) fs.writeFileSync(MEASUREMENTS_PATH, text);
+      expect(fs.readFileSync(MEASUREMENTS_PATH, "utf8").split("\r\n").join("\n"), "the committed record").to.equal(
+        text,
+      );
+    });
+
     it("a verifier whose code is no longer the pinned code is not consulted: an always-true contract at its address gives nothing", async function () {
       const before_ = await state(vault);
       const act: Act = { to: recipient, amount: AMOUNT, nonce: before_.nonce, deadline: DEADLINE };

@@ -27,10 +27,11 @@ credential, and exactly one state-changing function, `spend`.
 - **`spend` is hybrid.** It takes effect only when the contract's own `ecrecover` matches the credential's secp256k1
   address **and** the pinned verifier accepts an ML-DSA-65 signature over the same message.
 - **The post-quantum signature covers the message, not a digest.** The construction is pure ML-DSA (FIPS 204) with a
-  context string, which section 5b of the requirement prefers. The verifier is handed the 372-byte message itself.
-- **The message is fixed-width and fixed-order**: a message type, the chain id, this contract, the verifier and its
-  code hash, the key handle and the code hashes of the key blobs, the credential, the asset, the recipient, the
-  amount, the nonce and the deadline.
+  context string, which section 5b of the requirement prefers. The verifier is handed the 436-byte message itself.
+- **The message is fixed-width and fixed-order**, seventeen fields: the operation (a message type), the
+  authorization role, the chain id, this contract and its own code hash, the verifier and its code hash, the key
+  handle and the code hashes of the key blobs, the credential, the asset, the recipient, the amount, the nonce and the
+  deadline. This contract is not a clone and has no factory or root, so its implementation identity is its own code.
 - **It fails closed.** If the verifier's code or a key blob is no longer what the message names, or the verifier
   reverts, runs out of gas or returns anything but `true`, the call reverts and the nonce is not consumed.
 
@@ -40,7 +41,8 @@ under the kernel build constraints: solc 0.8.24, optimizer 200 runs, the legacy 
 
 ## What the suite shows
 
-[`test/Gen2PqSpendClosure.test.ts`](test/Gen2PqSpendClosure.test.ts), 21 tests.
+[`test/Gen2PqSpendClosure.test.ts`](test/Gen2PqSpendClosure.test.ts), 27 tests. After every one of them, accepted or
+refused, the suite reads the authority back and requires it to be what it was at birth.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -48,12 +50,32 @@ under the kernel build constraints: solc 0.8.24, optimizer 200 runs, the legacy 
 | Classical-only authorization fails | With the ECDSA leg valid and every unsigned input valid: no second signature, the ECDSA signature reused, a classical attestation, zero bytes of the right length, a hash of the message, and a valid ML-DSA signature by another key are each refused by the post-quantum check. Nothing moves and no nonce is consumed |
 | The refusal is the ML-DSA check's | An ablation: the same contract built over a verifier that answers `true` to everything spends on ECDSA alone |
 | The path is hybrid | A valid ML-DSA signature with no ECDSA signature, or one by another key, is refused by the floor |
+| Missing, malformed and invalid signatures fail closed | Empty, one byte short, one byte long, a bit flipped in the challenge, the response, the hint and the last byte, all `0xff`: each refused, and an independent ML-DSA-65 implementation gives the same verdict on every one |
+| The message binds what it must | Each of the seventeen fields is read back at its own offset: operation, role, chain, deployment, implementation, verifier, key, credential, asset, recipient, amount, nonce, deadline |
 | Each field is bound by the post-quantum signature | With the ECDSA leg re-signed for the changed act, the post-quantum signature for the original act is refused: recipient, amount, deadline, nonce, and another instance with the same keys |
+| Cross-operation, cross-role, cross-chain | A real signature by the right key over a message that differs only in the operation, the role or the chain id is refused |
+| Rejected operations change nothing | After every refusal: the balance, the nonce and the whole authority are unchanged |
 | One construction | The right key over the right message under another context, the empty context, or as a signature over a digest of the message, is refused |
-| It fails closed | An always-true contract placed at the verifier's address gives nothing; a verification starved of gas refuses and consumes no nonce |
-| The message is canonical | An independent encoder produces the same 372 bytes |
+| It fails closed | A verifier made to revert, answer false, answer 2, answer 31 bytes, answer true to everything, or have no code is refused before it is asked, even with a real signature. A replaced key blob is refused. A verification starved of gas refuses and consumes no nonce |
+| The message is canonical | An independent encoder produces the same 436 bytes |
 
-Measured on the local simulated EVM: about 1.82 million gas for a spend. That is not a cost claim for any network.
+## Gas and limits, measured
+
+[`MEASUREMENTS.json`](MEASUREMENTS.json) is written by the suite and compared with a fresh measurement on every run.
+**Local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network. Base costs are not measured.**
+
+| Quantity | Value |
+| --- | --- |
+| Gas used by a spend, over 6 spends | 1,828,391 to 1,855,413 |
+| Least gas limit under which one fixed spend completes | 1,841,649. One less, sent for real, is refused and consumes no nonce |
+| Calldata of a spend | 3,684 bytes, of which the ML-DSA-65 signature is 3,309 |
+| Authorization message | 436 bytes |
+| EIP-7825 per-transaction gas cap | 16,777,216. Headroom at the least limit: 14,935,567 |
+| Closure runtime code | 4,609 bytes, against the 24,576-byte limit |
+
+Almost all of the gas is the verifier's. The spike records that verifier at about 1.54 million gas for a 32-byte
+message. Repricing risk is the spike's finding, not re-measured here: a spend whose verification no longer fits the
+gas it is sent with fails closed, as the starvation test shows, and does not fall back to anything.
 
 ## What this rests on
 
@@ -71,11 +93,13 @@ The ablation test executes the first line: the closure is worth exactly what its
 
 ## Where it stands on the matrix
 
-On the coverage matrix's own judgement, a path counts as verifying a post-quantum signature when four conditions
-hold. On this path three now do: the verifier is reached, the second factor cannot be absent, and the verifier is
-handed the message. The fourth does not: the verifier class is not registered as a sound post-quantum class, because
-registration needs the review PQR-3 and PQR-10 name. The suite asserts exactly that, so **the matrix still does not
-count this path as verified, and should not.** What is left is assurance, not code.
+The coverage matrix now carries this closure, in a section of its own, counted apart from every kernel. A path
+counts as verifying a post-quantum signature when four conditions hold. On this path three now do: the verifier is
+reached, in `spend`'s own body; the second factor cannot be absent; and the verifier is handed the message. The
+fourth does not: the verifier class is not registered as a sound post-quantum class, because registration needs the
+review PQR-3 and PQR-10 name. The matrix therefore reports the path as `EXPERIMENTAL_PQ_CHECK_UNREVIEWED`:
+implemented and executed, with an ML-DSA-65 verification answering, unreviewed. **It does not count the path as
+verified, and should not.** The kernels' count stays 0 of 59. What is left on this path is assurance, not code.
 
 | Thing | State |
 | --- | --- |

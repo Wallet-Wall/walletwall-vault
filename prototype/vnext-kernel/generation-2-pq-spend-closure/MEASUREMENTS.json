@@ -1,0 +1,20 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-spend-closure/measurements.v1",
+  "spend": {
+    "transactions": 6,
+    "gasUsedMin": 1828391,
+    "gasUsedMax": 1855413,
+    "leastGasLimitThatCompletes": 1841649,
+    "calldataBytes": 3684,
+    "authorizationMessageBytes": 436,
+    "mlDsa65SignatureBytes": 3309
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCap": 14935567,
+    "spendsThatFitOneCapAtTheLeastLimit": 9,
+    "closureRuntimeBytes": 4609,
+    "eip170CodeSizeLimit": 24576
+  }
+}
