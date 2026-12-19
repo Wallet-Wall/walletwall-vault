@@ -701,7 +701,12 @@ describe("Generation-2 post-quantum spend closure — one path, actually enforce
       console.log("      " + JSON.stringify(measured.spend));
       console.log("      " + JSON.stringify(measured.limits));
       const text = JSON.stringify(measured, null, 2) + "\n";
-      if (!fs.existsSync(MEASUREMENTS_PATH)) fs.writeFileSync(MEASUREMENTS_PATH, text);
+      // Created only if absent, in one step: a check followed by a write would race with the file system.
+      try {
+        fs.writeFileSync(MEASUREMENTS_PATH, text, { flag: "wx" });
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      }
       expect(fs.readFileSync(MEASUREMENTS_PATH, "utf8").split("\r\n").join("\n"), "the committed record").to.equal(
         text,
       );
