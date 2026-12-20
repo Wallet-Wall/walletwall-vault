@@ -21,6 +21,7 @@ import {
   TD1_RECEIPT_REL,
   boundMeasurementHashes,
   buildDecisionReceipt,
+  asMeasuredUnderHostRevision,
   checkContextFresh,
   decideTrustTarget,
   expectedChainCalls,
@@ -55,7 +56,10 @@ const PAUSE =
 
 describe("SP1-TD1 decision receipt", function () {
   before(function () {
-    CTX = readDecisionContext();
+    // The context the validator judges: as of the subject SP1-TD1's evidence measured. That is the checkout itself
+    // while it holds that subject, and the same view under a recorded host revision of the first designation, which
+    // changes zkvm/host/Cargo.lock only (scripts/lib/sp1-host-revision.ts; the last suite in this file).
+    CTX = asMeasuredUnderHostRevision(readDecisionContext());
   });
 
   describe("the committed receipt", function () {
@@ -156,7 +160,9 @@ describe("SP1-TD1 decision receipt", function () {
     });
 
     it("refuses a checkout whose HEAD records other zkvm trees than the subject, or none", function () {
-      expect(CTX.gitTrees).to.deep.equal({
+      // The checkout holds the measured subject, or a recorded host revision of the first designation: the receipt is
+      // then judged as of the subject its evidence measured (asMeasuredUnderHostRevision).
+      expect(asMeasuredUnderHostRevision(CTX).gitTrees).to.deep.equal({
         guest: CTX.inputs.subject.zkvmGuestTree,
         host: CTX.inputs.subject.zkvmHostTree,
       });
@@ -2348,5 +2354,54 @@ describe("SP1-TD1 decision receipt", function () {
       const missing = tokens.filter((t) => !evidence.includes(t.toLowerCase().replace(/^0x/, "")));
       expect(missing).to.deep.equal([]);
     });
+  });
+});
+
+describe("SP1-TD1 decision receipt — under a recorded host revision", function () {
+  let RAW: DecisionContext;
+  const raw = (): DecisionContext => clone(RAW);
+  before(function () {
+    RAW = readDecisionContext();
+  });
+
+  it("the checkout holds a recorded host revision of the first designation, and the receipt is judged as of the measured subject", function () {
+    const revisions = RAW.hostRevisions ?? [];
+    expect(revisions.map((r) => r.designation.id)).to.include("mldsa65-withdrawal-d1");
+    // The checkout itself is no longer the measured subject: only zkvm/host/Cargo.lock differs, so the host tree does.
+    expect(RAW.gitTrees.guest).to.equal(RAW.inputs.subject.zkvmGuestTree);
+    expect(RAW.gitTrees.host).to.not.equal(RAW.inputs.subject.zkvmHostTree);
+    expect(validateCommittedDecisionReceipt(committed(), raw())).to.deep.equal([]);
+    // Without the recorded revision the same checkout is a moved subject, refused as before.
+    const unrecorded = { ...raw(), hostRevisions: [] };
+    expect(asMeasuredUnderHostRevision(unrecorded)).to.equal(unrecorded);
+    const errors = validateCommittedDecisionReceipt(committed(), unrecorded).join("\n");
+    expect(errors).to.match(/stale: HEAD:zkvm\/host is [0-9a-f]{40}, not the subject's /);
+    expect(errors).to.match(/a guest change needs a new designation/);
+  });
+
+  it("only the latest revision's exact subject is taken as measured: anything else that moved is still refused", function () {
+    const cases: [string, (c: DecisionContext) => void][] = [
+      ["another guest tree at HEAD", (c) => (c.gitTrees.guest = "77".repeat(20))],
+      ["another host tree at HEAD", (c) => (c.gitTrees.host = "78".repeat(20))],
+      ["a source file changed on disk", (c) => (c.workingTreeManifest[0].sha256 = "f".repeat(64))],
+      [
+        "a source file added on disk",
+        (c) => c.workingTreeManifest.push({ path: "zkvm/host/src/x.rs", sha256: "e".repeat(64) }),
+      ],
+      [
+        "a revision that names another guest",
+        (c) => ((c.hostRevisions ?? [])[0].subject.zkvmGuestTree = "79".repeat(20)),
+      ],
+      [
+        "a revision of another designation",
+        (c) => ((c.hostRevisions ?? [])[0].designation.id = "mldsa65-withdrawal-d2"),
+      ],
+    ];
+    for (const [label, change] of cases) {
+      const c = raw();
+      change(c);
+      expect(asMeasuredUnderHostRevision(c), label).to.equal(c);
+      expect(checkContextFresh(asMeasuredUnderHostRevision(c)).join("\n"), label).to.match(/^stale: /m);
+    }
   });
 });

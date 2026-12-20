@@ -38,6 +38,7 @@ import {
 } from "./sp1-circuit-acquisition";
 import { PROVING_ARCHIVES_DIR, archiveRecordsIn } from "./sp1-circuit-archive";
 import { latestDesignation, readDesignations, type ProgramDesignation } from "./sp1-designation";
+import { observedHostLockIsHeld, readHostRevisions } from "./sp1-host-revision";
 import {
   PROOF_EXERCISES_DIR,
   ROTATION_DELAY_SECONDS,
@@ -400,7 +401,12 @@ export function provingArtifactsObservationErrors(
     errors.push(`the observation was not made by ${MEASURE_SCRIPT_REL} as committed: re-measure`);
   }
   const lockBytes = readFileSync(resolve(repoRoot, HOST_LOCK_REL));
-  if (obs?.lockfile?.path !== HOST_LOCK_REL || obs.lockfile.sha256 !== sha256(lockBytes)) {
+  // The lockfile it measured, or the one a recorded host revision revised: each crate it read is still checked below
+  // against the checkout's lockfile, by version and checksum.
+  if (
+    obs?.lockfile?.path !== HOST_LOCK_REL ||
+    !observedHostLockIsHeld(obs.lockfile.sha256, sha256(lockBytes), readHostRevisions(repoRoot))
+  ) {
     errors.push(`the observation measured another ${HOST_LOCK_REL}: re-measure`);
   }
   const locked = lockedCrates(lockBytes.toString("utf8"));

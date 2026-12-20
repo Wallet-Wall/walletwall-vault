@@ -1,0 +1,2246 @@
+{
+  "schema": "walletwall.sp1-host-lockfile-advisories.v1",
+  "note": "What was assessed and why, for the RustSec findings that remain in zkvm/host/Cargo.lock after host revision mldsa65-withdrawal-d1-h1 of designation mldsa65-withdrawal-d1, and for the three companion lockfiles. Not a security waiver and not a fix: every finding below is still locked. Derived by scripts/generate-sp1-host-advisories.ts from the observation, the claims in scripts/lib/sp1-host-advisories.ts and the repository; never hand-edit it. See docs/SP1_Host_Lockfile_Advisories.md.",
+  "ownerDecision": {
+    "HOST_LOCKFILE_REMEDIATION": "HOST_REVISION_WITH_PROGRAM_IDENTITY_UNCHANGED",
+    "designation": "mldsa65-withdrawal-d1",
+    "hostRevision": "mldsa65-withdrawal-d1-h1",
+    "decidedOn": "2026-12-19",
+    "replaces": {
+      "HOST_LOCKFILE_REMEDIATION": "DEFER_TO_NEXT_PROGRAM_REBUILD",
+      "decidedOn": "2026-10-16"
+    },
+    "scope": "zkvm/host/Cargo.lock under designation mldsa65-withdrawal-d1, as host revision mldsa65-withdrawal-d1-h1: the host's dependencies are revised without a program rebuild, and the guest, the ELF and the program identity are the designation's. Nothing that remains locked is accepted, waived or deferred by this record",
+    "riskAcceptance": "NONE",
+    "source": "owner brief SECURITY-09 of 2026-12-19: take the host-only remediation to merge readiness where the program identity is unchanged, without suppressing a finding or inheriting a risk acceptance. It takes effect when the owner merges the revision; until then DEFER_TO_NEXT_PROGRAM_REBUILD (2026-10-16) is what main records"
+  },
+  "subject": {
+    "hostRevision": {
+      "id": "mldsa65-withdrawal-d1-h1",
+      "path": "evidence/zk/sp1/host-revisions/mldsa65-withdrawal-d1-h1.json",
+      "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+      "hostCargoLockSha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707",
+      "sha256": "4766f7283c8e9f0198b1070ea4621f3e29c1b144d650ff14ef46cab354bbbe87"
+    },
+    "designation": {
+      "id": "mldsa65-withdrawal-d1",
+      "sequence": 1,
+      "path": "evidence/zk/sp1/designations/mldsa65-withdrawal-d1.json",
+      "sha256": "8a491628d559a23a38537cd54030df271d2fc18728830d85dd9ffc25117cdb17",
+      "zkvmHostTree": "30f72596c430974bf8113892bf41c26dce3629f3",
+      "zkvmGuestTree": "f61fdc6c8785df742857574c5dbf47aa62283c49",
+      "guestCargoLockSha256": "87ae1246c7cf2691ab135e0ad8ee79167e23d80aad386b531f7381e9d80f9f48",
+      "elfSha256": "2adddae753011fb08e30127e38befe99c0092c956e01bf4486ca81827a632d8a",
+      "programVKey": "0x0001a4c62de43425bce9febc352a74acc01bac70c02d8acedc09085c4eb8c2dc",
+      "identity": "0xf3c63083eba01e6833512ed1a6067bf5f99a8ade2393a5429b79af64289f16c8"
+    },
+    "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+    "files": [
+      {
+        "path": "zkvm/host/Cargo.lock",
+        "sha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707"
+      },
+      {
+        "path": "zkvm/host/Cargo.toml",
+        "sha256": "089135867c60e92702dc25c337f5c166eeadb4df8d43cc6222868e9d4b269189"
+      },
+      {
+        "path": "zkvm/host/build.rs",
+        "sha256": "2e2a657ab94d9ba021af0a19879f74467b32b9041b429bcd9cc86e1e53451094"
+      },
+      {
+        "path": "zkvm/host/src/main.rs",
+        "sha256": "cc33889d7ce20774b9ba1e837014db47094086b75cd4c18646078f7d6b083ccd"
+      }
+    ],
+    "lockfile": {
+      "path": "zkvm/host/Cargo.lock",
+      "sha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707",
+      "packages": 526
+    },
+    "boundEvidence": [
+      {
+        "path": "evidence/zk/sp1-td1/decision-receipt.json",
+        "sha256": "ec0de76770e7ce19744ff4457618eb9e16b227cdd594b70adec31cd5290b28f3"
+      },
+      {
+        "path": "evidence/zk/sp1-impl/proving-availability.json",
+        "sha256": "e7e712b7224d5d136b79122d54057d89408b670a870757c11ee3e91eeacf65ad"
+      }
+    ]
+  },
+  "build": {
+    "sp1Requirements": {
+      "sp1-build": "=6.3.1",
+      "sp1-sdk": "=6.3.1"
+    },
+    "sp1Locked": {
+      "sp1-build": "6.3.1",
+      "sp1-prover": "6.3.1",
+      "sp1-sdk": "6.3.1"
+    },
+    "sp1SdkFeatures": [
+      "blocking",
+      "default"
+    ],
+    "provers": {
+      "selectable": [
+        "cpu (default)",
+        "light",
+        "mock"
+      ],
+      "refused": [
+        "cuda (panics: feature off)",
+        "network (panics: feature off)"
+      ]
+    },
+    "hostCommands": [
+      "acvp-execute",
+      "acvp-vkey",
+      "execute",
+      "prove",
+      "vkey"
+    ],
+    "proofSystems": [
+      "groth16"
+    ],
+    "circuit": {
+      "version": "v6.1.0",
+      "provingAvailability": "SELF_HOSTED_PATH_EXERCISED",
+      "walletWallArchives": 1,
+      "walletWallProofExercises": 2,
+      "sp1DownloadsWhenAbsent": true
+    }
+  },
+  "assessment": {
+    "observation": {
+      "path": "evidence/zk/sp1-impl/host-revisions/mldsa65-withdrawal-d1-h1/host-advisories-developer-workstation.raw.json",
+      "sha256": "129af3901ba2cd8a4b9e9fb34485895457fc375e8f26147b9ebd9baf7cf892ad",
+      "measuredAtUtc": "2026-12-19T22:09:35Z",
+      "host": "developer-workstation"
+    },
+    "tools": {
+      "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+      "cargoAudit": "cargo-audit-audit 0.22.2"
+    },
+    "database": {
+      "lastCommit": "c5d0516f42507460e57f18636b3dccc07e4344cb",
+      "lastUpdated": "2026-12-19T15:52:15+01:00",
+      "advisoryCount": 1663
+    },
+    "yankedSource": "https://index.crates.io/ (cargo audit ran with --no-yanked; an index that does not answer fails the measurement)",
+    "counts": {
+      "findings": 11,
+      "vulnerabilities": 2,
+      "warnings": 9,
+      "byKind": {
+        "vulnerability": 2,
+        "unsound": 2,
+        "yanked": 0,
+        "unmaintained": 7,
+        "notice": 0
+      },
+      "byBucket": {
+        "MUST_FIX_BEFORE_REAL_PROVING": 1,
+        "SHOULD_FIX_BEFORE_PRODUCTION": 0,
+        "NOT_REACHABLE_OR_UPSTREAM_ONLY": 10,
+        "UNASSESSED": 0
+      },
+      "compiled": 11
+    },
+    "dependencyStatus": "NOT_DEPENDENCY_SAFE",
+    "dependencyStatusMeaning": "derived from the measured findings alone: NOT_DEPENDENCY_SAFE while any RustSec vulnerability or unsoundness is locked in zkvm/host/Cargo.lock, whatever its bucket. A valid assessment records what was assessed and why; it does not make a vulnerable dependency non-vulnerable."
+  },
+  "buckets": {
+    "MUST_FIX_BEFORE_REAL_PROVING": [
+      "RUSTSEC-2026-0387 crypto-bigint@0.5.5"
+    ],
+    "SHOULD_FIX_BEFORE_PRODUCTION": [],
+    "NOT_REACHABLE_OR_UPSTREAM_ONLY": [
+      "RUSTSEC-2026-0344 ruzstd@0.8.3",
+      "RUSTSEC-2026-0002 lru@0.12.5",
+      "RUSTSEC-2026-0253 lru@0.12.5",
+      "RUSTSEC-2021-0139 ansi_term@0.12.1",
+      "RUSTSEC-2025-0141 bincode@1.3.3",
+      "RUSTSEC-2026-0543 chrono@0.4.45",
+      "RUSTSEC-2025-0119 number_prefix@0.4.0",
+      "RUSTSEC-2024-0436 paste@1.0.15",
+      "RUSTSEC-2026-0173 proc-macro-error2@2.0.1",
+      "RUSTSEC-2025-0134 rustls-pemfile@2.2.0"
+    ]
+  },
+  "findings": [
+    {
+      "key": "RUSTSEC-2026-0387 crypto-bigint@0.5.5",
+      "id": "RUSTSEC-2026-0387",
+      "kind": "vulnerability",
+      "crate": "crypto-bigint",
+      "version": "0.5.5",
+      "advisory": {
+        "title": "Multiple timing variability issues in operations intended to be constant-time",
+        "date": "2026-10-23",
+        "categories": [
+          "crypto-failure"
+        ],
+        "cvss": null,
+        "informational": null,
+        "withdrawn": null,
+        "patched": [
+          ">=0.7.6"
+        ],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/RustCrypto/crypto-bigint/pull/1365"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "elliptic-curve@0.13.8"
+        ],
+        "pathToRoot": [
+          "crypto-bigint@0.5.5",
+          "elliptic-curve@0.13.8",
+          "ecdsa@0.16.9",
+          "k256@0.13.4",
+          "sp1-curves@6.3.1",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "REACHABLE",
+      "reachableInFrozenProvingPath": true,
+      "precondition": "an affected operation (subtraction, zero counting, division, Montgomery multiplication, limb equality, inversion) on a secret integer, with the timing observable",
+      "exploit": "secret-dependent branches may leak intermediate values through timing or microarchitectural side channels",
+      "rationale": "crypto-bigint 0.5.5 is compiled through elliptic-curve 0.13.8, which k256 and p256 use for sp1-curves' point decompression and sp1-core-executor's ecrecover hooks; this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. Every fixed release is 0.7.x, which elliptic-curve 0.13 cannot use",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": true,
+        "blockedBy": "elliptic-curve v0.13.8 requires crypto-bigint = \"^0.5\"",
+        "lockfileOnly": false,
+        "lowestPatched": "0.7.9",
+        "noPatchedRelease": false
+      },
+      "bucket": "MUST_FIX_BEFORE_REAL_PROVING",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2026-0344 ruzstd@0.8.3",
+      "id": "RUSTSEC-2026-0344",
+      "kind": "vulnerability",
+      "crate": "ruzstd",
+      "version": "0.8.3",
+      "advisory": {
+        "title": "Decompression bomb in `ruzstd`: a tiny input can exhaust memory (OOM)",
+        "date": "2026-10-11",
+        "categories": [
+          "denial-of-service"
+        ],
+        "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+        "informational": null,
+        "withdrawn": null,
+        "patched": [
+          ">=0.9.1"
+        ],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/KillingSpark/zstd-rs/commit/d3907c960ca4a1aa44cc38340137c5679dd98f5a"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "object@0.37.3"
+        ],
+        "pathToRoot": [
+          "ruzstd@0.8.3",
+          "object@0.37.3",
+          "backtrace@0.3.76",
+          "sp1-recursion-compiler@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "PRECONDITION_ABSENT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "decoding attacker-controlled zstd input",
+      "exploit": "a crafted .zst under 128 KB allocates gigabytes (out-of-memory denial of service)",
+      "rationale": "ruzstd is compiled because sp1-core-executor enables object's default compression feature, but its decoder is reached only through object's section decompression, which no crate here calls: sp1-core-executor only writes ELF dumps, and backtrace decompresses debug sections itself, with its zstd path behind its own ruzstd feature, which is off",
+      "condition": null,
+      "evidence": [
+        "SF_OBJECT_RUZSTD_ONLY_IN_DECOMPRESS",
+        "SF_OBJECT_DECOMPRESS_ONLY_VIA_UNCOMPRESSED_DATA",
+        "SF_OBJECT_DECOMPRESSION_UNUSED",
+        "SF_EXECUTOR_WRITES_ELF_ONLY",
+        "F_BACKTRACE_NO_RUZSTD",
+        "A_LOCK_BACKTRACE_WITHOUT_RUZSTD"
+      ],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": true,
+        "blockedBy": "object v0.37.3 requires ruzstd = \"^0.8.1\"",
+        "lockfileOnly": false,
+        "lowestPatched": "0.9.1",
+        "noPatchedRelease": false
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2026-0002 lru@0.12.5",
+      "id": "RUSTSEC-2026-0002",
+      "kind": "unsound",
+      "crate": "lru",
+      "version": "0.12.5",
+      "advisory": {
+        "title": "`IterMut` violates Stacked Borrows by invalidating internal pointer",
+        "date": "2026-01-07",
+        "categories": [
+          "memory-corruption"
+        ],
+        "cvss": null,
+        "informational": "unsound",
+        "withdrawn": null,
+        "patched": [
+          ">=0.16.3"
+        ],
+        "unaffected": [
+          "<0.9.0"
+        ],
+        "functions": null,
+        "url": "https://github.com/jeromefroe/lru-rs/pull/224"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "sp1-prover@6.3.1"
+        ],
+        "pathToRoot": [
+          "lru@0.12.5",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "PRECONDITION_ABSENT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "calling LruCache::iter_mut",
+      "exploit": "a Stacked Borrows violation in IterMut (undefined behaviour for code that iterates mutably)",
+      "rationale": "sp1-prover, lru's only dependent, keeps two caches and never calls iter_mut",
+      "condition": null,
+      "evidence": [
+        "SF_LRU_ONLY_IN_TWO_CACHES",
+        "SF_PROVER_NO_ITER_MUT_OR_POP"
+      ],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": true,
+        "blockedBy": "sp1-prover v6.3.1 requires lru = \"^0.12.4\"",
+        "lockfileOnly": false,
+        "lowestPatched": "0.16.3",
+        "noPatchedRelease": false
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2026-0253 lru@0.12.5",
+      "id": "RUSTSEC-2026-0253",
+      "kind": "unsound",
+      "crate": "lru",
+      "version": "0.12.5",
+      "advisory": {
+        "title": "Potential use-after-free due to lack of panic safety in `LruCache::pop()`",
+        "date": "2026-05-12",
+        "categories": [
+          "memory-corruption"
+        ],
+        "cvss": null,
+        "informational": "unsound",
+        "withdrawn": null,
+        "patched": [
+          ">=0.18.2"
+        ],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/jeromefroe/lru-rs/pull/238"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "sp1-prover@6.3.1"
+        ],
+        "pathToRoot": [
+          "lru@0.12.5",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "PRECONDITION_ABSENT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "LruCache::pop with a key whose Drop panics, the panic caught by catch_unwind",
+      "exploit": "a use-after-free or double free on a later eviction (memory corruption)",
+      "rationale": "sp1-prover never calls pop on its caches, never catches an unwind, and its cache keys have no Drop impl",
+      "condition": null,
+      "evidence": [
+        "SF_LRU_ONLY_IN_TWO_CACHES",
+        "SF_PROVER_NO_ITER_MUT_OR_POP",
+        "SF_PROVER_NO_CATCH_UNWIND",
+        "SF_LRU_KEYS_WITHOUT_DROP"
+      ],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": true,
+        "blockedBy": "sp1-prover v6.3.1 requires lru = \"^0.12.4\"",
+        "lockfileOnly": false,
+        "lowestPatched": "0.18.2",
+        "noPatchedRelease": false
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2021-0139 ansi_term@0.12.1",
+      "id": "RUSTSEC-2021-0139",
+      "kind": "unmaintained",
+      "crate": "ansi_term",
+      "version": "0.12.1",
+      "advisory": {
+        "title": "ansi_term is Unmaintained",
+        "date": "2021-08-18",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/ogham/rust-ansi-term/issues/72"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "tracing-forest@0.1.6"
+        ],
+        "pathToRoot": [
+          "ansi_term@0.12.1",
+          "tracing-forest@0.1.6",
+          "slop-utils@6.3.1",
+          "slop-basefold@6.3.1",
+          "slop-basefold-prover@6.3.1",
+          "slop-jagged@6.3.1",
+          "slop-whir@6.3.1",
+          "sp1-hypercube@6.3.1",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "ansi_term is Unmaintained (unmaintained; informational)",
+      "rationale": "linked via tracing-forest@0.1.6 <- slop-utils@6.3.1 <- slop-basefold@6.3.1 <- slop-basefold-prover@6.3.1 <- slop-jagged@6.3.1 <- slop-whir@6.3.1 <- sp1-hypercube@6.3.1 <- sp1-core-executor@6.3.1 <- sp1-core-executor-runner@6.3.1 <- sp1-core-machine@6.3.1 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2025-0141 bincode@1.3.3",
+      "id": "RUSTSEC-2025-0141",
+      "kind": "unmaintained",
+      "crate": "bincode",
+      "version": "1.3.3",
+      "advisory": {
+        "title": "Bincode is unmaintained",
+        "date": "2025-12-16",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://git.sr.ht/~stygianentity/bincode/tree/v3.0/item/README.md"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "sp1-core-executor-runner-binary@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-primitives@6.3.1",
+          "sp1-prover-types@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-recursion-circuit@6.3.1",
+          "sp1-recursion-gnark-ffi@6.3.1",
+          "sp1-sdk@6.3.1",
+          "sp1-verifier@6.3.1"
+        ],
+        "pathToRoot": [
+          "bincode@1.3.3",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "Bincode is unmaintained (unmaintained; informational)",
+      "rationale": "linked via sp1-core-executor@6.3.1 <- sp1-core-executor-runner@6.3.1 <- sp1-core-machine@6.3.1 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2026-0543 chrono@0.4.45",
+      "id": "RUSTSEC-2026-0543",
+      "kind": "unmaintained",
+      "crate": "chrono",
+      "version": "0.4.45",
+      "advisory": {
+        "title": "chrono is unmaintained",
+        "date": "2026-09-14",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/chronotope/chrono/issues/1768"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "sp1-build@6.3.1",
+          "sp1-prover-types@6.3.1"
+        ],
+        "pathToRoot": [
+          "chrono@0.4.45",
+          "sp1-build@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "chrono is unmaintained (unmaintained; informational)",
+      "rationale": "linked via sp1-build@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2025-0119 number_prefix@0.4.0",
+      "id": "RUSTSEC-2025-0119",
+      "kind": "unmaintained",
+      "crate": "number_prefix",
+      "version": "0.4.0",
+      "advisory": {
+        "title": "number_prefix crate is unmaintained",
+        "date": "2025-11-17",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/ogham/rust-number-prefix/pull/8"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "indicatif@0.17.11"
+        ],
+        "pathToRoot": [
+          "number_prefix@0.4.0",
+          "indicatif@0.17.11",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "number_prefix crate is unmaintained (unmaintained; informational)",
+      "rationale": "linked via indicatif@0.17.11 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2024-0436 paste@1.0.15",
+      "id": "RUSTSEC-2024-0436",
+      "kind": "unmaintained",
+      "crate": "paste",
+      "version": "1.0.15",
+      "advisory": {
+        "title": "paste - no longer maintained",
+        "date": "2024-10-07",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/dtolnay/paste"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "PROC_MACRO",
+        "directDependents": [
+          "rrs-succinct@0.2.0"
+        ],
+        "pathToRoot": [
+          "paste@1.0.15",
+          "rrs-succinct@0.2.0",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "paste - no longer maintained (unmaintained; informational)",
+      "rationale": "a procedural macro (it runs only while compiling), used via rrs-succinct@0.2.0 <- sp1-core-executor@6.3.1 <- sp1-core-executor-runner@6.3.1 <- sp1-core-machine@6.3.1 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2026-0173 proc-macro-error2@2.0.1",
+      "id": "RUSTSEC-2026-0173",
+      "kind": "unmaintained",
+      "crate": "proc-macro-error2",
+      "version": "2.0.1",
+      "advisory": {
+        "title": "proc-macro-error2 is unmaintained",
+        "date": "2026-06-07",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/GnomedDev/proc-macro-error-2/issues/17"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "PROC_MACRO_ONLY",
+        "directDependents": [
+          "dynasm@3.2.1"
+        ],
+        "pathToRoot": [
+          "proc-macro-error2@2.0.1",
+          "dynasm@3.2.1",
+          "dynasmrt@3.2.1",
+          "sp1-jit@6.3.1",
+          "sp1-core-executor@6.3.1",
+          "sp1-core-executor-runner@6.3.1",
+          "sp1-core-machine@6.3.1",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "proc-macro-error2 is unmaintained (unmaintained; informational)",
+      "rationale": "only by procedural macros (compile time only), via dynasm@3.2.1 <- dynasmrt@3.2.1 <- sp1-jit@6.3.1 <- sp1-core-executor@6.3.1 <- sp1-core-executor-runner@6.3.1 <- sp1-core-machine@6.3.1 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    },
+    {
+      "key": "RUSTSEC-2025-0134 rustls-pemfile@2.2.0",
+      "id": "RUSTSEC-2025-0134",
+      "kind": "unmaintained",
+      "crate": "rustls-pemfile",
+      "version": "2.2.0",
+      "advisory": {
+        "title": "rustls-pemfile is unmaintained",
+        "date": "2025-11-28",
+        "categories": [],
+        "cvss": null,
+        "informational": "unmaintained",
+        "withdrawn": null,
+        "patched": [],
+        "unaffected": [],
+        "functions": null,
+        "url": "https://github.com/rustls/pemfile/issues/61"
+      },
+      "compiled": true,
+      "dependency": {
+        "role": "LINKED",
+        "directDependents": [
+          "tonic@0.12.3"
+        ],
+        "pathToRoot": [
+          "rustls-pemfile@2.2.0",
+          "tonic@0.12.3",
+          "sp1-prover@6.3.1",
+          "sp1-sdk@6.3.1",
+          "mldsa65-host@0.1.0"
+        ]
+      },
+      "reachability": "NO_KNOWN_DEFECT",
+      "reachableInFrozenProvingPath": false,
+      "precondition": "none: RustSec reports no vulnerability",
+      "exploit": "rustls-pemfile is unmaintained (unmaintained; informational)",
+      "rationale": "linked via tonic@0.12.3 <- sp1-prover@6.3.1 <- sp1-sdk@6.3.1 <- mldsa65-host@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+      "condition": null,
+      "evidence": [],
+      "fix": {
+        "compatibleVersion": null,
+        "alsoChanges": [],
+        "upstreamBlocked": false,
+        "blockedBy": null,
+        "lockfileOnly": false,
+        "lowestPatched": null,
+        "noPatchedRelease": true
+      },
+      "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+      "disposition": "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "A_HOST_MANIFEST",
+      "kind": "assumption",
+      "statement": "zkvm/host/Cargo.toml has only [package], [[bin]], [dependencies] (sp1-sdk, serde, serde_json, hex, anyhow) and [build-dependencies] (sp1-build): no [features], [target.*], [patch], [replace], [workspace] or [profile] table",
+      "holds": true,
+      "observed": "tables package, [[bin]], dependencies, build-dependencies; dependencies anyhow, hex, serde, serde_json, sp1-sdk; build-dependencies sp1-build"
+    },
+    {
+      "id": "A_SP1_SDK_FEATURES",
+      "kind": "assumption",
+      "statement": "sp1-sdk is required as \"=6.3.1\" with features [\"blocking\"] and its default features, and sp1-build as \"=6.3.1\": the network, cuda and native-gnark features are not requested",
+      "holds": true,
+      "observed": "sp1-sdk = {\"version\":\"=6.3.1\",\"features\":[\"blocking\"]}; sp1-build = \"=6.3.1\""
+    },
+    {
+      "id": "A_LOCK_NO_NETWORK_CRATES",
+      "kind": "assumption",
+      "statement": "zkvm/host/Cargo.lock pins none of the crates only sp1-sdk's network feature adds (alloy-signer, alloy-signer-aws, alloy-signer-local, aws-config, aws-sdk-kms, backoff, reqwest-middleware, twirp, zstd)",
+      "holds": true,
+      "observed": "none of alloy-signer, alloy-signer-aws, alloy-signer-local, aws-config, aws-sdk-kms, backoff, reqwest-middleware, twirp, zstd is locked"
+    },
+    {
+      "id": "A_LOCK_NO_CUDA",
+      "kind": "assumption",
+      "statement": "zkvm/host/Cargo.lock pins no sp1-cuda: the CUDA prover is not compiled",
+      "holds": true,
+      "observed": "none of sp1-cuda is locked"
+    },
+    {
+      "id": "A_LOCK_NO_AWS_LC",
+      "kind": "assumption",
+      "statement": "zkvm/host/Cargo.lock pins no aws-lc-rs or aws-lc-sys: ring is the only rustls crypto provider",
+      "holds": true,
+      "observed": "none of aws-lc-rs, aws-lc-sys is locked"
+    },
+    {
+      "id": "A_LOCK_NO_BROTLI",
+      "kind": "assumption",
+      "statement": "zkvm/host/Cargo.lock pins no brotli or brotli-decompressor: rustls's brotli feature cannot be on",
+      "holds": true,
+      "observed": "none of brotli, brotli-decompressor is locked"
+    },
+    {
+      "id": "A_LOCK_BACKTRACE_WITHOUT_RUZSTD",
+      "kind": "assumption",
+      "statement": "in zkvm/host/Cargo.lock object is ruzstd's only dependent: backtrace does not depend on it, so backtrace's own zstd path is off",
+      "holds": true,
+      "observed": "ruzstd's dependents: object@0.37.3"
+    },
+    {
+      "id": "A_HOST_SOURCE",
+      "kind": "assumption",
+      "statement": "zkvm/host/src/main.rs (comments stripped) proves only with .groth16() (once), never .plonk(), .compressed() or .core(), selects its prover with ProverClient::from_env(), and names no network or CUDA prover and no circuit install",
+      "holds": true,
+      "observed": ".groth16() 1x; other proof kinds: none; network/cuda/install names: none; ProverClient::from_env(): yes"
+    },
+    {
+      "id": "A_NO_PROVING_WITHOUT_ARCHIVE",
+      "kind": "assumption",
+      "statement": "proving availability is OWNER_DOWNLOAD_REQUIRED (no WalletWall archive record, no local copy), ARCHIVED_VERIFIED_UNEXERCISED (exactly the one archive record the acquisition lane admitted, SP1-PA2B, and no proof-exercise record) or SELF_HOSTED_PATH_EXERCISED (that archive record plus proof-exercise records, each derived from a run through the archive-only gate, SP1-PA3A: every record on disk named by the availability record both as an accepted exercise and as a witness of the exercised path, and no other, the availability record's own validator accepting each, SP1-PA3D0), never an unverified local copy where SP1 reads; the self-hosted path proves only from a verified archive through that gate, which never lets SP1 download the circuit, and it is exercised only as the committed proof-exercise records say",
+      "holds": true,
+      "observed": "status SELF_HOSTED_PATH_EXERCISED; archive records 1 recorded, 1 on disk (the accepted evidence/zk/sp1-impl/proving-archives/v6.1.0-groth16.json); proof-exercise records 2 recorded, 2 on disk (each accepted and a witness: evidence/zk/sp1-impl/proof-exercises/mldsa65-withdrawal-d1.json, evidence/zk/sp1-impl/proof-exercises/mldsa65-withdrawal-d1.v2.45aa26274d265d3f.json); self-hosted path exercised true; proves only from an archive: yes"
+    },
+    {
+      "id": "F_SP1_SDK_NO_NETWORK",
+      "kind": "feature",
+      "statement": "sp1-sdk is built with blocking and without network, cuda, groth16-cuda, native-gnark or reserved-capacity",
+      "holds": true,
+      "observed": "sp1-sdk 6.3.1 features: blocking, default"
+    },
+    {
+      "id": "F_REQWEST_HTTP1_ONLY",
+      "kind": "feature",
+      "statement": "reqwest is built with rustls and without http2 or http3: it speaks HTTP/1.1 only and never opens QUIC",
+      "holds": true,
+      "observed": "reqwest 0.12.28 features: __rustls, __rustls-ring, __tls, rustls-tls, rustls-tls-webpki-roots, rustls-tls-webpki-roots-no-provider, stream"
+    },
+    {
+      "id": "F_RUSTLS_NO_BROTLI",
+      "kind": "feature",
+      "statement": "rustls is built without its brotli certificate-decompression feature",
+      "holds": true,
+      "observed": "rustls 0.23.46 features: log, logging, ring, std, tls12"
+    },
+    {
+      "id": "F_RUSTLS_RING_ONLY",
+      "kind": "feature",
+      "statement": "rustls is built with the ring provider only (no aws-lc-rs, fips or prefer-post-quantum)",
+      "holds": true,
+      "observed": "rustls 0.23.46 features: log, logging, ring, std, tls12"
+    },
+    {
+      "id": "F_BACKTRACE_NO_RUZSTD",
+      "kind": "feature",
+      "statement": "backtrace is built without its ruzstd feature",
+      "holds": true,
+      "observed": "backtrace 0.3.76 features: default, serde, std"
+    },
+    {
+      "id": "SF_SDK_NETWORK_MODULE_GATED",
+      "kind": "source",
+      "statement": "sp1-sdk compiles its network module (its gRPC prover-network client) only with the network feature",
+      "holds": true,
+      "observed": "1 match (sp1-sdk:src/lib.rs 1x) in sp1-sdk 6.3.1 (1 files)"
+    },
+    {
+      "id": "SF_SDK_GRPC_ONLY_IN_NETWORK_MODULE",
+      "kind": "source",
+      "statement": "outside its network module, sp1-sdk neither uses tonic nor constructs a gRPC client or endpoint",
+      "holds": true,
+      "observed": "0 matches in sp1-sdk 6.3.1 (43 files)"
+    },
+    {
+      "id": "SF_SDK_UNGATED_PROVERS",
+      "kind": "source",
+      "statement": "SP1_PROVER selects cpu (the default), mock or light without any feature",
+      "holds": true,
+      "observed": "3 matches (sp1-sdk:src/blocking/env/mod.rs 3x) in sp1-sdk 6.3.1 (1 files)"
+    },
+    {
+      "id": "SF_SDK_NETWORK_PROVER_REFUSED",
+      "kind": "source",
+      "statement": "SP1_PROVER=network panics when the network feature is off",
+      "holds": true,
+      "observed": "1 match (sp1-sdk:src/blocking/env/mod.rs 1x) in sp1-sdk 6.3.1 (1 files)"
+    },
+    {
+      "id": "SF_SDK_CUDA_PROVER_REFUSED",
+      "kind": "source",
+      "statement": "SP1_PROVER=cuda panics when the cuda feature is off",
+      "holds": true,
+      "observed": "1 match (sp1-sdk:src/blocking/env/mod.rs 1x) in sp1-sdk 6.3.1 (1 files)"
+    },
+    {
+      "id": "SF_SDK_NEVER_INSTALLS_CIRCUITS",
+      "kind": "source",
+      "statement": "sp1-sdk never calls the circuit installer itself (it only re-exports it)",
+      "holds": true,
+      "observed": "0 matches in sp1-sdk 6.3.1 (63 files)"
+    },
+    {
+      "id": "SF_PROVER_NO_NETWORK_TRANSPORT",
+      "kind": "source",
+      "statement": "neither tonic dependent (sp1-prover, sp1-prover-types) constructs a gRPC transport, server, listener or socket: sp1-prover uses tonic only for its Status and Code types, and its local workers talk over in-process channels",
+      "holds": true,
+      "observed": "0 matches in sp1-prover 6.3.1 (38 files), sp1-prover-types 6.3.1 (5 files)"
+    },
+    {
+      "id": "SF_PROVER_HTTP_CLIENT_ONLY_IN_BUILD_RS",
+      "kind": "source",
+      "statement": "sp1-prover, reqwest's only dependent, builds its one HTTP client in src/build.rs (install_circuit_artifacts), nowhere else",
+      "holds": true,
+      "observed": "1 match (sp1-prover:src/build.rs 1x) in sp1-prover 6.3.1 (38 files)"
+    },
+    {
+      "id": "SF_PROVER_INSTALLS_ONLY_WHEN_ABSENT",
+      "kind": "source",
+      "statement": "the circuit installer downloads only when the circuit directory is absent, and uses an existing one as it is",
+      "holds": true,
+      "observed": "1 match (sp1-prover:src/build.rs 1x) in sp1-prover 6.3.1 (1 files)"
+    },
+    {
+      "id": "SF_PROVER_INSTALL_ONLY_AT_WRAP",
+      "kind": "source",
+      "statement": "the installer is reached only from the Groth16/PLONK wrap stage (src/worker/prover/recursion.rs); setup, vkey and execute never call it",
+      "holds": true,
+      "observed": "7 matches (sp1-prover:src/build.rs 5x, sp1-prover:src/worker/prover/recursion.rs 2x) in sp1-prover 6.3.1 (38 files)"
+    },
+    {
+      "id": "SF_NO_CUSTOM_SESSION_STORE",
+      "kind": "source",
+      "statement": "no crate that configures rustls here implements or installs a ClientSessionStore: only rustls's built-in, redacting cache is used",
+      "holds": true,
+      "observed": "0 matches in hyper-rustls 0.27.9 (5 files), quinn 0.11.9 (12 files), quinn-proto 0.11.19 (52 files), reqwest 0.12.28 (40 files), tokio-rustls 0.26.4 (6 files), tonic 0.12.3 (57 files)"
+    },
+    {
+      "id": "SF_RING_GROUPS_CLASSICAL",
+      "kind": "source",
+      "statement": "rustls's ring provider offers exactly X25519, P-256 and P-384",
+      "holds": true,
+      "observed": "1 match (rustls:src/crypto/ring/mod.rs 1x) in rustls 0.23.46 (1 files)"
+    },
+    {
+      "id": "SF_RING_NO_MLKEM",
+      "kind": "source",
+      "statement": "rustls's ring provider implements no ML-KEM (no hybrid post-quantum group)",
+      "holds": true,
+      "observed": "0 matches in rustls 0.23.46 (9 files)"
+    },
+    {
+      "id": "SF_WEBPKI_ROOTS_ONLY_IN_HTTP_CLIENT_CONFIG",
+      "kind": "source",
+      "statement": "webpki-roots's dependents (reqwest, hyper-rustls) read its bundled roots only where an HTTPS client's rustls configuration is built: reqwest's client builder (src/async_impl/client.rs) and hyper-rustls's with_webpki_roots helper (src/config.rs), whose only dependent is reqwest",
+      "holds": true,
+      "observed": "2 matches (hyper-rustls:src/config.rs 1x, reqwest:src/async_impl/client.rs 1x) in hyper-rustls 0.27.9 (5 files), reqwest 0.12.28 (40 files)"
+    },
+    {
+      "id": "SF_RUSTLS_PATH_VALIDATION_ONLY_IN_VERIFIERS",
+      "kind": "source",
+      "statement": "rustls-webpki's only dependent, rustls, validates a certificate path (verify_for_usage) only in its certificate verifiers, during a handshake: a client's check of the server's certificate (src/webpki/verify.rs) and a server's check of a client certificate (src/webpki/client_verifier.rs)",
+      "holds": true,
+      "observed": "2 matches (rustls:src/webpki/client_verifier.rs 1x, rustls:src/webpki/verify.rs 1x) in rustls 0.23.46 (107 files)"
+    },
+    {
+      "id": "SF_LRU_ONLY_IN_TWO_CACHES",
+      "kind": "source",
+      "statement": "lru's only dependent, sp1-prover, uses LruCache in two places: the shape cache and the setup cache",
+      "holds": true,
+      "observed": "6 matches (sp1-prover:src/shapes.rs 3x, sp1-prover:src/worker/controller/mod.rs 3x) in sp1-prover 6.3.1 (38 files)"
+    },
+    {
+      "id": "SF_PROVER_NO_ITER_MUT_OR_POP",
+      "kind": "source",
+      "statement": "sp1-prover never calls iter_mut, pop(&key), pop_entry or pop_lru",
+      "holds": true,
+      "observed": "0 matches in sp1-prover 6.3.1 (38 files)"
+    },
+    {
+      "id": "SF_PROVER_NO_CATCH_UNWIND",
+      "kind": "source",
+      "statement": "sp1-prover never catches an unwinding panic",
+      "holds": true,
+      "observed": "0 matches in sp1-prover 6.3.1 (38 files)"
+    },
+    {
+      "id": "SF_LRU_KEYS_WITHOUT_DROP",
+      "kind": "source",
+      "statement": "the cache keys (SP1NormalizeInputShape, Artifact) have no Drop impl that could panic",
+      "holds": true,
+      "observed": "0 matches in sp1-prover 6.3.1 (38 files), sp1-prover-types 6.3.1 (5 files)"
+    },
+    {
+      "id": "SF_MEMMAP2_RANGE_FNS_UNUSED",
+      "kind": "source",
+      "statement": "no dependent of memmap2 (dynasmrt, sp1-core-executor, sp1-jit) calls advise_range, unchecked_advise_range, flush_range or flush_async_range",
+      "holds": true,
+      "observed": "0 matches in dynasmrt 3.2.1 (9 files), sp1-core-executor 6.3.1 (115 files), sp1-jit 6.3.1 (14 files)"
+    },
+    {
+      "id": "SF_EPOCH_POINTERS_NEVER_FORMATTED",
+      "kind": "source",
+      "statement": "no crate that can name crossbeam-epoch's Atomic or Shared (crossbeam-deque, crossbeam, and slop-futures through crossbeam) formats one as a pointer",
+      "holds": true,
+      "observed": "0 matches in crossbeam 0.8.4 (1 files), crossbeam-deque 0.8.6 (2 files), slop-futures 6.3.1 (7 files)"
+    },
+    {
+      "id": "SF_OBJECT_RUZSTD_ONLY_IN_DECOMPRESS",
+      "kind": "source",
+      "statement": "object, ruzstd's only dependent, calls the decoder only in CompressedData::decompress (src/read/mod.rs)",
+      "holds": true,
+      "observed": "3 matches (object:src/read/mod.rs 3x) in object 0.37.3 (80 files)"
+    },
+    {
+      "id": "SF_OBJECT_DECOMPRESS_ONLY_VIA_UNCOMPRESSED_DATA",
+      "kind": "source",
+      "statement": "object calls decompress() only from its uncompressed_data() implementations",
+      "holds": true,
+      "observed": "2 matches (object:src/read/traits.rs 1x, object:src/read/xcoff/section.rs 1x) in object 0.37.3 (80 files)"
+    },
+    {
+      "id": "SF_OBJECT_DECOMPRESSION_UNUSED",
+      "kind": "source",
+      "statement": "neither dependent of object (backtrace, sp1-core-executor) reaches object's section decompression: backtrace decompresses debug sections itself",
+      "holds": true,
+      "observed": "0 matches in backtrace 0.3.76 (36 files), sp1-core-executor 6.3.1 (115 files)"
+    },
+    {
+      "id": "SF_EXECUTOR_WRITES_ELF_ONLY",
+      "kind": "source",
+      "statement": "sp1-core-executor uses object only to write ELF dumps (object::write), never to read one",
+      "holds": true,
+      "observed": "0 matches in sp1-core-executor 6.3.1 (115 files)"
+    }
+  ],
+  "remediation": {
+    "status": "HOST_REVISION_APPLIED_REMAINING_FINDINGS_OPEN",
+    "dependencyUpdatedByThisRecord": false,
+    "compatibleRefresh": [],
+    "upstreamBlocked": [
+      {
+        "crate": "crypto-bigint",
+        "version": "0.5.5",
+        "blockedBy": "elliptic-curve v0.13.8 requires crypto-bigint = \"^0.5\"",
+        "findings": [
+          "RUSTSEC-2026-0387 crypto-bigint@0.5.5"
+        ]
+      },
+      {
+        "crate": "ruzstd",
+        "version": "0.8.3",
+        "blockedBy": "object v0.37.3 requires ruzstd = \"^0.8.1\"",
+        "findings": [
+          "RUSTSEC-2026-0344 ruzstd@0.8.3"
+        ]
+      },
+      {
+        "crate": "lru",
+        "version": "0.12.5",
+        "blockedBy": "sp1-prover v6.3.1 requires lru = \"^0.12.4\"",
+        "findings": [
+          "RUSTSEC-2026-0002 lru@0.12.5",
+          "RUSTSEC-2026-0253 lru@0.12.5"
+        ]
+      }
+    ],
+    "noPatchedRelease": [
+      {
+        "crate": "ansi_term",
+        "version": "0.12.1",
+        "findings": [
+          "RUSTSEC-2021-0139 ansi_term@0.12.1"
+        ]
+      },
+      {
+        "crate": "bincode",
+        "version": "1.3.3",
+        "findings": [
+          "RUSTSEC-2025-0141 bincode@1.3.3"
+        ]
+      },
+      {
+        "crate": "chrono",
+        "version": "0.4.45",
+        "findings": [
+          "RUSTSEC-2026-0543 chrono@0.4.45"
+        ]
+      },
+      {
+        "crate": "number_prefix",
+        "version": "0.4.0",
+        "findings": [
+          "RUSTSEC-2025-0119 number_prefix@0.4.0"
+        ]
+      },
+      {
+        "crate": "paste",
+        "version": "1.0.15",
+        "findings": [
+          "RUSTSEC-2024-0436 paste@1.0.15"
+        ]
+      },
+      {
+        "crate": "proc-macro-error2",
+        "version": "2.0.1",
+        "findings": [
+          "RUSTSEC-2026-0173 proc-macro-error2@2.0.1"
+        ]
+      },
+      {
+        "crate": "rustls-pemfile",
+        "version": "2.2.0",
+        "findings": [
+          "RUSTSEC-2025-0134 rustls-pemfile@2.2.0"
+        ]
+      }
+    ],
+    "remainingAfterCompatibleRefresh": [
+      "RUSTSEC-2026-0387 crypto-bigint@0.5.5",
+      "RUSTSEC-2026-0344 ruzstd@0.8.3",
+      "RUSTSEC-2026-0002 lru@0.12.5",
+      "RUSTSEC-2026-0253 lru@0.12.5",
+      "RUSTSEC-2021-0139 ansi_term@0.12.1",
+      "RUSTSEC-2025-0141 bincode@1.3.3",
+      "RUSTSEC-2026-0543 chrono@0.4.45",
+      "RUSTSEC-2025-0119 number_prefix@0.4.0",
+      "RUSTSEC-2024-0436 paste@1.0.15",
+      "RUSTSEC-2026-0173 proc-macro-error2@2.0.1",
+      "RUSTSEC-2025-0134 rustls-pemfile@2.2.0"
+    ]
+  },
+  "companionLockfiles": [
+    {
+      "id": "guest",
+      "path": "zkvm/guest/Cargo.lock",
+      "role": "DESIGNATED_SUBJECT",
+      "sha256": "87ae1246c7cf2691ab135e0ad8ee79167e23d80aad386b531f7381e9d80f9f48",
+      "packages": 159,
+      "vulnerabilities": 4,
+      "warnings": 7,
+      "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD",
+      "findings": [
+        {
+          "key": "RUSTSEC-2026-0385 ctutils@0.4.2",
+          "id": "RUSTSEC-2026-0385",
+          "kind": "vulnerability",
+          "crate": "ctutils",
+          "version": "0.4.2",
+          "advisory": {
+            "title": "Non-constant-time mask generation and `u128` comparisons",
+            "date": "2026-10-23",
+            "categories": [
+              "crypto-failure"
+            ],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=0.4.4"
+            ],
+            "unaffected": [],
+            "functions": null,
+            "url": "https://github.com/RustCrypto/utils/pull/1569"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "hybrid-array@0.4.12",
+              "ml-dsa@0.1.1",
+              "module-lattice@0.2.3"
+            ],
+            "pathToRoot": [
+              "ctutils@0.4.2",
+              "hybrid-array@0.4.12",
+              "crypto-common@0.2.2",
+              "digest@0.11.3",
+              "sha3@0.12.0",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "REACHABLE",
+          "reachableInFrozenProvingPath": true,
+          "precondition": "a constant-time mask or u128 comparison (ctutils::Choice) computed from a secret value, with the branch observable",
+          "exploit": "a branch on a secret value may leak it through a covert channel",
+          "rationale": "ctutils 0.4.2 is compiled into the guest programs through hybrid-array (ml-dsa, sha3); the guest verifies a signature over public inputs, but this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. The fix (0.4.4) changes the guest lockfile, so the ELF: it needs a program rebuild under a successor designation",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "0.4.9",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "0.4.4",
+            "noPatchedRelease": false
+          },
+          "bucket": "MUST_FIX_BEFORE_REAL_PROVING",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "RUSTSEC-2026-0649 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0649",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Deserializing RawValue from Map skips JSON validation",
+            "date": "2026-12-06",
+            "categories": [],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.157"
+            ],
+            "unaffected": [
+              "<1.0.131"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1382"
+          },
+          "compiled": false,
+          "dependency": {
+            "role": "NOT_COMPILED",
+            "directDependents": [],
+            "pathToRoot": []
+          },
+          "reachability": "NOT_COMPILED",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "serde_json compiled into a guest build",
+          "exploit": "Deserializing RawValue from Map skips JSON validation",
+          "rationale": "cargo tree prints nothing for serde_json@1.0.150 on any target: it is locked but compiled into no build",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.157",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "RUSTSEC-2026-0650 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0650",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Parsing Value from untrusted input can overflow stack",
+            "date": "2026-12-06",
+            "categories": [
+              "denial-of-service"
+            ],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.157"
+            ],
+            "unaffected": [
+              "<1.0.29"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1383"
+          },
+          "compiled": false,
+          "dependency": {
+            "role": "NOT_COMPILED",
+            "directDependents": [],
+            "pathToRoot": []
+          },
+          "reachability": "NOT_COMPILED",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "serde_json compiled into a guest build",
+          "exploit": "Parsing Value from untrusted input can overflow stack",
+          "rationale": "cargo tree prints nothing for serde_json@1.0.150 on any target: it is locked but compiled into no build",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.157",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "RUSTSEC-2026-0659 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0659",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Deserialization of `bool` in a map key can produce non-UTF-8 error message",
+            "date": "2026-12-06",
+            "categories": [],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.156"
+            ],
+            "unaffected": [
+              "<1.0.105"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1364"
+          },
+          "compiled": false,
+          "dependency": {
+            "role": "NOT_COMPILED",
+            "directDependents": [],
+            "pathToRoot": []
+          },
+          "reachability": "NOT_COMPILED",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "serde_json compiled into a guest build",
+          "exploit": "Deserialization of `bool` in a map key can produce non-UTF-8 error message",
+          "rationale": "cargo tree prints nothing for serde_json@1.0.150 on any target: it is locked but compiled into no build",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.156",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "RUSTSEC-2026-0190 anyhow@1.0.102",
+          "id": "RUSTSEC-2026-0190",
+          "kind": "unsound",
+          "crate": "anyhow",
+          "version": "1.0.102",
+          "advisory": {
+            "title": "Unsoundness in `Error::downcast_mut()`",
+            "date": "2026-06-25",
+            "categories": [
+              "memory-corruption"
+            ],
+            "cvss": null,
+            "informational": "unsound",
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.103"
+            ],
+            "unaffected": [],
+            "functions": {
+              "anyhow::Error::downcast_mut": [
+                "<1.0.103"
+              ]
+            },
+            "url": "https://github.com/dtolnay/anyhow/issues/451"
+          },
+          "compiled": false,
+          "dependency": {
+            "role": "NOT_COMPILED",
+            "directDependents": [],
+            "pathToRoot": []
+          },
+          "reachability": "NOT_COMPILED",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "calling anyhow::Error::downcast_mut",
+          "exploit": "unsoundness in Error::downcast_mut",
+          "rationale": "cargo tree prints nothing for anyhow on any target: it is locked but compiled into neither guest program",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.105",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.103",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "yanked der@0.8.0",
+          "id": null,
+          "kind": "yanked",
+          "crate": "der",
+          "version": "0.8.0",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "pkcs8@0.11.0",
+              "spki@0.8.0"
+            ],
+            "pathToRoot": [
+              "der@0.8.0",
+              "pkcs8@0.11.0",
+              "ml-dsa@0.1.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "der 0.8.0 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via pkcs8@0.11.0 <- ml-dsa@0.1.1 <- mldsa65-guest@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "0.8.3",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "yanked pin-project-lite@0.2.17",
+          "id": null,
+          "kind": "yanked",
+          "crate": "pin-project-lite",
+          "version": "0.2.17",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "futures-util@0.3.32",
+              "tracing@0.1.44"
+            ],
+            "pathToRoot": [
+              "pin-project-lite@0.2.17",
+              "futures-util@0.3.32",
+              "futures@0.3.32",
+              "slop-challenger@6.3.1",
+              "slop-bn254@6.3.1",
+              "sp1-primitives@6.3.1",
+              "sp1-lib@6.3.1",
+              "sp1-zkvm@6.3.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "pin-project-lite 0.2.17 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via futures-util@0.3.32 <- futures@0.3.32 <- slop-challenger@6.3.1 <- slop-bn254@6.3.1 <- sp1-primitives@6.3.1 <- sp1-lib@6.3.1 <- sp1-zkvm@6.3.1 <- mldsa65-guest@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "0.2.19",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "yanked serde@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "bincode@1.3.3",
+              "mldsa65-guest@0.1.0",
+              "p3-bn254-fr@0.4.3-succinct",
+              "p3-challenger@0.4.3-succinct",
+              "p3-field@0.4.3-succinct",
+              "p3-koala-bear@0.4.3-succinct",
+              "p3-matrix@0.4.3-succinct",
+              "p3-poseidon2@0.4.3-succinct",
+              "p3-symmetric@0.4.3-succinct",
+              "p3-util@0.4.3-succinct",
+              "slop-algebra@6.3.1",
+              "slop-bn254@6.3.1",
+              "slop-challenger@6.3.1",
+              "slop-koala-bear@6.3.1",
+              "sp1-lib@6.3.1",
+              "sp1-primitives@6.3.1"
+            ],
+            "pathToRoot": [
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "sp1-lib@6.3.1",
+              "sp1-zkvm@6.3.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via bincode@1.3.3 <- sp1-lib@6.3.1 <- sp1-zkvm@6.3.1 <- mldsa65-guest@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde_core v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "yanked serde_core@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde_core",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "serde@1.0.229"
+            ],
+            "pathToRoot": [
+              "serde_core@1.0.229",
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "sp1-lib@6.3.1",
+              "sp1-zkvm@6.3.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde_core 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via serde@1.0.229 <- bincode@1.3.3 <- sp1-lib@6.3.1 <- sp1-zkvm@6.3.1 <- mldsa65-guest@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
+            "lowestPatched": null,
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "yanked serde_derive@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde_derive",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "PROC_MACRO",
+            "directDependents": [
+              "serde@1.0.229",
+              "serde_core@1.0.229"
+            ],
+            "pathToRoot": [
+              "serde_derive@1.0.229",
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "sp1-lib@6.3.1",
+              "sp1-zkvm@6.3.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde_derive 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "a procedural macro (it runs only while compiling), used via serde@1.0.229 <- bincode@1.3.3 <- sp1-lib@6.3.1 <- sp1-zkvm@6.3.1 <- mldsa65-guest@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_core v1.0.229 -> v1.0.230"
+            ],
+            "lowestPatched": null,
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "SHOULD_FIX_BEFORE_PRODUCTION",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        },
+        {
+          "key": "RUSTSEC-2025-0141 bincode@1.3.3",
+          "id": "RUSTSEC-2025-0141",
+          "kind": "unmaintained",
+          "crate": "bincode",
+          "version": "1.3.3",
+          "advisory": {
+            "title": "Bincode is unmaintained",
+            "date": "2025-12-16",
+            "categories": [],
+            "cvss": null,
+            "informational": "unmaintained",
+            "withdrawn": null,
+            "patched": [],
+            "unaffected": [],
+            "functions": null,
+            "url": "https://git.sr.ht/~stygianentity/bincode/tree/v3.0/item/README.md"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "sp1-lib@6.3.1",
+              "sp1-primitives@6.3.1"
+            ],
+            "pathToRoot": [
+              "bincode@1.3.3",
+              "sp1-lib@6.3.1",
+              "sp1-zkvm@6.3.1",
+              "mldsa65-guest@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "Bincode is unmaintained (unmaintained; informational)",
+          "rationale": "linked via sp1-lib@6.3.1 <- sp1-zkvm@6.3.1 <- mldsa65-guest@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": null,
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": false,
+            "lowestPatched": null,
+            "noPatchedRelease": true
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD"
+        }
+      ]
+    },
+    {
+      "id": "relation-tests",
+      "path": "zkvm/relation-tests/Cargo.lock",
+      "role": "CI_TEST_HARNESS",
+      "sha256": "2e974972786e7df4aa1205c08f079c4c6eefc997098de64fdd2c121221741ebb",
+      "packages": 69,
+      "vulnerabilities": 4,
+      "warnings": 6,
+      "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED",
+      "findings": [
+        {
+          "key": "RUSTSEC-2026-0385 ctutils@0.4.2",
+          "id": "RUSTSEC-2026-0385",
+          "kind": "vulnerability",
+          "crate": "ctutils",
+          "version": "0.4.2",
+          "advisory": {
+            "title": "Non-constant-time mask generation and `u128` comparisons",
+            "date": "2026-10-23",
+            "categories": [
+              "crypto-failure"
+            ],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=0.4.4"
+            ],
+            "unaffected": [],
+            "functions": null,
+            "url": "https://github.com/RustCrypto/utils/pull/1569"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "hybrid-array@0.4.12",
+              "ml-dsa@0.1.1",
+              "module-lattice@0.2.3"
+            ],
+            "pathToRoot": [
+              "ctutils@0.4.2",
+              "hybrid-array@0.4.12",
+              "crypto-common@0.2.2",
+              "digest@0.11.3",
+              "sha3@0.12.0",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "REACHABLE",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "a constant-time mask or u128 comparison (ctutils::Choice) computed from a secret value, with the branch observable",
+          "exploit": "a branch on a secret value may leak it through a covert channel",
+          "rationale": "ctutils 0.4.2 is compiled into the native relation-test harness, which runs the guest's sources on committed public fixtures in CI and is never shipped; this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. It is kept at the guest's version so the harness tests what the guest locks",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "0.4.9",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "0.4.4",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "RUSTSEC-2026-0649 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0649",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Deserializing RawValue from Map skips JSON validation",
+            "date": "2026-12-06",
+            "categories": [],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.157"
+            ],
+            "unaffected": [
+              "<1.0.131"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1382"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "mldsa65-relation-tests@0.1.0"
+            ],
+            "pathToRoot": [
+              "serde_json@1.0.150",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "REACHABLE",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "deserializing a serde_json RawValue from a serde_json Map that holds untrusted data",
+          "exploit": "the RawValue can come out holding content that is not one valid JSON value",
+          "rationale": "serde_json 1.0.150 is compiled into the native relation-test harness, which parses committed fixtures in CI and is never shipped; this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. It is kept at the guest lockfile's version, where serde_json is locked but not compiled",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.157",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "RUSTSEC-2026-0650 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0650",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Parsing Value from untrusted input can overflow stack",
+            "date": "2026-12-06",
+            "categories": [
+              "denial-of-service"
+            ],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.157"
+            ],
+            "unaffected": [
+              "<1.0.29"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1383"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "mldsa65-relation-tests@0.1.0"
+            ],
+            "pathToRoot": [
+              "serde_json@1.0.150",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "REACHABLE",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "parsing a serde_json Value from untrusted input that names serde_json's private RawValue token",
+          "exploit": "excessive stack use past the nesting limit (denial of service by stack overflow)",
+          "rationale": "serde_json 1.0.150 is compiled into the native relation-test harness, which parses committed fixtures in CI and is never shipped; this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. It is kept at the guest lockfile's version, where serde_json is locked but not compiled",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.157",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "RUSTSEC-2026-0659 serde_json@1.0.150",
+          "id": "RUSTSEC-2026-0659",
+          "kind": "vulnerability",
+          "crate": "serde_json",
+          "version": "1.0.150",
+          "advisory": {
+            "title": "Deserialization of `bool` in a map key can produce non-UTF-8 error message",
+            "date": "2026-12-06",
+            "categories": [],
+            "cvss": null,
+            "informational": null,
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.156"
+            ],
+            "unaffected": [
+              "<1.0.105"
+            ],
+            "functions": null,
+            "url": "https://github.com/serde-rs/json/issues/1364"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "mldsa65-relation-tests@0.1.0"
+            ],
+            "pathToRoot": [
+              "serde_json@1.0.150",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "REACHABLE",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "deserializing JSON text straight into a map with a boolean key type, a key starting with a non-ASCII character",
+          "exploit": "an error message that is not valid UTF-8 (undefined behaviour)",
+          "rationale": "serde_json 1.0.150 is compiled into the native relation-test harness, which parses committed fixtures in CI and is never shipped; this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable. It is kept at the guest lockfile's version, where serde_json is locked but not compiled",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.157",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.156",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "RUSTSEC-2026-0190 anyhow@1.0.102",
+          "id": "RUSTSEC-2026-0190",
+          "kind": "unsound",
+          "crate": "anyhow",
+          "version": "1.0.102",
+          "advisory": {
+            "title": "Unsoundness in `Error::downcast_mut()`",
+            "date": "2026-06-25",
+            "categories": [
+              "memory-corruption"
+            ],
+            "cvss": null,
+            "informational": "unsound",
+            "withdrawn": null,
+            "patched": [
+              ">=1.0.103"
+            ],
+            "unaffected": [],
+            "functions": {
+              "anyhow::Error::downcast_mut": [
+                "<1.0.103"
+              ]
+            },
+            "url": "https://github.com/dtolnay/anyhow/issues/451"
+          },
+          "compiled": false,
+          "dependency": {
+            "role": "NOT_COMPILED",
+            "directDependents": [],
+            "pathToRoot": []
+          },
+          "reachability": "NOT_COMPILED",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "calling anyhow::Error::downcast_mut",
+          "exploit": "unsoundness in Error::downcast_mut",
+          "rationale": "cargo tree prints nothing for anyhow on any target: it is locked but not compiled into the test harness",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.105",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": "1.0.103",
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "yanked der@0.8.0",
+          "id": null,
+          "kind": "yanked",
+          "crate": "der",
+          "version": "0.8.0",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "pkcs8@0.11.0",
+              "spki@0.8.0"
+            ],
+            "pathToRoot": [
+              "der@0.8.0",
+              "pkcs8@0.11.0",
+              "ml-dsa@0.1.1",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "der 0.8.0 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via pkcs8@0.11.0 <- ml-dsa@0.1.1 <- mldsa65-relation-tests@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "0.8.3",
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "yanked serde@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "bincode@1.3.3",
+              "mldsa65-relation-tests@0.1.0",
+              "serde_json@1.0.150",
+              "sp1-zkvm-host-shim@0.1.0"
+            ],
+            "pathToRoot": [
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via bincode@1.3.3 <- mldsa65-relation-tests@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde_core v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": true,
+            "lowestPatched": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "yanked serde_core@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde_core",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "serde@1.0.229",
+              "serde_json@1.0.150"
+            ],
+            "pathToRoot": [
+              "serde_core@1.0.229",
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde_core 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "linked via serde@1.0.229 <- bincode@1.3.3 <- mldsa65-relation-tests@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_derive v1.0.229 -> v1.0.230"
+            ],
+            "lowestPatched": null,
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "yanked serde_derive@1.0.229",
+          "id": null,
+          "kind": "yanked",
+          "crate": "serde_derive",
+          "version": "1.0.229",
+          "advisory": null,
+          "compiled": true,
+          "dependency": {
+            "role": "PROC_MACRO",
+            "directDependents": [
+              "serde@1.0.229",
+              "serde_core@1.0.229"
+            ],
+            "pathToRoot": [
+              "serde_derive@1.0.229",
+              "serde@1.0.229",
+              "bincode@1.3.3",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "serde_derive 1.0.229 was yanked by its publisher; no advisory is attached",
+          "rationale": "a procedural macro (it runs only while compiling), used via serde@1.0.229 <- bincode@1.3.3 <- mldsa65-relation-tests@0.1.0; a yanked release carries no known defect, but a later release replaces it",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "lockfileOnly": true,
+            "compatibleVersion": "1.0.230",
+            "alsoChanges": [
+              "Updating serde v1.0.229 -> v1.0.230",
+              "Updating serde_core v1.0.229 -> v1.0.230"
+            ],
+            "lowestPatched": null,
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "noPatchedRelease": false
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        },
+        {
+          "key": "RUSTSEC-2025-0141 bincode@1.3.3",
+          "id": "RUSTSEC-2025-0141",
+          "kind": "unmaintained",
+          "crate": "bincode",
+          "version": "1.3.3",
+          "advisory": {
+            "title": "Bincode is unmaintained",
+            "date": "2025-12-16",
+            "categories": [],
+            "cvss": null,
+            "informational": "unmaintained",
+            "withdrawn": null,
+            "patched": [],
+            "unaffected": [],
+            "functions": null,
+            "url": "https://git.sr.ht/~stygianentity/bincode/tree/v3.0/item/README.md"
+          },
+          "compiled": true,
+          "dependency": {
+            "role": "LINKED",
+            "directDependents": [
+              "mldsa65-relation-tests@0.1.0",
+              "sp1-zkvm-host-shim@0.1.0"
+            ],
+            "pathToRoot": [
+              "bincode@1.3.3",
+              "mldsa65-relation-tests@0.1.0"
+            ]
+          },
+          "reachability": "NO_KNOWN_DEFECT",
+          "reachableInFrozenProvingPath": false,
+          "precondition": "none: RustSec reports no vulnerability",
+          "exploit": "Bincode is unmaintained (unmaintained; informational)",
+          "rationale": "linked via mldsa65-relation-tests@0.1.0; an unmaintained crate gets no fixes, so a future advisory would be upstream-only",
+          "condition": null,
+          "evidence": [],
+          "fix": {
+            "compatibleVersion": null,
+            "alsoChanges": [],
+            "upstreamBlocked": false,
+            "blockedBy": null,
+            "lockfileOnly": false,
+            "lowestPatched": null,
+            "noPatchedRelease": true
+          },
+          "bucket": "NOT_REACHABLE_OR_UPSTREAM_ONLY",
+          "disposition": "UNCHANGED_TEST_HARNESS_NOT_SHIPPED"
+        }
+      ]
+    },
+    {
+      "id": "evidence-validator",
+      "path": "zkvm/evidence-validator/Cargo.lock",
+      "role": "OFFLINE_TOOLING",
+      "sha256": "e9697de4ffb2781ec865c28a113dea4dab8822aff27e318f572d79aa292c3198",
+      "packages": 27,
+      "vulnerabilities": 0,
+      "warnings": 0,
+      "disposition": "UNCHANGED_OFFLINE_TOOLING",
+      "findings": []
+    }
+  ],
+  "reassessWhen": [
+    "zkvm/host's tree changes at HEAD or on disk again (a further host revision, a dependabot bump, any other file)",
+    "a designation succeeds the one this revision belongs to, or its bytes change (designations are immutable: supersede, never rewrite)",
+    "an assumption stops holding: a new dependency, table or sp1-sdk feature (network, cuda, native-gnark), a network-only, aws-lc, brotli or cuda crate in the lockfile, another proof kind or prover in src/main.rs",
+    "proving availability changes: a WalletWall circuit archive, a local copy, an exercised self-hosted path",
+    "the networked RustSec job reports drift: a new advisory, a changed one (kind, severity, ranges), a finding that disappeared, or a changed graph, feature, source or fix fact",
+    "the measurement script, the evidence catalog or the claims change"
+  ],
+  "nextProgramRebuild": [
+    "rebuild the program as a successor designation with the guest's own fixes (ctutils >= 0.4.4; serde_json >= 1.0.157 and the yanked der and pin-project-lite releases in its lockfile), keeping the native relation tests at the guest's versions",
+    "adopt an SP1 release whose requirements admit crypto-bigint >= 0.7.9, ruzstd >= 0.9.1 and lru >= 0.18.2 when one exists: another SP1 release is another procedure and needs its own decision",
+    "re-audit every lockfile, re-measure this record's observation with the pinned cargo-audit and review every claim again",
+    "run the canonical two-host rebuild, re-measure the ELF and PROGRAM_VKEY outside the build, and re-measure proving availability"
+  ]
+}
