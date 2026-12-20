@@ -43,6 +43,7 @@ import {
   normalizeCargoOutput,
   onlyVersion,
   parseCargoLock,
+  patchedReleasesOf,
   preciseProbeCommand,
   precisePlan,
   registryPackages,
@@ -226,8 +227,11 @@ async function main() {
           lf.features.push({ spec: s, command: featureTreeCommand(s), output: capture(featureTreeCommand(s)) });
         }
       }
+      // A precise probe aims at the lowest patched release the index does not mark yanked: Cargo cannot measure a
+      // fix through a yanked candidate, and an advisory's lower bound can be one.
+      lf.patchedReleases = patchedReleasesOf(findings, index);
       const updates = new Map(lf.updates.map((u) => [u.spec, u.output]));
-      for (const p of precisePlan(findings, (s) => updates.get(s) as string)) {
+      for (const p of precisePlan(findings, (s) => updates.get(s) as string, lf.patchedReleases)) {
         const command = preciseProbeCommand(p.spec, p.version);
         lf.precise.push({ ...p, command, output: capture(command, [0, 101], true) });
       }

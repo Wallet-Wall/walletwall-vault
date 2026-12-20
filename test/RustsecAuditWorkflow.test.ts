@@ -40,6 +40,8 @@ const PATHS = [
   "zkvm/**/Cargo.lock",
   "evidence/zk/sp1-impl/host-lockfile-advisories.json",
   "evidence/zk/sp1-impl/observations/host-advisories-*.raw.json",
+  "evidence/zk/sp1-impl/host-revisions/**",
+  "evidence/zk/sp1/host-revisions/**",
   "scripts/lib/sp1-host-advisories.ts",
   "scripts/measure-sp1-host-advisories.ts",
   "scripts/measure-rustsec-live.ts",
