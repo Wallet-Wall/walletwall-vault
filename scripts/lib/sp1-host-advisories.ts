@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
@@ -39,6 +39,13 @@ import {
 import { HOST_REVISIONS_DIR, latestHostRevisionOf, readHostRevisions, type HostRevision } from "./sp1-host-revision";
 import { exerciseRecordsIn } from "./sp1-proof-exercise";
 import { PROVING_AVAILABILITY_REL, archiveRecordsIn } from "./sp1-proving-availability";
+import { acceptanceRecordRel } from "./sp1-archive-acceptance";
+import {
+  successorAdvisoryObservationRel,
+  successorAdvisoryRecordRel,
+  successorAvailabilityRel,
+  successorExercisesDirRel,
+} from "./sp1-successor-scope";
 
 export const HOST_ADVISORIES_REL = "evidence/zk/sp1-impl/host-lockfile-advisories.json";
 export const HOST_ADVISORIES_SCHEMA = "walletwall.sp1-host-lockfile-advisories.v1";
@@ -2188,10 +2195,22 @@ function git(repoRoot: string, args: string[]): string | null {
   }
 }
 
-/** The assessment `repoRoot` calls for today: its latest designation's own, or that designation's latest host revision's. */
+/**
+ * The assessment `repoRoot` calls for today: the first designation's own, its latest host revision's, or, once a
+ * successor designation holds HEAD, that successor's own (which inherits nothing from either).
+ */
 export function currentAssessmentProfile(repoRoot = "."): AssessmentProfile {
   const newest = latestDesignation(readDesignations(repoRoot));
-  return assessmentProfileOf(newest ? latestHostRevisionOf(newest.id, readHostRevisions(repoRoot)) : null);
+  const revision = newest ? latestHostRevisionOf(newest.id, readHostRevisions(repoRoot)) : null;
+  if (newest && newest.predecessor !== null) {
+    if (revision !== null) {
+      throw new Error(
+        `${revision.id}: a host revision of a successor designation has no assessment profile; it needs its own review`,
+      );
+    }
+    return successorAssessmentProfile(newest);
+  }
+  return assessmentProfileOf(revision);
 }
 
 /** Everything the record is derived from and checked against, read from the repository. */
@@ -2213,7 +2232,18 @@ export function advisoryStateFromRepo(repoRoot = "."): AdvisoryState {
   });
   const latest = latestDesignation(designations.map((d) => d.doc));
   const td1 = readOrNull(at(TD1_RECEIPT_REL));
-  const pa = readOrNull(at(PROVING_AVAILABILITY_REL));
+  const pa = readOrNull(at(profile.provingAvailabilityRel));
+  // A successor's archive and exercise records are its own (its acceptance; no exercise lane exists for one yet):
+  // the first designation's are history and are never counted for it.
+  const successor = profile.kind === "SUCCESSOR_DESIGNATION";
+  const successorExercises = (): string[] => {
+    const dir = at(successorExercisesDirRel(profile.designation));
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .sort()
+          .map((f) => `${successorExercisesDirRel(profile.designation)}/${f}`)
+      : [];
+  };
   const locks = Object.fromEntries(LOCKFILES.map((l) => [l.id, text(lockPathOf(l))])) as Record<
     LockfileId,
     string | null
@@ -2237,8 +2267,10 @@ export function advisoryStateFromRepo(repoRoot = "."): AdvisoryState {
     designationFreshness: latest ? subjectFreshnessErrors(latest, repoRoot) : ["no designation exists"],
     td1Receipt: td1 === null ? null : { path: TD1_RECEIPT_REL, sha256: sha256(td1) },
     provingAvailability: pa === null ? null : { sha256: sha256(pa), doc: JSON.parse(pa.toString("utf8")) },
-    archiveRecords: archiveRecordsIn(repoRoot),
-    exerciseRecords: exerciseRecordsIn(repoRoot),
+    archiveRecords: successor
+      ? [acceptanceRecordRel(profile.designation)].filter((rel) => existsSync(at(rel)))
+      : archiveRecordsIn(repoRoot),
+    exerciseRecords: successor ? successorExercises() : exerciseRecordsIn(repoRoot),
   };
 }
 
@@ -2391,9 +2423,13 @@ const NOTE =
  * so a state that carries one can be cloned.
  */
 export interface AssessmentProfile {
+  /** Whose assessment: the first designation's own, one of its host revisions', or a successor designation's. */
+  kind: "FIRST_DESIGNATION" | "HOST_REVISION" | "SUCCESSOR_DESIGNATION";
   /** The designation's id, or the host revision's. */
   id: string;
   designation: string;
+  /** The proving-availability record this assessment reads: the first designation's, or the successor's own. */
+  provingAvailabilityRel: string;
   hostRevision: { id: string; path: string; zkvmHostTree: string; hostCargoLockSha256: string } | null;
   recordRel: string;
   observationRel: string;
@@ -2412,8 +2448,10 @@ export interface AssessmentProfile {
 }
 
 export const D1_ASSESSMENT: AssessmentProfile = {
+  kind: "FIRST_DESIGNATION",
   id: OWNER_DECISION.designation,
   designation: OWNER_DECISION.designation,
+  provingAvailabilityRel: PROVING_AVAILABILITY_REL,
   hostRevision: null,
   recordRel: HOST_ADVISORIES_REL,
   observationRel: ADVISORY_OBSERVATION_REL,
@@ -2445,6 +2483,24 @@ const UNREVIEWED_PRECONDITION =
   "this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable";
 
 /**
+ * crypto-bigint 0.5.5 in the revised host lockfile: reachable, with no precondition claimed absent, so it is derived
+ * MUST_FIX_BEFORE_REAL_PROVING wherever that lockfile is the subject. The first host revision's review made the claim;
+ * a successor that keeps the same host lockfile states the same one, and nothing weaker.
+ */
+const CRYPTO_BIGINT_REACHABLE: Claim = {
+  lockfile: "host",
+  kind: "vulnerability",
+  id: "RUSTSEC-2026-0387",
+  crate: "crypto-bigint",
+  reachability: "REACHABLE",
+  requires: [],
+  precondition:
+    "an affected operation (subtraction, zero counting, division, Montgomery multiplication, limb equality, inversion) on a secret integer, with the timing observable",
+  exploit: "secret-dependent branches may leak intermediate values through timing or microarchitectural side channels",
+  rationale: `crypto-bigint 0.5.5 is compiled through elliptic-curve 0.13.8, which k256 and p256 use for sp1-curves' point decompression and sp1-core-executor's ecrecover hooks; ${UNREVIEWED_PRECONDITION}. Every fixed release is 0.7.x, which elliptic-curve 0.13 cannot use`,
+};
+
+/**
  * The reviewed judgment for each recorded host revision, by its id. A revision without an entry has no claims, so
  * every vulnerability and unsoundness it locks is UNASSESSED and its record cannot be valid: a new revision needs its
  * own review. Claims that d1's assessment already made and whose evidence is re-measured for the revised lockfile are
@@ -2459,19 +2515,7 @@ const HOST_REVISION_REVIEWS: Record<
     source:
       "owner brief SECURITY-09 of 2026-12-19: take the host-only remediation to merge readiness where the program identity is unchanged, without suppressing a finding or inheriting a risk acceptance. It takes effect when the owner merges the revision; until then DEFER_TO_NEXT_PROGRAM_REBUILD (2026-10-16) is what main records",
     claims: [
-      {
-        lockfile: "host",
-        kind: "vulnerability",
-        id: "RUSTSEC-2026-0387",
-        crate: "crypto-bigint",
-        reachability: "REACHABLE",
-        requires: [],
-        precondition:
-          "an affected operation (subtraction, zero counting, division, Montgomery multiplication, limb equality, inversion) on a secret integer, with the timing observable",
-        exploit:
-          "secret-dependent branches may leak intermediate values through timing or microarchitectural side channels",
-        rationale: `crypto-bigint 0.5.5 is compiled through elliptic-curve 0.13.8, which k256 and p256 use for sp1-curves' point decompression and sp1-core-executor's ecrecover hooks; ${UNREVIEWED_PRECONDITION}. Every fixed release is 0.7.x, which elliptic-curve 0.13 cannot use`,
-      },
+      CRYPTO_BIGINT_REACHABLE,
       d1Claim("host", "RUSTSEC-2026-0344"),
       d1Claim("host", "RUSTSEC-2026-0002"),
       d1Claim("host", "RUSTSEC-2026-0253"),
@@ -2555,8 +2599,10 @@ export function assessmentProfileOf(revision: HostRevision | null): AssessmentPr
   const review = HOST_REVISION_REVIEWS[revision.id];
   const dir = `${HOST_REVISION_ADVISORIES_DIR}/${revision.id}`;
   return {
+    kind: "HOST_REVISION",
     id: revision.id,
     designation: revision.designation.id,
+    provingAvailabilityRel: PROVING_AVAILABILITY_REL,
     hostRevision: {
       id: revision.id,
       path: `${HOST_REVISIONS_DIR}/${revision.id}.json`,
@@ -2585,6 +2631,82 @@ export function assessmentProfileOf(revision: HostRevision | null): AssessmentPr
     remediationStatus: REMEDIATION_HOST_REVISED,
     premiseMustFix: null,
     reassessWhen: REVISION_REASSESS_WHEN,
+    nextProgramRebuild: review?.nextProgramRebuild ?? [],
+    claims: review?.claims ?? [],
+  };
+}
+
+export const DISPOSITION_OPEN_SUCCESSOR = "OPEN_IN_SUCCESSOR_NOT_ACCEPTED";
+export const REMEDIATION_SUCCESSOR_REBUILT = "SUCCESSOR_REBUILT_REMAINING_FINDINGS_OPEN";
+
+/**
+ * The reviewed judgment for each successor designation, by its id. A successor without an entry has no claims, so
+ * every vulnerability and unsoundness it locks is UNASSESSED and its record cannot be valid: a successor needs its own
+ * review. The first designation's deferral and its host revision's decision were made for other subjects and are not
+ * read here; a claim made there is restated here only where the lockfile it is about is byte for byte the same one
+ * and its evidence is re-measured in this successor's own observation.
+ */
+const SUCCESSOR_REVIEWS: Record<
+  string,
+  { decidedOn: string; source: string; claims: readonly Claim[]; nextProgramRebuild: readonly string[] }
+> = {
+  "mldsa65-withdrawal-d2": {
+    decidedOn: "2026-12-19",
+    source:
+      "owner brief SECURITY-11 of 2026-12-19: complete the guest and relation-test dependency remediation through the existing d2 designation, with fresh designation-specific evidence, never reusing d1's, without suppressing a finding and with real proving kept blocked. It authorizes no proving and decides nothing about using d2: that is the owner's, gate by gate",
+    claims: [
+      CRYPTO_BIGINT_REACHABLE,
+      d1Claim("host", "RUSTSEC-2026-0344"),
+      d1Claim("host", "RUSTSEC-2026-0002"),
+      d1Claim("host", "RUSTSEC-2026-0253"),
+    ],
+    nextProgramRebuild: [
+      "adopt an SP1 release whose requirements admit crypto-bigint >= 0.7.9, ruzstd >= 0.9.1 and lru >= 0.18.2 when one exists: another SP1 release is another procedure and another program, and needs its own decision and designation",
+      "re-audit every lockfile, re-measure this record's observation with the pinned cargo-audit and review every claim again",
+      "run the canonical two-host rebuild, re-measure the ELF and PROGRAM_VKEY outside the build, and re-measure proving availability",
+    ],
+  },
+};
+
+const SUCCESSOR_REASSESS_WHEN = [
+  "zkvm/host's or zkvm/guest's tree changes at HEAD or on disk (a host revision, a dependabot bump, any other file)",
+  "a designation succeeds this one, or its bytes change (designations are immutable: supersede, never rewrite)",
+  "an assumption stops holding: a new dependency, table or sp1-sdk feature (network, cuda, native-gnark), a network-only, aws-lc, brotli or cuda crate in the lockfile, another proof kind or prover in src/main.rs",
+  "this designation's proving availability changes: an accepted archive record of its own, a local copy, an exercised self-hosted path",
+  "the networked RustSec job reports drift: a new advisory, a changed one (kind, severity, ranges), a finding that disappeared, or a changed graph, feature, source or fix fact",
+  "the measurement script, the evidence catalog or the claims change",
+];
+
+/** The assessment a successor designation calls for: its own observation, claims and record, and nothing inherited. */
+export function successorAssessmentProfile(d: ProgramDesignation): AssessmentProfile {
+  if (d.predecessor === null) throw new Error(`${d.id} is the first designation: its assessment is its own profile`);
+  const review = SUCCESSOR_REVIEWS[d.id];
+  return {
+    kind: "SUCCESSOR_DESIGNATION",
+    id: d.id,
+    designation: d.id,
+    provingAvailabilityRel: successorAvailabilityRel(d.id),
+    hostRevision: null,
+    recordRel: successorAdvisoryRecordRel(d.id),
+    observationRel: successorAdvisoryObservationRel(d.id),
+    measureScriptRel: LIVE_MEASURE_SCRIPT_REL,
+    ownerDecision: {
+      HOST_LOCKFILE_REMEDIATION: "SUCCESSOR_DESIGNATION_REBUILT_FINDINGS_OPEN",
+      designation: d.id,
+      predecessor: d.predecessor,
+      decidedOn: review?.decidedOn ?? "NOT_REVIEWED",
+      inherited: "NOTHING",
+      scope: `the lockfiles of designation ${d.id}: the program was rebuilt with the guest's and the relation tests' dependency fixes, on the host lockfile the predecessor's host revision already recorded. The predecessor's deferral, its host revision's decision, its proof exercises and its archive record were made for another program and are not this designation's. Nothing that remains locked is accepted, waived or deferred by this record`,
+      riskAcceptance: "NONE",
+      realProving: "BLOCKED",
+      source: review?.source ?? "no review of this designation is recorded",
+    },
+    note: `What was assessed and why, for the RustSec findings in the lockfiles of successor designation ${d.id}. Not a security waiver and not a fix: every finding below is still locked, and real proving stays blocked. Derived by scripts/generate-sp1-host-advisories.ts from this designation's own observation, the claims in scripts/lib/sp1-host-advisories.ts and the repository; never hand-edit it. See docs/SP1_Host_Lockfile_Advisories.md.`,
+    hostDisposition: DISPOSITION_OPEN_SUCCESSOR,
+    guestDisposition: DISPOSITION_OPEN_SUCCESSOR,
+    remediationStatus: REMEDIATION_SUCCESSOR_REBUILT,
+    premiseMustFix: null,
+    reassessWhen: SUCCESSOR_REASSESS_WHEN,
     nextProgramRebuild: review?.nextProgramRebuild ?? [],
     claims: review?.claims ?? [],
   };
@@ -2877,7 +2999,7 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
       boundEvidence: [
         ...(state.td1Receipt ? [state.td1Receipt] : []),
         ...(state.provingAvailability
-          ? [{ path: PROVING_AVAILABILITY_REL, sha256: state.provingAvailability.sha256 }]
+          ? [{ path: profile.provingAvailabilityRel, sha256: state.provingAvailability.sha256 }]
           : []),
       ],
     },
@@ -3038,15 +3160,20 @@ function recordIssues(committed: Record<string, any>, derived: HostAdvisoryRecor
     committed.remediation?.dependencyUpdatedByThisRecord === false;
   if (!deferral) {
     issues.push(
-      profile.hostRevision === null
+      profile.kind === "SUCCESSOR_DESIGNATION"
         ? invalid(
-            "RECORD_DEFERRAL_REWRITTEN",
-            "the record restates the owner's decision or the remediation status: HOST_LOCKFILE_REMEDIATION is DEFER_TO_NEXT_PROGRAM_REBUILD for d1, nothing is fixed until a successor designation, and only the owner changes that",
-          )
-        : invalid(
             "RECORD_DECISION_REWRITTEN",
-            `the record restates the decision or the remediation status of host revision ${profile.hostRevision.id}: it records no risk acceptance, the remaining findings stay open (${profile.remediationStatus}), this record updates no dependency, and only the owner changes that`,
-          ),
+            `the record restates the decision or the remediation status of successor designation ${profile.designation}: it inherits nothing, records no risk acceptance, real proving stays blocked, the remaining findings stay open (${profile.remediationStatus}), this record updates no dependency, and only the owner changes that`,
+          )
+        : profile.hostRevision === null
+          ? invalid(
+              "RECORD_DEFERRAL_REWRITTEN",
+              "the record restates the owner's decision or the remediation status: HOST_LOCKFILE_REMEDIATION is DEFER_TO_NEXT_PROGRAM_REBUILD for d1, nothing is fixed until a successor designation, and only the owner changes that",
+            )
+          : invalid(
+              "RECORD_DECISION_REWRITTEN",
+              `the record restates the decision or the remediation status of host revision ${profile.hostRevision.id}: it records no risk acceptance, the remaining findings stay open (${profile.remediationStatus}), this record updates no dependency, and only the owner changes that`,
+            ),
     );
   }
   if (!same(committed.subject?.designation, derived.subject.designation)) {
@@ -3126,7 +3253,7 @@ function recordIssues(committed: Record<string, any>, derived: HostAdvisoryRecor
     if (f.disposition !== profile.hostDisposition) {
       issues.push(
         invalid(
-          profile.hostRevision === null ? "RECORD_DEFERRAL_REWRITTEN" : "RECORD_DECISION_REWRITTEN",
+          profile.kind === "FIRST_DESIGNATION" ? "RECORD_DEFERRAL_REWRITTEN" : "RECORD_DECISION_REWRITTEN",
           `${d.key}: the disposition must stay ${profile.hostDisposition}`,
         ),
       );
