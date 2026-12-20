@@ -1565,6 +1565,11 @@ export interface ObservedOutput {
 export interface ObservedPrecise extends ObservedOutput {
   version: string;
 }
+/** The index's releases of one crate that some advisory against it calls patched, ascending, each with its yanked flag. */
+export interface ObservedPatchedReleases {
+  crate: string;
+  releases: { version: string; yanked: boolean }[];
+}
 export interface ObservedLockfile {
   id: LockfileId;
   path: string;
@@ -1577,6 +1582,11 @@ export interface ObservedLockfile {
   features: ObservedOutput[];
   updates: ObservedOutput[];
   precise: ObservedPrecise[];
+  /**
+   * Written by the live collector only (d1's observation, made by the original script, has none): what the index says
+   * of the patched releases, so that a precise probe aims at one that is not yanked (preciseTargetOf).
+   */
+  patchedReleases?: ObservedPatchedReleases[];
 }
 export interface ObservedMember {
   path: string;
@@ -1644,10 +1654,60 @@ export function measuredFindingsOf(lf: ObservedLockfile, lock: readonly LockPack
 export const findingSpecs = (findings: readonly MeasuredFinding[]) =>
   [...new Set(findings.map((f) => specOf(f.crate, f.version)))].sort();
 
+const isRelease = (version: string) => parseVersion(version).pre.length === 0;
+
+/** The crates of `findings` whose advisories name patched ranges: the ones a precise probe may be planned for. */
+const patchedCratesOf = (findings: readonly MeasuredFinding[]) =>
+  [
+    ...new Set(
+      findings.filter((f) => f.kind !== "yanked" && (f.advisory?.patched ?? []).length > 0).map((f) => f.crate),
+    ),
+  ].sort();
+
+/**
+ * What the index says of the patched releases of each such crate: every release (no pre-release) that a patched
+ * range of an advisory against it admits, ascending, with its yanked flag. A crate the index did not answer for
+ * throws: an unmeasured yanked status is not a clean one.
+ */
+export function patchedReleasesOf(
+  findings: readonly MeasuredFinding[],
+  index: ReadonlyMap<string, ReadonlyMap<string, { yanked: boolean }>>,
+): ObservedPatchedReleases[] {
+  return patchedCratesOf(findings).map((crate) => {
+    const entries = index.get(crate);
+    if (!entries) throw new Error(`the index was not read for ${crate}: its patched releases are unmeasured`);
+    const ranges = findings.filter((f) => f.crate === crate).flatMap((f) => f.advisory?.patched ?? []);
+    const releases = [...entries]
+      .filter(([version]) => isRelease(version) && ranges.some((r) => satisfies(version, r)))
+      .map(([version, e]) => ({ version, yanked: e.yanked }))
+      .sort((a, b) => compareVersions(a.version, b.version));
+    return { crate, releases };
+  });
+}
+
+/**
+ * The version a finding's precise probe aims at. Without the index's releases (d1's observation) it is the lowest
+ * version the patched ranges admit. With them it is the lowest patched release that is not yanked: Cargo cannot
+ * measure a fix through a yanked candidate, and RustSec's lower bound can be one (crypto-bigint 0.7.6). When every
+ * patched release is yanked the lower bound stays, and the probe reports that no fix could be measured.
+ */
+export function preciseTargetOf(
+  f: Pick<MeasuredFinding, "crate" | "advisory">,
+  releases: readonly ObservedPatchedReleases[] | undefined,
+): string {
+  const patched = f.advisory?.patched ?? [];
+  const lowest = minimalPatchedVersion(patched);
+  const known = releases?.find((r) => r.crate === f.crate);
+  if (!known) return lowest;
+  const live = known.releases.filter((r) => !r.yanked && patched.some((p) => satisfies(r.version, p)));
+  return live.map((r) => r.version).sort(compareVersions)[0] ?? lowest;
+}
+
 /** The precise probes a finding needs: when the compatible update reaches no patched version. */
 export function precisePlan(
   findings: readonly MeasuredFinding[],
   updateOutput: (spec: string) => string,
+  releases?: readonly ObservedPatchedReleases[],
 ): { spec: string; version: string }[] {
   const plan = new Map<string, { spec: string; version: string }>();
   for (const f of findings) {
@@ -1656,7 +1716,7 @@ export function precisePlan(
     const spec = specOf(f.crate, f.version);
     const to = updateProbeOf(updateOutput(spec), f.crate, f.version).to;
     if (to !== null && patched.some((r) => satisfies(to, r))) continue;
-    const version = minimalPatchedVersion(patched);
+    const version = preciseTargetOf(f, releases);
     plan.set(`${spec} ${version}`, { spec, version });
   }
   return [...plan.values()].sort((a, b) => `${a.spec} ${a.version}`.localeCompare(`${b.spec} ${b.version}`));
@@ -1686,6 +1746,8 @@ export function fixFactsOf(
   f: MeasuredFinding,
   update: string,
   precise: (spec: string, version: string) => string,
+  /** The version the precise probe aimed at (preciseTargetOf); by default the patched ranges' lower bound. */
+  target?: string,
 ): FixFacts {
   const spec = specOf(f.crate, f.version);
   const to = updateProbeOf(update, f.crate, f.version).to;
@@ -1711,7 +1773,7 @@ export function fixFactsOf(
   }
   const patched = f.advisory?.patched ?? [];
   if (patched.length === 0) return { ...none, lockfileOnly: false, lowestPatched: null, noPatchedRelease: true };
-  const lowestPatched = minimalPatchedVersion(patched);
+  const lowestPatched = target ?? minimalPatchedVersion(patched);
   if (to !== null && patched.some((r) => satisfies(to, r))) {
     return {
       ...none,
@@ -1742,6 +1804,40 @@ const outputOf = (list: readonly ObservedOutput[], spec: string, what: string): 
   return hit[0].output;
 };
 
+/**
+ * The replacement of a yanked release that Cargo will not update on its own, measured through the dependent that pins
+ * it exactly. Cargo's refusal names that dependent; when the dependent is itself a finding of this lockfile, its own
+ * dry-run update is in the observation, and that update either moves the pinned release with it or does not. The
+ * chain is followed while each dependent is refused in turn (serde_derive is pinned by serde_core, which serde pins).
+ * Null: no probe of a dependent shows the release moving, so no replacement was measured.
+ */
+export function yankedFixViaDependent(
+  lf: ObservedLockfile,
+  finding: Pick<MeasuredFinding, "crate" | "version">,
+): { to: string; via: string; alsoChanges: string[] } | null {
+  const moved = new RegExp(
+    `^\\s*Updating ${escapeRe(finding.crate)} v${escapeRe(finding.version)} -> v(\\S+)\\s*$`,
+    "m",
+  );
+  const seen = new Set<string>();
+  let spec = specOf(finding.crate, finding.version);
+  for (;;) {
+    if (seen.has(spec)) return null;
+    seen.add(spec);
+    const probes = lf.updates.filter((u) => u?.spec === spec);
+    if (probes.length !== 1 || typeof probes[0].output !== "string") return null;
+    const output = probes[0].output;
+    if (!rejectedYankedUpdate(lf, spec, output)) {
+      if (/^error/m.test(output) || !output.includes("not updating lockfile due to dry run")) return null;
+      const to = moved.exec(output)?.[1];
+      return to ? { to, via: spec, alsoChanges: updateChangesOf(output, finding.crate, finding.version) } : null;
+    }
+    const by = /^required by package `([A-Za-z0-9_-]+) v([^` ]+)`$/m.exec(output);
+    if (!by) return null;
+    spec = specOf(by[1], by[2]);
+  }
+}
+
 function observedFixFacts(
   lf: ObservedLockfile,
   finding: MeasuredFinding,
@@ -1749,9 +1845,22 @@ function observedFixFacts(
 ): FixFacts {
   const spec = specOf(finding.crate, finding.version);
   const update = outputOf(lf.updates, spec, "update probes");
-  // Cargo refuses to update a yanked release on its own while a dependent pins that exact version: no replacement was
-  // measured, and the refusal (corroborated by the index, rejectedYankedUpdate) names the dependent that blocks it.
+  // Cargo refuses to update a yanked release on its own while a dependent pins that exact version. The dependent's own
+  // probe measures the replacement when it moves the release with it; otherwise none was measured, and the refusal
+  // (corroborated by the index, rejectedYankedUpdate) names the dependent that blocks it.
   if (finding.kind === "yanked" && rejectedYankedUpdate(lf, spec, update)) {
+    const through = yankedFixViaDependent(lf, finding);
+    if (through) {
+      return {
+        lockfileOnly: true,
+        compatibleVersion: through.to,
+        alsoChanges: through.alsoChanges,
+        lowestPatched: null,
+        upstreamBlocked: false,
+        blockedBy: null,
+        noPatchedRelease: false,
+      };
+    }
     const requiredBy = /^required by package `([^`]+)`$/m.exec(update)?.[1] ?? "a dependent";
     return {
       lockfileOnly: false,
@@ -1763,13 +1872,19 @@ function observedFixFacts(
       noPatchedRelease: false,
     };
   }
-  return fixFactsOf(finding, update, (s, v) => {
-    const hit = lf.precise.filter((p) => p?.spec === s && p.version === v);
-    if (hit.length !== 1 || typeof hit[0].output !== "string") {
-      throw new Error(`the observation has no unique precise probe text for ${s} at ${v}`);
-    }
-    return readPrecise(hit[0]);
-  });
+  const hasPatched = finding.kind !== "yanked" && (finding.advisory?.patched ?? []).length > 0;
+  return fixFactsOf(
+    finding,
+    update,
+    (s, v) => {
+      const hit = lf.precise.filter((p) => p?.spec === s && p.version === v);
+      if (hit.length !== 1 || typeof hit[0].output !== "string") {
+        throw new Error(`the observation has no unique precise probe text for ${s} at ${v}`);
+      }
+      return readPrecise(hit[0]);
+    },
+    hasPatched ? preciseTargetOf(finding, lf.patchedReleases) : undefined,
+  );
 }
 
 export interface SourceFactResult extends EvidenceResult {
@@ -1918,9 +2033,39 @@ export function observationIssues(
       (s, o) => featuresOf(o, crateOf(s), versionOf(s)),
       featureSpecs,
     );
+    // The index's patched releases: the live collector writes them, and the probe plan below is held to them.
+    if (lf.patchedReleases === undefined) {
+      if (measureScriptRel === LIVE_MEASURE_SCRIPT_REL) {
+        bad(`${lf.path}: an observation by ${LIVE_MEASURE_SCRIPT_REL} must carry the index's patched releases`);
+      }
+    } else {
+      const listed = Array.isArray(lf.patchedReleases) ? lf.patchedReleases : [];
+      const want = patchedCratesOf(findings);
+      if (listed.map((r) => r?.crate).join() !== want.join()) {
+        bad(`${lf.path}: the patched releases must be exactly those of ${want.join(", ") || "no crate"}`);
+      } else {
+        for (const r of listed) {
+          const ranges = findings.filter((f) => f.crate === r.crate).flatMap((f) => f.advisory?.patched ?? []);
+          const releases = Array.isArray(r.releases) ? r.releases : [];
+          const ok = releases.every((x, i) => {
+            try {
+              return (
+                typeof x?.yanked === "boolean" &&
+                isRelease(x.version) &&
+                ranges.some((range) => satisfies(x.version, range)) &&
+                (i === 0 || compareVersions(releases[i - 1].version, x.version) < 0)
+              );
+            } catch {
+              return false;
+            }
+          });
+          if (!ok) bad(`${lf.path}: the patched releases of ${r.crate} are not ascending patched releases`);
+        }
+      }
+    }
     let plan: { spec: string; version: string }[] = [];
     try {
-      plan = precisePlan(findings, (s) => outputOf(lf.updates, s, "update probes"));
+      plan = precisePlan(findings, (s) => outputOf(lf.updates, s, "update probes"), lf.patchedReleases);
     } catch (error) {
       bad(`${lf.path}: ${(error as Error).message}`);
     }
@@ -3385,8 +3530,14 @@ export function rustsecDrift(
         );
         try {
           const spec = specOf(f.crate, f.version);
-          if (f.kind === "yanked" && rejectedYankedUpdate(lf, spec, outputOf(lf.updates, spec, "update probes"))) {
-            throw new YankedFixCandidate(`Cargo refused an isolated update of exact-pinned yanked release ${spec}`);
+          if (
+            f.kind === "yanked" &&
+            rejectedYankedUpdate(lf, spec, outputOf(lf.updates, spec, "update probes")) &&
+            yankedFixViaDependent(lf, f) === null
+          ) {
+            throw new YankedFixCandidate(
+              `Cargo refused an isolated update of exact-pinned yanked release ${spec}, and no probe of the dependent that pins it shows it moving`,
+            );
           }
           const fix = observedFixFacts(lf, f, (probe) => livePreciseOutput(f, probe));
           return { ...f, key, dependency, fix };
