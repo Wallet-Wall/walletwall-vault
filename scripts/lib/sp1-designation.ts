@@ -28,6 +28,7 @@ import { resolve } from "node:path";
 
 import { AbiCoder, keccak256 } from "ethers";
 
+import { hostRevisionErrors, latestHostRevisionOf, readHostRevisions, type HostRevision } from "./sp1-host-revision";
 import { sourceManifestDigest, workingTreeSourceManifest } from "./sp1-p1-stop-receipt";
 import {
   deriveDesignation,
@@ -647,28 +648,67 @@ function headTree(repoRoot: string, rel: string): string | null {
   }
 }
 
-/** Whether the zkvm subject at HEAD and on disk is `d`'s; a change needs a new designation (the stale-vkey tripwire). */
-export function subjectFreshnessErrors(d: ProgramDesignation, repoRoot = "."): string[] {
+/**
+ * The subject HEAD is held to for `d`: its own, or, once a host revision of `d` is recorded, that revision's (the
+ * latest one). A revision may differ from the designation in the host tree and the manifest only; the guest tree and
+ * the guest lockfile are always the designation's own, whatever a revision says.
+ */
+export function heldSubjectOf(
+  d: ProgramDesignation,
+  revisions: readonly HostRevision[],
+): { subject: ProgramDesignation["subject"]; revision: HostRevision | null } {
+  const revision = latestHostRevisionOf(d.id, revisions);
+  if (revision === null) return { subject: d.subject, revision: null };
+  return {
+    subject: {
+      zkvmGuestTree: d.subject.zkvmGuestTree,
+      zkvmHostTree: revision.subject.zkvmHostTree,
+      sourceManifestSha256: revision.subject.sourceManifestSha256,
+      guestCargoLockSha256: d.subject.guestCargoLockSha256,
+    },
+    revision,
+  };
+}
+
+/**
+ * Whether the zkvm subject at HEAD and on disk is the one `d` holds it to: `d`'s own, or its latest recorded host
+ * revision's (`revisions`; by default the committed ones). Any other change needs a new designation (the stale-vkey
+ * tripwire). Whether a recorded revision is itself what its evidence derives is hostRevisionErrors' to say.
+ */
+export function subjectFreshnessErrors(
+  d: ProgramDesignation,
+  repoRoot = ".",
+  revisions?: readonly HostRevision[],
+): string[] {
   const errors: string[] = [];
-  const need = `a zkvm change needs a new designation`;
+  let recorded: readonly HostRevision[];
+  try {
+    recorded = revisions ?? readHostRevisions(repoRoot);
+  } catch (error) {
+    return [`stale: the recorded host revisions cannot be read (${error instanceof Error ? error.message : error})`];
+  }
+  const { subject, revision } = heldSubjectOf(d, recorded);
+  const whose = revision === null ? `${d.id}'s` : `${d.id}'s host revision ${revision.id}'s`;
+  const need =
+    revision === null
+      ? `a zkvm change needs a new designation (or, when only zkvm/host/Cargo.lock changes, a recorded host revision)`
+      : `a zkvm change needs a new designation (or, when only zkvm/host/Cargo.lock changes, a further host revision)`;
   const guest = headTree(repoRoot, "zkvm/guest");
   const host = headTree(repoRoot, "zkvm/host");
-  if (guest !== d.subject.zkvmGuestTree) {
-    errors.push(`stale: HEAD:zkvm/guest is ${String(guest)}, not ${d.id}'s ${d.subject.zkvmGuestTree}; ${need}`);
+  if (guest !== subject.zkvmGuestTree) {
+    errors.push(`stale: HEAD:zkvm/guest is ${String(guest)}, not ${d.id}'s ${subject.zkvmGuestTree}; ${need}`);
   }
-  if (host !== d.subject.zkvmHostTree) {
-    errors.push(`stale: HEAD:zkvm/host is ${String(host)}, not ${d.id}'s ${d.subject.zkvmHostTree}; ${need}`);
+  if (host !== subject.zkvmHostTree) {
+    errors.push(`stale: HEAD:zkvm/host is ${String(host)}, not ${whose} ${subject.zkvmHostTree}; ${need}`);
   }
   const onDisk = sourceManifestDigest(workingTreeSourceManifest(repoRoot));
-  if (onDisk !== d.subject.sourceManifestSha256) {
-    errors.push(`stale: the zkvm guest/host sources on disk (${onDisk}) are not ${d.id}'s subject; ${need}`);
+  if (onDisk !== subject.sourceManifestSha256) {
+    errors.push(`stale: the zkvm guest/host sources on disk (${onDisk}) are not ${whose} subject; ${need}`);
   }
   const lockPath = resolve(repoRoot, GUEST_LOCK_PATH);
   const lock = existsSync(lockPath) ? sha256Hex(readFileSync(lockPath)) : "missing";
-  if (lock !== d.subject.guestCargoLockSha256) {
-    errors.push(
-      `stale: ${GUEST_LOCK_PATH} on disk is ${lock}, not ${d.id}'s ${d.subject.guestCargoLockSha256}; ${need}`,
-    );
+  if (lock !== subject.guestCargoLockSha256) {
+    errors.push(`stale: ${GUEST_LOCK_PATH} on disk is ${lock}, not ${d.id}'s ${subject.guestCargoLockSha256}; ${need}`);
   }
   return errors;
 }
@@ -707,6 +747,7 @@ export function validateDesignationsInRepo(repoRoot = "."): string[] {
     ...designationSetErrors(set),
     ...initialDesignationDriftErrors(set, readDecisionContext(repoRoot)),
     ...successorDriftErrors(set, readDesignationBundles(repoRoot, set)),
+    ...hostRevisionErrors(repoRoot, set),
   ];
   if (set.length > 0) errors.push(...subjectFreshnessErrors(set[set.length - 1], repoRoot));
   const builds = readWrapperBuilds(repoRoot);

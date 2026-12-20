@@ -36,6 +36,7 @@ import {
   subjectFreshnessErrors,
   type ProgramDesignation,
 } from "./sp1-designation";
+import { HOST_REVISIONS_DIR, latestHostRevisionOf, readHostRevisions, type HostRevision } from "./sp1-host-revision";
 import { exerciseRecordsIn } from "./sp1-proof-exercise";
 import { PROVING_AVAILABILITY_REL, archiveRecordsIn } from "./sp1-proving-availability";
 
@@ -1564,6 +1565,11 @@ export interface ObservedOutput {
 export interface ObservedPrecise extends ObservedOutput {
   version: string;
 }
+/** The index's releases of one crate that some advisory against it calls patched, ascending, each with its yanked flag. */
+export interface ObservedPatchedReleases {
+  crate: string;
+  releases: { version: string; yanked: boolean }[];
+}
 export interface ObservedLockfile {
   id: LockfileId;
   path: string;
@@ -1576,6 +1582,11 @@ export interface ObservedLockfile {
   features: ObservedOutput[];
   updates: ObservedOutput[];
   precise: ObservedPrecise[];
+  /**
+   * Written by the live collector only (d1's observation, made by the original script, has none): what the index says
+   * of the patched releases, so that a precise probe aims at one that is not yanked (preciseTargetOf).
+   */
+  patchedReleases?: ObservedPatchedReleases[];
 }
 export interface ObservedMember {
   path: string;
@@ -1643,10 +1654,60 @@ export function measuredFindingsOf(lf: ObservedLockfile, lock: readonly LockPack
 export const findingSpecs = (findings: readonly MeasuredFinding[]) =>
   [...new Set(findings.map((f) => specOf(f.crate, f.version)))].sort();
 
+const isRelease = (version: string) => parseVersion(version).pre.length === 0;
+
+/** The crates of `findings` whose advisories name patched ranges: the ones a precise probe may be planned for. */
+const patchedCratesOf = (findings: readonly MeasuredFinding[]) =>
+  [
+    ...new Set(
+      findings.filter((f) => f.kind !== "yanked" && (f.advisory?.patched ?? []).length > 0).map((f) => f.crate),
+    ),
+  ].sort();
+
+/**
+ * What the index says of the patched releases of each such crate: every release (no pre-release) that a patched
+ * range of an advisory against it admits, ascending, with its yanked flag. A crate the index did not answer for
+ * throws: an unmeasured yanked status is not a clean one.
+ */
+export function patchedReleasesOf(
+  findings: readonly MeasuredFinding[],
+  index: ReadonlyMap<string, ReadonlyMap<string, { yanked: boolean }>>,
+): ObservedPatchedReleases[] {
+  return patchedCratesOf(findings).map((crate) => {
+    const entries = index.get(crate);
+    if (!entries) throw new Error(`the index was not read for ${crate}: its patched releases are unmeasured`);
+    const ranges = findings.filter((f) => f.crate === crate).flatMap((f) => f.advisory?.patched ?? []);
+    const releases = [...entries]
+      .filter(([version]) => isRelease(version) && ranges.some((r) => satisfies(version, r)))
+      .map(([version, e]) => ({ version, yanked: e.yanked }))
+      .sort((a, b) => compareVersions(a.version, b.version));
+    return { crate, releases };
+  });
+}
+
+/**
+ * The version a finding's precise probe aims at. Without the index's releases (d1's observation) it is the lowest
+ * version the patched ranges admit. With them it is the lowest patched release that is not yanked: Cargo cannot
+ * measure a fix through a yanked candidate, and RustSec's lower bound can be one (crypto-bigint 0.7.6). When every
+ * patched release is yanked the lower bound stays, and the probe reports that no fix could be measured.
+ */
+export function preciseTargetOf(
+  f: Pick<MeasuredFinding, "crate" | "advisory">,
+  releases: readonly ObservedPatchedReleases[] | undefined,
+): string {
+  const patched = f.advisory?.patched ?? [];
+  const lowest = minimalPatchedVersion(patched);
+  const known = releases?.find((r) => r.crate === f.crate);
+  if (!known) return lowest;
+  const live = known.releases.filter((r) => !r.yanked && patched.some((p) => satisfies(r.version, p)));
+  return live.map((r) => r.version).sort(compareVersions)[0] ?? lowest;
+}
+
 /** The precise probes a finding needs: when the compatible update reaches no patched version. */
 export function precisePlan(
   findings: readonly MeasuredFinding[],
   updateOutput: (spec: string) => string,
+  releases?: readonly ObservedPatchedReleases[],
 ): { spec: string; version: string }[] {
   const plan = new Map<string, { spec: string; version: string }>();
   for (const f of findings) {
@@ -1655,7 +1716,7 @@ export function precisePlan(
     const spec = specOf(f.crate, f.version);
     const to = updateProbeOf(updateOutput(spec), f.crate, f.version).to;
     if (to !== null && patched.some((r) => satisfies(to, r))) continue;
-    const version = minimalPatchedVersion(patched);
+    const version = preciseTargetOf(f, releases);
     plan.set(`${spec} ${version}`, { spec, version });
   }
   return [...plan.values()].sort((a, b) => `${a.spec} ${a.version}`.localeCompare(`${b.spec} ${b.version}`));
@@ -1685,6 +1746,8 @@ export function fixFactsOf(
   f: MeasuredFinding,
   update: string,
   precise: (spec: string, version: string) => string,
+  /** The version the precise probe aimed at (preciseTargetOf); by default the patched ranges' lower bound. */
+  target?: string,
 ): FixFacts {
   const spec = specOf(f.crate, f.version);
   const to = updateProbeOf(update, f.crate, f.version).to;
@@ -1710,7 +1773,7 @@ export function fixFactsOf(
   }
   const patched = f.advisory?.patched ?? [];
   if (patched.length === 0) return { ...none, lockfileOnly: false, lowestPatched: null, noPatchedRelease: true };
-  const lowestPatched = minimalPatchedVersion(patched);
+  const lowestPatched = target ?? minimalPatchedVersion(patched);
   if (to !== null && patched.some((r) => satisfies(to, r))) {
     return {
       ...none,
@@ -1741,19 +1804,87 @@ const outputOf = (list: readonly ObservedOutput[], spec: string, what: string): 
   return hit[0].output;
 };
 
+/**
+ * The replacement of a yanked release that Cargo will not update on its own, measured through the dependent that pins
+ * it exactly. Cargo's refusal names that dependent; when the dependent is itself a finding of this lockfile, its own
+ * dry-run update is in the observation, and that update either moves the pinned release with it or does not. The
+ * chain is followed while each dependent is refused in turn (serde_derive is pinned by serde_core, which serde pins).
+ * Null: no probe of a dependent shows the release moving, so no replacement was measured.
+ */
+export function yankedFixViaDependent(
+  lf: ObservedLockfile,
+  finding: Pick<MeasuredFinding, "crate" | "version">,
+): { to: string; via: string; alsoChanges: string[] } | null {
+  const moved = new RegExp(
+    `^\\s*Updating ${escapeRe(finding.crate)} v${escapeRe(finding.version)} -> v(\\S+)\\s*$`,
+    "m",
+  );
+  const seen = new Set<string>();
+  let spec = specOf(finding.crate, finding.version);
+  for (;;) {
+    if (seen.has(spec)) return null;
+    seen.add(spec);
+    const probes = lf.updates.filter((u) => u?.spec === spec);
+    if (probes.length !== 1 || typeof probes[0].output !== "string") return null;
+    const output = probes[0].output;
+    if (!rejectedYankedUpdate(lf, spec, output)) {
+      if (/^error/m.test(output) || !output.includes("not updating lockfile due to dry run")) return null;
+      const to = moved.exec(output)?.[1];
+      return to ? { to, via: spec, alsoChanges: updateChangesOf(output, finding.crate, finding.version) } : null;
+    }
+    const by = /^required by package `([A-Za-z0-9_-]+) v([^` ]+)`$/m.exec(output);
+    if (!by) return null;
+    spec = specOf(by[1], by[2]);
+  }
+}
+
 function observedFixFacts(
   lf: ObservedLockfile,
   finding: MeasuredFinding,
   readPrecise: (probe: ObservedPrecise) => string = (probe) => probe.output,
 ): FixFacts {
   const spec = specOf(finding.crate, finding.version);
-  return fixFactsOf(finding, outputOf(lf.updates, spec, "update probes"), (s, v) => {
-    const hit = lf.precise.filter((p) => p?.spec === s && p.version === v);
-    if (hit.length !== 1 || typeof hit[0].output !== "string") {
-      throw new Error(`the observation has no unique precise probe text for ${s} at ${v}`);
+  const update = outputOf(lf.updates, spec, "update probes");
+  // Cargo refuses to update a yanked release on its own while a dependent pins that exact version. The dependent's own
+  // probe measures the replacement when it moves the release with it; otherwise none was measured, and the refusal
+  // (corroborated by the index, rejectedYankedUpdate) names the dependent that blocks it.
+  if (finding.kind === "yanked" && rejectedYankedUpdate(lf, spec, update)) {
+    const through = yankedFixViaDependent(lf, finding);
+    if (through) {
+      return {
+        lockfileOnly: true,
+        compatibleVersion: through.to,
+        alsoChanges: through.alsoChanges,
+        lowestPatched: null,
+        upstreamBlocked: false,
+        blockedBy: null,
+        noPatchedRelease: false,
+      };
     }
-    return readPrecise(hit[0]);
-  });
+    const requiredBy = /^required by package `([^`]+)`$/m.exec(update)?.[1] ?? "a dependent";
+    return {
+      lockfileOnly: false,
+      compatibleVersion: null,
+      alsoChanges: [],
+      lowestPatched: null,
+      upstreamBlocked: true,
+      blockedBy: `${requiredBy} requires ${finding.crate} = "=${finding.version}" (cargo will not replace a yanked release that a dependent pins exactly; updating that dependent is what moves it)`,
+      noPatchedRelease: false,
+    };
+  }
+  const hasPatched = finding.kind !== "yanked" && (finding.advisory?.patched ?? []).length > 0;
+  return fixFactsOf(
+    finding,
+    update,
+    (s, v) => {
+      const hit = lf.precise.filter((p) => p?.spec === s && p.version === v);
+      if (hit.length !== 1 || typeof hit[0].output !== "string") {
+        throw new Error(`the observation has no unique precise probe text for ${s} at ${v}`);
+      }
+      return readPrecise(hit[0]);
+    },
+    hasPatched ? preciseTargetOf(finding, lf.patchedReleases) : undefined,
+  );
 }
 
 export interface SourceFactResult extends EvidenceResult {
@@ -1793,16 +1924,17 @@ export function sourceFactResult(fact: SourceFact, observed: ObservedSourceFact)
 /** Every reason an observation is not one this repository can rely on, as of the given lockfiles. */
 export function observationIssues(
   obs: AdvisoryObservation,
-  ctx: { measureScriptSha256: string | null; locks: Record<LockfileId, string | null> },
+  ctx: { measureScriptSha256: string | null; locks: Record<LockfileId, string | null>; measureScriptRel?: string },
 ): Issue[] {
   const issues: Issue[] = [];
   const bad = (message: string) => issues.push(invalid("OBSERVATION_MALFORMED", message));
   if (obs?.schema !== ADVISORY_OBSERVATION_SCHEMA) bad(`the schema must be ${ADVISORY_OBSERVATION_SCHEMA}`);
-  if (obs?.tool?.script !== MEASURE_ADVISORIES_SCRIPT_REL || obs.tool.scriptSha256 !== ctx.measureScriptSha256) {
+  const measureScriptRel = ctx.measureScriptRel ?? MEASURE_ADVISORIES_SCRIPT_REL;
+  if (obs?.tool?.script !== measureScriptRel || obs.tool.scriptSha256 !== ctx.measureScriptSha256) {
     issues.push(
       stale(
         "OBSERVATION_SCRIPT_CHANGED",
-        `the observation was not made by ${MEASURE_ADVISORIES_SCRIPT_REL} as committed: re-measure`,
+        `the observation was not made by ${measureScriptRel} as committed: re-measure`,
       ),
     );
   }
@@ -1879,7 +2011,14 @@ export function observationIssues(
     const crateOf = (s: string) => s.slice(0, s.lastIndexOf("@"));
     const versionOf = (s: string) => s.slice(s.lastIndexOf("@") + 1);
     check(lf.trees, "trees", treeCommand, (s, o) => treeFactsOf(o, crateOf(s), versionOf(s), spec.root), specs);
-    check(lf.updates, "update probes", updateProbeCommand, (s, o) => updateProbeOf(o, crateOf(s), versionOf(s)), specs);
+    check(
+      lf.updates,
+      "update probes",
+      updateProbeCommand,
+      // A corroborated refusal to update a yanked release in isolation is a measurement, not a malformed probe.
+      (s, o) => (rejectedYankedUpdate(lf, s, o) ? undefined : updateProbeOf(o, crateOf(s), versionOf(s))),
+      specs,
+    );
     const featureSpecs =
       lf.id === "host"
         ? FEATURE_CRATES.map((c) => {
@@ -1894,9 +2033,39 @@ export function observationIssues(
       (s, o) => featuresOf(o, crateOf(s), versionOf(s)),
       featureSpecs,
     );
+    // The index's patched releases: the live collector writes them, and the probe plan below is held to them.
+    if (lf.patchedReleases === undefined) {
+      if (measureScriptRel === LIVE_MEASURE_SCRIPT_REL) {
+        bad(`${lf.path}: an observation by ${LIVE_MEASURE_SCRIPT_REL} must carry the index's patched releases`);
+      }
+    } else {
+      const listed = Array.isArray(lf.patchedReleases) ? lf.patchedReleases : [];
+      const want = patchedCratesOf(findings);
+      if (listed.map((r) => r?.crate).join() !== want.join()) {
+        bad(`${lf.path}: the patched releases must be exactly those of ${want.join(", ") || "no crate"}`);
+      } else {
+        for (const r of listed) {
+          const ranges = findings.filter((f) => f.crate === r.crate).flatMap((f) => f.advisory?.patched ?? []);
+          const releases = Array.isArray(r.releases) ? r.releases : [];
+          const ok = releases.every((x, i) => {
+            try {
+              return (
+                typeof x?.yanked === "boolean" &&
+                isRelease(x.version) &&
+                ranges.some((range) => satisfies(x.version, range)) &&
+                (i === 0 || compareVersions(releases[i - 1].version, x.version) < 0)
+              );
+            } catch {
+              return false;
+            }
+          });
+          if (!ok) bad(`${lf.path}: the patched releases of ${r.crate} are not ascending patched releases`);
+        }
+      }
+    }
     let plan: { spec: string; version: string }[] = [];
     try {
-      plan = precisePlan(findings, (s) => outputOf(lf.updates, s, "update probes"));
+      plan = precisePlan(findings, (s) => outputOf(lf.updates, s, "update probes"), lf.patchedReleases);
     } catch (error) {
       bad(`${lf.path}: ${(error as Error).message}`);
     }
@@ -1980,9 +2149,13 @@ export interface FileDigest {
   sha256: string;
 }
 export interface AdvisoryState {
+  /** The assessment the repository's host subject calls for: d1's own, or its latest recorded host revision's. */
+  profile: AssessmentProfile;
   observation: AdvisoryObservation | null;
   observationSha256: string | null;
   measureScriptSha256: string | null;
+  /** sha256 of the committed host revision record the profile names (null: d1's own assessment, or unreadable). */
+  hostRevisionSha256: string | null;
   recordText: string | null;
   /** The tracked files of zkvm/host, with the sha256 of their working-tree bytes. */
   hostFiles: FileDigest[];
@@ -2015,18 +2188,26 @@ function git(repoRoot: string, args: string[]): string | null {
   }
 }
 
+/** The assessment `repoRoot` calls for today: its latest designation's own, or that designation's latest host revision's. */
+export function currentAssessmentProfile(repoRoot = "."): AssessmentProfile {
+  const newest = latestDesignation(readDesignations(repoRoot));
+  return assessmentProfileOf(newest ? latestHostRevisionOf(newest.id, readHostRevisions(repoRoot)) : null);
+}
+
 /** Everything the record is derived from and checked against, read from the repository. */
 export function advisoryStateFromRepo(repoRoot = "."): AdvisoryState {
   const at = (rel: string) => resolve(repoRoot, rel);
   const text = (rel: string) => readOrNull(at(rel))?.toString("utf8") ?? null;
-  const obsBytes = readOrNull(at(ADVISORY_OBSERVATION_REL));
-  const script = readOrNull(at(MEASURE_ADVISORIES_SCRIPT_REL));
+  const designated = readDesignations(repoRoot);
+  const profile = currentAssessmentProfile(repoRoot);
+  const obsBytes = readOrNull(at(profile.observationRel));
+  const script = readOrNull(at(profile.measureScriptRel));
   const listed = (git(repoRoot, ["ls-files", "-z", "--", HOST_DIR]) ?? "").split("\0").filter(Boolean).sort();
   const hostFiles = listed.map((path) => {
     const b = readOrNull(at(path));
     return { path, sha256: b === null ? "missing" : sha256(b) };
   });
-  const designations = readDesignations(repoRoot).map((doc) => {
+  const designations = designated.map((doc) => {
     const path = `${DESIGNATIONS_DIR}/${doc.id}.json`;
     return { path, sha256: sha256(readFileSync(at(path))), doc };
   });
@@ -2038,10 +2219,15 @@ export function advisoryStateFromRepo(repoRoot = "."): AdvisoryState {
     string | null
   >;
   return {
+    profile,
     observation: obsBytes === null ? null : (JSON.parse(obsBytes.toString("utf8")) as AdvisoryObservation),
     observationSha256: obsBytes === null ? null : sha256(obsBytes),
     measureScriptSha256: script === null ? null : sha256(script),
-    recordText: text(HOST_ADVISORIES_REL),
+    hostRevisionSha256: (() => {
+      const b = profile.hostRevision === null ? null : readOrNull(at(profile.hostRevision.path));
+      return b === null ? null : sha256(b.toString("utf8").replace(/\r\n/g, "\n"));
+    })(),
+    recordText: text(profile.recordRel),
     hostFiles,
     hostManifestText: text(`${HOST_DIR}/Cargo.toml`),
     hostMainText: text(`${HOST_DIR}/src/main.rs`),
@@ -2097,8 +2283,16 @@ export interface CompanionRecord {
 export interface HostAdvisoryRecord {
   schema: string;
   note: string;
-  ownerDecision: typeof OWNER_DECISION;
+  ownerDecision: Record<string, unknown>;
   subject: {
+    /** The recorded host revision the lockfile is, when the assessment is a revision's; absent for d1's own. */
+    hostRevision?: {
+      id: string;
+      path: string;
+      sha256: string | null;
+      zkvmHostTree: string;
+      hostCargoLockSha256: string;
+    };
     designation: {
       id: string;
       sequence: number;
@@ -2184,6 +2378,217 @@ const DEPENDENCY_STATUS_MEANING =
   "derived from the measured findings alone: NOT_DEPENDENCY_SAFE while any RustSec vulnerability or unsoundness is locked in zkvm/host/Cargo.lock, whatever its bucket. A valid assessment records what was assessed and why; it does not make a vulnerable dependency non-vulnerable.";
 const NOTE =
   "What was assessed and why, for the zkvm/host RustSec findings of designation mldsa65-withdrawal-d1. Not a security waiver and not a fix: every finding below is still present in zkvm/host/Cargo.lock. Derived by scripts/generate-sp1-host-advisories.ts from the observation, the claims in scripts/lib/sp1-host-advisories.ts and the repository; never hand-edit it. See docs/SP1_Host_Lockfile_Advisories.md.";
+
+// ---------------------------------------------------------------------------------------------------------
+// Assessment profiles: the designation's own assessment, and one per recorded host revision
+// ---------------------------------------------------------------------------------------------------------
+
+/**
+ * What an assessment is made for and under which decision. Designation d1's own subject keeps the assessment it had
+ * (D1_ASSESSMENT: the deferral, the claims, the record and observation, byte for byte). A recorded host revision
+ * (scripts/lib/sp1-host-revision.ts) is another host lockfile, so it gets its own observation, its own claims and its
+ * own record, and it inherits nothing: not the deferral, not a claim it does not list, not an acceptance. Plain data,
+ * so a state that carries one can be cloned.
+ */
+export interface AssessmentProfile {
+  /** The designation's id, or the host revision's. */
+  id: string;
+  designation: string;
+  hostRevision: { id: string; path: string; zkvmHostTree: string; hostCargoLockSha256: string } | null;
+  recordRel: string;
+  observationRel: string;
+  measureScriptRel: string;
+  ownerDecision: Record<string, unknown>;
+  note: string;
+  /** The disposition of every finding of a designated lockfile: the host's, and the guest's. */
+  hostDisposition: string;
+  guestDisposition: string;
+  remediationStatus: string;
+  /** The number of MUST_FIX findings the decision was made for; null when the decision rests on no such premise. */
+  premiseMustFix: number | null;
+  reassessWhen: readonly string[];
+  nextProgramRebuild: readonly string[];
+  claims: readonly Claim[];
+}
+
+export const D1_ASSESSMENT: AssessmentProfile = {
+  id: OWNER_DECISION.designation,
+  designation: OWNER_DECISION.designation,
+  hostRevision: null,
+  recordRel: HOST_ADVISORIES_REL,
+  observationRel: ADVISORY_OBSERVATION_REL,
+  measureScriptRel: MEASURE_ADVISORIES_SCRIPT_REL,
+  ownerDecision: OWNER_DECISION,
+  note: NOTE,
+  hostDisposition: DISPOSITION_DEFERRED,
+  guestDisposition: DISPOSITION_DEFERRED,
+  remediationStatus: DISPOSITION_DEFERRED,
+  premiseMustFix: OWNER_DECISION.premise.mustFixBeforeRealProving,
+  reassessWhen: REASSESS_WHEN,
+  nextProgramRebuild: NEXT_PROGRAM_REBUILD,
+  claims: CLAIMS,
+};
+
+export const HOST_REVISION_ADVISORIES_DIR = "evidence/zk/sp1-impl/host-revisions";
+/** The live collector: the original measurement script is pinned by sha256 in d1's observation and stays as it is. */
+export const LIVE_MEASURE_SCRIPT_REL = "scripts/measure-rustsec-live.ts";
+export const DISPOSITION_OPEN_AFTER_REVISION = "OPEN_AFTER_HOST_REVISION_NOT_ACCEPTED";
+export const DISPOSITION_OPEN_GUEST = "OPEN_GUEST_UNCHANGED_NEEDS_PROGRAM_REBUILD";
+export const REMEDIATION_HOST_REVISED = "HOST_REVISION_APPLIED_REMAINING_FINDINGS_OPEN";
+
+const d1Claim = (lockfile: LockfileId, id: string): Claim => {
+  const c = CLAIMS.find((x) => x.lockfile === lockfile && x.id === id);
+  if (!c) throw new Error(`no ${lockfile} claim for ${id}`);
+  return c;
+};
+const UNREVIEWED_PRECONDITION =
+  "this catalog holds no measured fact that shows the precondition absent, so none is claimed: the finding is recorded as reachable";
+
+/**
+ * The reviewed judgment for each recorded host revision, by its id. A revision without an entry has no claims, so
+ * every vulnerability and unsoundness it locks is UNASSESSED and its record cannot be valid: a new revision needs its
+ * own review. Claims that d1's assessment already made and whose evidence is re-measured for the revised lockfile are
+ * reused by reference; nothing else is carried over.
+ */
+const HOST_REVISION_REVIEWS: Record<
+  string,
+  { decidedOn: string; source: string; claims: readonly Claim[]; nextProgramRebuild: readonly string[] }
+> = {
+  "mldsa65-withdrawal-d1-h1": {
+    decidedOn: "2026-12-19",
+    source:
+      "owner brief SECURITY-09 of 2026-12-19: take the host-only remediation to merge readiness where the program identity is unchanged, without suppressing a finding or inheriting a risk acceptance. It takes effect when the owner merges the revision; until then DEFER_TO_NEXT_PROGRAM_REBUILD (2026-10-16) is what main records",
+    claims: [
+      {
+        lockfile: "host",
+        kind: "vulnerability",
+        id: "RUSTSEC-2026-0387",
+        crate: "crypto-bigint",
+        reachability: "REACHABLE",
+        requires: [],
+        precondition:
+          "an affected operation (subtraction, zero counting, division, Montgomery multiplication, limb equality, inversion) on a secret integer, with the timing observable",
+        exploit:
+          "secret-dependent branches may leak intermediate values through timing or microarchitectural side channels",
+        rationale: `crypto-bigint 0.5.5 is compiled through elliptic-curve 0.13.8, which k256 and p256 use for sp1-curves' point decompression and sp1-core-executor's ecrecover hooks; ${UNREVIEWED_PRECONDITION}. Every fixed release is 0.7.x, which elliptic-curve 0.13 cannot use`,
+      },
+      d1Claim("host", "RUSTSEC-2026-0344"),
+      d1Claim("host", "RUSTSEC-2026-0002"),
+      d1Claim("host", "RUSTSEC-2026-0253"),
+      {
+        lockfile: "guest",
+        kind: "vulnerability",
+        id: "RUSTSEC-2026-0385",
+        crate: "ctutils",
+        reachability: "REACHABLE",
+        requires: [],
+        precondition:
+          "a constant-time mask or u128 comparison (ctutils::Choice) computed from a secret value, with the branch observable",
+        exploit: "a branch on a secret value may leak it through a covert channel",
+        rationale: `ctutils 0.4.2 is compiled into the guest programs through hybrid-array (ml-dsa, sha3); the guest verifies a signature over public inputs, but ${UNREVIEWED_PRECONDITION}. The fix (0.4.4) changes the guest lockfile, so the ELF: it needs a program rebuild under a successor designation`,
+      },
+      d1Claim("guest", "RUSTSEC-2026-0190"),
+      {
+        lockfile: "relation-tests",
+        kind: "vulnerability",
+        id: "RUSTSEC-2026-0385",
+        crate: "ctutils",
+        reachability: "REACHABLE",
+        requires: [],
+        precondition:
+          "a constant-time mask or u128 comparison (ctutils::Choice) computed from a secret value, with the branch observable",
+        exploit: "a branch on a secret value may leak it through a covert channel",
+        rationale: `ctutils 0.4.2 is compiled into the native relation-test harness, which runs the guest's sources on committed public fixtures in CI and is never shipped; ${UNREVIEWED_PRECONDITION}. It is kept at the guest's version so the harness tests what the guest locks`,
+      },
+      ...(
+        [
+          [
+            "RUSTSEC-2026-0649",
+            "deserializing a serde_json RawValue from a serde_json Map that holds untrusted data",
+            "the RawValue can come out holding content that is not one valid JSON value",
+          ],
+          [
+            "RUSTSEC-2026-0650",
+            "parsing a serde_json Value from untrusted input that names serde_json's private RawValue token",
+            "excessive stack use past the nesting limit (denial of service by stack overflow)",
+          ],
+          [
+            "RUSTSEC-2026-0659",
+            "deserializing JSON text straight into a map with a boolean key type, a key starting with a non-ASCII character",
+            "an error message that is not valid UTF-8 (undefined behaviour)",
+          ],
+        ] as const
+      ).map(([id, precondition, exploit]): Claim => ({
+        lockfile: "relation-tests",
+        kind: "vulnerability",
+        id,
+        crate: "serde_json",
+        reachability: "REACHABLE",
+        requires: [],
+        precondition,
+        exploit,
+        rationale: `serde_json 1.0.150 is compiled into the native relation-test harness, which parses committed fixtures in CI and is never shipped; ${UNREVIEWED_PRECONDITION}. It is kept at the guest lockfile's version, where serde_json is locked but not compiled`,
+      })),
+      d1Claim("relation-tests", "RUSTSEC-2026-0190"),
+    ],
+    nextProgramRebuild: [
+      "rebuild the program as a successor designation with the guest's own fixes (ctutils >= 0.4.4; serde_json >= 1.0.157 and the yanked der and pin-project-lite releases in its lockfile), keeping the native relation tests at the guest's versions",
+      "adopt an SP1 release whose requirements admit crypto-bigint >= 0.7.9, ruzstd >= 0.9.1 and lru >= 0.18.2 when one exists: another SP1 release is another procedure and needs its own decision",
+      "re-audit every lockfile, re-measure this record's observation with the pinned cargo-audit and review every claim again",
+      "run the canonical two-host rebuild, re-measure the ELF and PROGRAM_VKEY outside the build, and re-measure proving availability",
+    ],
+  },
+};
+
+const REVISION_REASSESS_WHEN = [
+  "zkvm/host's tree changes at HEAD or on disk again (a further host revision, a dependabot bump, any other file)",
+  "a designation succeeds the one this revision belongs to, or its bytes change (designations are immutable: supersede, never rewrite)",
+  "an assumption stops holding: a new dependency, table or sp1-sdk feature (network, cuda, native-gnark), a network-only, aws-lc, brotli or cuda crate in the lockfile, another proof kind or prover in src/main.rs",
+  "proving availability changes: a WalletWall circuit archive, a local copy, an exercised self-hosted path",
+  "the networked RustSec job reports drift: a new advisory, a changed one (kind, severity, ranges), a finding that disappeared, or a changed graph, feature, source or fix fact",
+  "the measurement script, the evidence catalog or the claims change",
+];
+
+/** The assessment the repository's current host subject calls for: d1's own, or its latest host revision's. */
+export function assessmentProfileOf(revision: HostRevision | null): AssessmentProfile {
+  if (revision === null) return D1_ASSESSMENT;
+  const review = HOST_REVISION_REVIEWS[revision.id];
+  const dir = `${HOST_REVISION_ADVISORIES_DIR}/${revision.id}`;
+  return {
+    id: revision.id,
+    designation: revision.designation.id,
+    hostRevision: {
+      id: revision.id,
+      path: `${HOST_REVISIONS_DIR}/${revision.id}.json`,
+      zkvmHostTree: revision.subject.zkvmHostTree,
+      hostCargoLockSha256: revision.subject.hostCargoLockSha256,
+    },
+    recordRel: `${dir}/host-lockfile-advisories.json`,
+    observationRel: `${dir}/host-advisories-developer-workstation.raw.json`,
+    measureScriptRel: LIVE_MEASURE_SCRIPT_REL,
+    ownerDecision: {
+      HOST_LOCKFILE_REMEDIATION: "HOST_REVISION_WITH_PROGRAM_IDENTITY_UNCHANGED",
+      designation: revision.designation.id,
+      hostRevision: revision.id,
+      decidedOn: review?.decidedOn ?? "NOT_REVIEWED",
+      replaces: {
+        HOST_LOCKFILE_REMEDIATION: OWNER_DECISION.HOST_LOCKFILE_REMEDIATION,
+        decidedOn: OWNER_DECISION.decidedOn,
+      },
+      scope: `zkvm/host/Cargo.lock under designation ${revision.designation.id}, as host revision ${revision.id}: the host's dependencies are revised without a program rebuild, and the guest, the ELF and the program identity are the designation's. Nothing that remains locked is accepted, waived or deferred by this record`,
+      riskAcceptance: "NONE",
+      source: review?.source ?? "no review of this revision is recorded",
+    },
+    note: `What was assessed and why, for the RustSec findings that remain in zkvm/host/Cargo.lock after host revision ${revision.id} of designation ${revision.designation.id}, and for the three companion lockfiles. Not a security waiver and not a fix: every finding below is still locked. Derived by scripts/generate-sp1-host-advisories.ts from the observation, the claims in scripts/lib/sp1-host-advisories.ts and the repository; never hand-edit it. See docs/SP1_Host_Lockfile_Advisories.md.`,
+    hostDisposition: DISPOSITION_OPEN_AFTER_REVISION,
+    guestDisposition: DISPOSITION_OPEN_GUEST,
+    remediationStatus: REMEDIATION_HOST_REVISED,
+    premiseMustFix: null,
+    reassessWhen: REVISION_REASSESS_WHEN,
+    nextProgramRebuild: review?.nextProgramRebuild ?? [],
+    claims: review?.claims ?? [],
+  };
+}
 
 /**
  * The bucket, derived and never typed. MUST_FIX: a vulnerability or unsoundness reachable on the frozen proving path.
@@ -2345,7 +2750,8 @@ function deriveFindings(
       compiled: tree.compiled,
       dependency: { role: tree.role, directDependents: tree.directDependents, pathToRoot: tree.pathToRoot },
       reachability,
-      reachableInFrozenProvingPath: reachability === "REACHABLE",
+      // A lockfile that never ships (the CI test harness, offline tooling) is on no proving path.
+      reachableInFrozenProvingPath: reachability === "REACHABLE" && where.role === "DESIGNATED_SUBJECT",
       precondition,
       exploit,
       rationale,
@@ -2363,21 +2769,22 @@ const countBy = <T extends string>(xs: readonly T[], keys: readonly T[]) =>
 
 /** The record the state derives under the reviewed claims; throws when the observation does not derive one. */
 export function deriveHostAdvisoryRecord(state: AdvisoryState): HostAdvisoryRecord {
-  return deriveRecordWith(state, CLAIMS);
+  return deriveRecordWith(state, state.profile.claims);
 }
 
 /** The record the state derives under `claims` (tests pass a regressed catalog; production passes CLAIMS). */
 export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[]): HostAdvisoryRecord {
   const obs = state.observation;
-  if (!obs) throw new Error(`${ADVISORY_OBSERVATION_REL} is missing: measure it`);
+  const profile = state.profile;
+  if (!obs) throw new Error(`${profile.observationRel} is missing: measure it`);
   const hostText = state.locks.host;
   if (hostText === null) throw new Error("zkvm/host/Cargo.lock is missing");
   const hostLock = parseCargoLock(hostText);
   const evidence = evidenceResults(state, hostLock);
   const host = obs.lockfiles[0];
-  const findings = deriveFindings(host, hostLock, LOCKFILES[0], evidence, DISPOSITION_DEFERRED, claims);
-  const d1 = state.designations.find((d) => d.doc.id === OWNER_DECISION.designation);
-  if (!d1) throw new Error(`designation ${OWNER_DECISION.designation} is missing`);
+  const findings = deriveFindings(host, hostLock, LOCKFILES[0], evidence, profile.hostDisposition, claims);
+  const d1 = state.designations.find((d) => d.doc.id === profile.designation);
+  if (!d1) throw new Error(`designation ${profile.designation} is missing`);
   const manifest = (() => {
     try {
       return parseSimpleManifest(state.hostManifestText ?? "");
@@ -2425,7 +2832,7 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
     const current = text !== null && sha256(text) === lf.sha256;
     const disposition =
       spec.role === "DESIGNATED_SUBJECT"
-        ? DISPOSITION_DEFERRED
+        ? profile.guestDisposition
         : spec.role === "CI_TEST_HARNESS"
           ? DISPOSITION_TEST_HARNESS
           : DISPOSITION_TOOLING;
@@ -2448,9 +2855,10 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
   });
   return {
     schema: HOST_ADVISORIES_SCHEMA,
-    note: NOTE,
-    ownerDecision: OWNER_DECISION,
+    note: profile.note,
+    ownerDecision: profile.ownerDecision,
     subject: {
+      ...(profile.hostRevision ? { hostRevision: { ...profile.hostRevision, sha256: state.hostRevisionSha256 } } : {}),
       designation: {
         id: d1.doc.id,
         sequence: d1.doc.sequence,
@@ -2501,7 +2909,7 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
     },
     assessment: {
       observation: {
-        path: ADVISORY_OBSERVATION_REL,
+        path: profile.observationRel,
         sha256: state.observationSha256,
         measuredAtUtc: obs.measuredAtUtc,
         host: obs.host,
@@ -2534,7 +2942,7 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
     findings,
     evidence: [...evidence.values()],
     remediation: {
-      status: DISPOSITION_DEFERRED,
+      status: profile.remediationStatus,
       dependencyUpdatedByThisRecord: false,
       compatibleRefresh: refresh,
       upstreamBlocked: groupBy(
@@ -2553,8 +2961,8 @@ export function deriveRecordWith(state: AdvisoryState, claims: readonly Claim[])
       remainingAfterCompatibleRefresh: findings.filter((f) => !f.fix.lockfileOnly).map((f) => f.key),
     },
     companionLockfiles: companions,
-    reassessWhen: REASSESS_WHEN,
-    nextProgramRebuild: NEXT_PROGRAM_REBUILD,
+    reassessWhen: [...profile.reassessWhen],
+    nextProgramRebuild: [...profile.nextProgramRebuild],
   };
 }
 
@@ -2571,6 +2979,8 @@ export interface Verdict {
   dependencyStatus: DependencyStatus;
   issues: Issue[];
   derived: HostAdvisoryRecord | null;
+  /** The record the verdict is of: d1's, or the current host revision's. */
+  recordRel: string;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -2579,23 +2989,40 @@ function subjectIssues(state: AdvisoryState): Issue[] {
   const issues: Issue[] = [];
   const latest = latestDesignation(state.designations.map((d) => d.doc));
   if (!latest) return [stale("SUBJECT_NO_DESIGNATION", "no designation exists")];
-  if (latest.id !== OWNER_DECISION.designation) {
+  const profile = state.profile;
+  if (latest.id !== profile.designation) {
     issues.push(
       stale(
         "SUBJECT_DESIGNATION_SUPERSEDED",
-        `${latest.id} supersedes ${OWNER_DECISION.designation}, the designation the owner's deferral and this assessment were made for: reassess for ${latest.id}`,
+        `${latest.id} supersedes ${profile.designation}, the designation the owner's ${profile.hostRevision ? "decision" : "deferral"} and this assessment were made for: reassess for ${latest.id}`,
       ),
     );
   }
   for (const e of state.designationFreshness) issues.push(stale("SUBJECT_STALE", e));
-  const d1 = state.designations.find((d) => d.doc.id === OWNER_DECISION.designation);
-  if (d1 && state.headHostTree !== d1.doc.subject.zkvmHostTree) {
+  const d1 = state.designations.find((d) => d.doc.id === profile.designation);
+  const whose = profile.hostRevision ? `host revision ${profile.hostRevision.id}` : d1?.doc.id;
+  const heldTree = profile.hostRevision ? profile.hostRevision.zkvmHostTree : d1?.doc.subject.zkvmHostTree;
+  if (d1 && state.headHostTree !== heldTree) {
     issues.push(
       stale(
         "SUBJECT_TREE_CHANGED",
-        `HEAD:zkvm/host is ${String(state.headHostTree)}, not ${d1.doc.id}'s ${d1.doc.subject.zkvmHostTree}: the host subject moved`,
+        `HEAD:zkvm/host is ${String(state.headHostTree)}, not ${whose}'s ${heldTree}: the host subject moved`,
       ),
     );
+  }
+  if (profile.hostRevision) {
+    const lock = state.locks.host;
+    if (lock === null || sha256(lock.replace(/\r\n/g, "\n")) !== profile.hostRevision.hostCargoLockSha256) {
+      issues.push(
+        stale(
+          "SUBJECT_LOCKFILE_NOT_THE_REVISION",
+          `zkvm/host/Cargo.lock on disk is not the one host revision ${profile.hostRevision.id} records (${profile.hostRevision.hostCargoLockSha256})`,
+        ),
+      );
+    }
+    if (state.hostRevisionSha256 === null) {
+      issues.push(stale("SUBJECT_REVISION_UNREADABLE", `${profile.hostRevision.path} cannot be read`));
+    }
   }
   return issues;
 }
@@ -2604,23 +3031,29 @@ function recordIssues(committed: Record<string, any>, derived: HostAdvisoryRecor
   const issues: Issue[] = [];
   if (committed.schema !== HOST_ADVISORIES_SCHEMA)
     issues.push(invalid("RECORD_MALFORMED", `the schema must be ${HOST_ADVISORIES_SCHEMA}`));
+  const profile = state.profile;
   const deferral =
-    same(committed.ownerDecision, OWNER_DECISION) &&
-    committed.remediation?.status === DISPOSITION_DEFERRED &&
+    same(committed.ownerDecision, profile.ownerDecision) &&
+    committed.remediation?.status === profile.remediationStatus &&
     committed.remediation?.dependencyUpdatedByThisRecord === false;
   if (!deferral) {
     issues.push(
-      invalid(
-        "RECORD_DEFERRAL_REWRITTEN",
-        "the record restates the owner's decision or the remediation status: HOST_LOCKFILE_REMEDIATION is DEFER_TO_NEXT_PROGRAM_REBUILD for d1, nothing is fixed until a successor designation, and only the owner changes that",
-      ),
+      profile.hostRevision === null
+        ? invalid(
+            "RECORD_DEFERRAL_REWRITTEN",
+            "the record restates the owner's decision or the remediation status: HOST_LOCKFILE_REMEDIATION is DEFER_TO_NEXT_PROGRAM_REBUILD for d1, nothing is fixed until a successor designation, and only the owner changes that",
+          )
+        : invalid(
+            "RECORD_DECISION_REWRITTEN",
+            `the record restates the decision or the remediation status of host revision ${profile.hostRevision.id}: it records no risk acceptance, the remaining findings stay open (${profile.remediationStatus}), this record updates no dependency, and only the owner changes that`,
+          ),
     );
   }
   if (!same(committed.subject?.designation, derived.subject.designation)) {
     issues.push(
       invalid(
         "RECORD_DESIGNATION_MISMATCH",
-        `the record does not bind ${OWNER_DECISION.designation} as committed: designations are immutable (supersede, never rewrite), and the record may not restate one`,
+        `the record does not bind ${profile.designation} as committed: designations are immutable (supersede, never rewrite), and the record may not restate one`,
       ),
     );
   }
@@ -2690,8 +3123,13 @@ function recordIssues(committed: Record<string, any>, derived: HostAdvisoryRecor
       issues.push(
         invalid("RECORD_BUCKET_NOT_DERIVED", `${d.key}: bucket ${String(f.bucket)} is not the derived ${d.bucket}`),
       );
-    if (f.disposition !== DISPOSITION_DEFERRED) {
-      issues.push(invalid("RECORD_DEFERRAL_REWRITTEN", `${d.key}: the disposition must stay ${DISPOSITION_DEFERRED}`));
+    if (f.disposition !== profile.hostDisposition) {
+      issues.push(
+        invalid(
+          profile.hostRevision === null ? "RECORD_DEFERRAL_REWRITTEN" : "RECORD_DECISION_REWRITTEN",
+          `${d.key}: the disposition must stay ${profile.hostDisposition}`,
+        ),
+      );
     }
   }
   for (const k of want.keys()) {
@@ -2732,18 +3170,25 @@ function recordIssues(committed: Record<string, any>, derived: HostAdvisoryRecor
 
 /** The assessment status and, separately, the dependency status; never one standing in for the other. */
 export function hostAdvisoryVerdict(state: AdvisoryState): Verdict {
-  return evaluateHostAdvisories(state, CLAIMS);
+  return evaluateHostAdvisories(state, state.profile.claims);
 }
 
 /** The verdict under `claims` (tests pass a regressed catalog; the production check is hostAdvisoryVerdict). */
 export function evaluateHostAdvisories(state: AdvisoryState, claims: readonly Claim[]): Verdict {
   const issues: Issue[] = [...catalogIssues(claims)];
+  const recordRel = state.profile.recordRel;
   const obs = state.observation;
   if (!obs) {
-    issues.push(invalid("OBSERVATION_MISSING", `${ADVISORY_OBSERVATION_REL} is missing: measure it`));
-    return { assessment: "RECORD_INVALID", dependencyStatus: "UNKNOWN", issues, derived: null };
+    issues.push(invalid("OBSERVATION_MISSING", `${state.profile.observationRel} is missing: measure it`));
+    return { assessment: "RECORD_INVALID", dependencyStatus: "UNKNOWN", issues, derived: null, recordRel };
   }
-  issues.push(...observationIssues(obs, { measureScriptSha256: state.measureScriptSha256, locks: state.locks }));
+  issues.push(
+    ...observationIssues(obs, {
+      measureScriptSha256: state.measureScriptSha256,
+      locks: state.locks,
+      measureScriptRel: state.profile.measureScriptRel,
+    }),
+  );
   issues.push(...subjectIssues(state));
   const usable = !issues.some((i) => i.code === "OBSERVATION_MALFORMED" || i.code === "OBSERVATION_LOCKFILE_CHANGED");
   let derived: HostAdvisoryRecord | null = null;
@@ -2816,7 +3261,7 @@ export function evaluateHostAdvisories(state: AdvisoryState, claims: readonly Cl
       }
     }
     const mustFix = derived.buckets.MUST_FIX_BEFORE_REAL_PROVING.length;
-    if (mustFix !== OWNER_DECISION.premise.mustFixBeforeRealProving) {
+    if (state.profile.premiseMustFix !== null && mustFix !== state.profile.premiseMustFix) {
       issues.push(
         invalid(
           "PREMISE_FAILED",
@@ -2825,13 +3270,13 @@ export function evaluateHostAdvisories(state: AdvisoryState, claims: readonly Cl
       );
     }
     if (state.recordText === null) {
-      issues.push(invalid("RECORD_MISSING", `${HOST_ADVISORIES_REL} is missing: generate it`));
+      issues.push(invalid("RECORD_MISSING", `${recordRel} is missing: generate it`));
     } else {
       let committed: Record<string, any> | null = null;
       try {
         committed = JSON.parse(state.recordText) as Record<string, any>;
       } catch {
-        issues.push(invalid("RECORD_MALFORMED", `${HOST_ADVISORIES_REL} is not JSON`));
+        issues.push(invalid("RECORD_MALFORMED", `${recordRel} is not JSON`));
       }
       if (committed) {
         issues.push(...recordIssues(committed, derived, state));
@@ -2839,7 +3284,7 @@ export function evaluateHostAdvisories(state: AdvisoryState, claims: readonly Cl
           issues.push(
             invalid(
               "RECORD_DRIFT",
-              `${HOST_ADVISORIES_REL} is not what the evidence derives: regenerate it (npm run sp1:host-advisories)`,
+              `${recordRel} is not what the evidence derives: regenerate it (npm run sp1:host-advisories)`,
             ),
           );
         }
@@ -2851,7 +3296,7 @@ export function evaluateHostAdvisories(state: AdvisoryState, claims: readonly Cl
     : issues.length > 0
       ? "RECORD_INVALID"
       : "ASSESSMENT_VALID";
-  return { assessment, dependencyStatus, issues, derived };
+  return { assessment, dependencyStatus, issues, derived, recordRel };
 }
 
 /** The summary lines of a record: the dependency status first, never the assessment alone. */
@@ -2859,7 +3304,7 @@ export function recordSummary(r: HostAdvisoryRecord): string[] {
   const c = r.assessment.counts;
   const k = c.byKind;
   return [
-    `DEPENDENCY_STATUS: ${r.assessment.dependencyStatus}: zkvm/host/Cargo.lock locks ${k.vulnerability} RustSec vulnerabilities and ${k.unsound} unsound crates (+${k.yanked} yanked, ${k.unmaintained} unmaintained); ${r.remediation.status}, nothing is patched. A valid assessment is not a fix.`,
+    `DEPENDENCY_STATUS: ${r.assessment.dependencyStatus}: zkvm/host/Cargo.lock locks ${k.vulnerability} RustSec vulnerabilities and ${k.unsound} unsound crates (+${k.yanked} yanked, ${k.unmaintained} unmaintained); ${r.remediation.status}, ${r.remediation.status === DISPOSITION_DEFERRED ? "nothing is patched" : "this record patches nothing"}. A valid assessment is not a fix.`,
     `BUCKETS: MUST_FIX_BEFORE_REAL_PROVING ${r.buckets.MUST_FIX_BEFORE_REAL_PROVING.length} | SHOULD_FIX_BEFORE_PRODUCTION ${r.buckets.SHOULD_FIX_BEFORE_PRODUCTION.length} | NOT_REACHABLE_OR_UPSTREAM_ONLY ${r.buckets.NOT_REACHABLE_OR_UPSTREAM_ONLY.length} (${c.compiled} of ${c.findings} compiled)`,
     `COMPANIONS: ${r.companionLockfiles.map((x) => `${x.path} ${x.vulnerabilities} vulnerabilities, ${x.warnings} warnings`).join("; ")}`,
   ];
@@ -2883,7 +3328,7 @@ export function validationReport(v: Verdict): { pass: boolean; lines: string[] }
   return {
     pass: true,
     lines: [
-      `ASSESSMENT_VALID: ${HOST_ADVISORIES_REL} is what designation ${r.subject.designation.id}'s zkvm/host subject (HEAD tree ${r.subject.zkvmHostTree}), the observation (advisory-db ${r.assessment.database.lastCommit}) and the claims derive.`,
+      `ASSESSMENT_VALID: ${v.recordRel} is what designation ${r.subject.designation.id}'s zkvm/host subject${r.subject.hostRevision ? ` as host revision ${r.subject.hostRevision.id}` : ""} (HEAD tree ${r.subject.zkvmHostTree}), the observation (advisory-db ${r.assessment.database.lastCommit}) and the claims derive.`,
       ...recordSummary(r),
     ],
   };
@@ -2893,7 +3338,15 @@ export function validationReport(v: Verdict): { pass: boolean; lines: string[] }
 // Live drift: a fresh measurement against the committed record (the networked, reporting-only job)
 // ---------------------------------------------------------------------------------------------------------
 
-export type DriftVerdict = "MATCH" | "SECURITY_DRIFT" | "RECORD_CLEANUP_REQUIRED" | "AUDIT_UNAVAILABLE";
+/**
+ * AUDIT_UNAVAILABLE and FIX_MEASUREMENT_INCOMPLETE are different facts and are never reported as one. The first says
+ * the vulnerability inventory itself is unmeasured (no usable observation: nothing was reconciled, `known` is 0). The
+ * second says the inventory was measured and reconciled in full, with no drift, and that Cargo could not measure
+ * whether a fix exists for the findings it names (a yanked candidate, a yanked release pinned exactly by a dependent).
+ * Neither is a MATCH, and each has its own exit code.
+ */
+export type DriftVerdict =
+  "MATCH" | "SECURITY_DRIFT" | "RECORD_CLEANUP_REQUIRED" | "AUDIT_UNAVAILABLE" | "FIX_MEASUREMENT_INCOMPLETE";
 export type DriftType =
   | "NEW_FINDING"
   | "DISAPPEARED"
@@ -2933,6 +3386,7 @@ export const DRIFT_EXIT: Readonly<Record<DriftVerdict, number>> = {
   SECURITY_DRIFT: 1,
   RECORD_CLEANUP_REQUIRED: 2,
   AUDIT_UNAVAILABLE: 3,
+  FIX_MEASUREMENT_INCOMPLETE: 4,
 };
 
 /**
@@ -3029,7 +3483,9 @@ function livePreciseOutput(f: MeasuredFinding, { spec, version, output }: Observ
 /**
  * Compares a fresh measurement with the committed record. Exact identities only (lockfile, kind, advisory id, crate,
  * version): a known justification never covers another advisory, another crate version or another lockfile. A live
- * measurement that is not a valid observation is AUDIT_UNAVAILABLE, never MATCH: unmeasured is not clean. `locks` are
+ * measurement that is not a valid observation is AUDIT_UNAVAILABLE, never MATCH: unmeasured is not clean. One that is
+ * valid and shows no drift, but in which Cargo could not measure a fix for some finding, is FIX_MEASUREMENT_INCOMPLETE,
+ * never MATCH either: every finding is reconciled and each unmeasured fix is named. `locks` are
  * the lockfiles the live measurement read (the checkout's); each must be the one it names, and its findings are held to it.
  */
 export function rustsecDrift(
@@ -3074,8 +3530,14 @@ export function rustsecDrift(
         );
         try {
           const spec = specOf(f.crate, f.version);
-          if (f.kind === "yanked" && rejectedYankedUpdate(lf, spec, outputOf(lf.updates, spec, "update probes"))) {
-            throw new YankedFixCandidate(`Cargo refused an isolated update of exact-pinned yanked release ${spec}`);
+          if (
+            f.kind === "yanked" &&
+            rejectedYankedUpdate(lf, spec, outputOf(lf.updates, spec, "update probes")) &&
+            yankedFixViaDependent(lf, f) === null
+          ) {
+            throw new YankedFixCandidate(
+              `Cargo refused an isolated update of exact-pinned yanked release ${spec}, and no probe of the dependent that pins it shows it moving`,
+            );
           }
           const fix = observedFixFacts(lf, f, (probe) => livePreciseOutput(f, probe));
           return { ...f, key, dependency, fix };
@@ -3196,7 +3658,7 @@ export function rustsecDrift(
   const verdict: DriftVerdict = items.some((i) => RED.has(i.type))
     ? "SECURITY_DRIFT"
     : items.some((i) => i.type === "FIX_MEASUREMENT_UNAVAILABLE")
-      ? "AUDIT_UNAVAILABLE"
+      ? "FIX_MEASUREMENT_INCOMPLETE"
       : items.some((i) => i.type === "DISAPPEARED")
         ? "RECORD_CLEANUP_REQUIRED"
         : "MATCH";

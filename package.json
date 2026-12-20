@@ -1,6 +1,6 @@
 {
   "name": "walletwall-vault",
-  "version": "0.13.55",
+  "version": "0.13.64",
   "description": "Research prototype: hybrid classical (ECDSA) + post-quantum withdrawal-authorization vault. Not audited. Testnet/local only.",
   "type": "module",
   "main": "index.js",
@@ -46,6 +46,8 @@
     "sp1:designation": "tsx scripts/generate-sp1-designation.ts",
     "prevalidate:sp1-designation": "hardhat compile",
     "validate:sp1-designation": "tsx scripts/generate-sp1-designation.ts --validate",
+    "sp1:host-revision": "tsx scripts/generate-sp1-host-revision.ts",
+    "validate:sp1-host-revisions": "tsx scripts/generate-sp1-host-revision.ts --validate",
     "validate:sp1-registry": "tsx scripts/validate-sp1-registry.ts",
     "sp1:chain-exec": "hardhat run scripts/check-sp1-chain-execution.ts",
     "sp1:register-wrapper": "hardhat run scripts/register-sp1-wrapper.ts",
@@ -140,6 +142,7 @@
       "ws@8.21.0": "8.23.0"
     },
     "mocha@11.7.6": {
+      "diff": "8.0.4",
       "serialize-javascript": "7.1.3"
     }
   }

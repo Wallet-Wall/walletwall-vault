@@ -80,6 +80,7 @@ import {
 } from "./sp1-circuit-fixtures";
 import { installCircuitArchive, verifyInstalledCircuit } from "./sp1-circuit-install";
 import { DESIGNATIONS_DIR, designationSetErrors, latestDesignation, readDesignations } from "./sp1-designation";
+import { observedHostLockIsHeld, readHostRevisions } from "./sp1-host-revision";
 import {
   ATTRIBUTED_RUN_SCRIPT_REL,
   GENERATION_SCHEMAS,
@@ -444,7 +445,12 @@ export function upstreamObservationErrors(obs: UpstreamObservation, repoRoot = "
     errors.push(`the upstream observation was not made by ${UPSTREAM_SCRIPT_REL} as committed: re-measure`);
   }
   const lock = readFileSync(resolve(repoRoot, HOST_LOCK_REL));
-  if (obs?.lockfile?.path !== HOST_LOCK_REL || obs.lockfile.sha256 !== sha256(lock)) {
+  // The lockfile it measured, or the one a recorded host revision revised: the pinned sp1/slop crates must still be
+  // exactly the measured ones, by version and checksum (below).
+  if (
+    obs?.lockfile?.path !== HOST_LOCK_REL ||
+    !observedHostLockIsHeld(obs.lockfile.sha256, sha256(lock), readHostRevisions(repoRoot))
+  ) {
     errors.push(`the upstream observation measured another ${HOST_LOCK_REL}: re-measure`);
   }
   const want = upstreamCrates(lock.toString("utf8")).map((c) => `${c.name} ${c.version} ${c.checksum}`);

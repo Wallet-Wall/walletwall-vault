@@ -20,6 +20,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { DESIGNATIONS_DIR, DESIGNATION_EVIDENCE_DIR, validateDesignationsInRepo } from "./sp1-designation";
+import { HOST_REVISIONS_DIR } from "./sp1-host-revision";
 import { REGISTRY_REL, registryExtensionErrors, validateRegistryInRepo } from "./sp1-registry";
 import { WRAPPER_BUILDS_DIR } from "./sp1-wrapper-build";
 import { LOCAL_CHAIN_IDS } from "./verifier-binding";
@@ -29,7 +30,14 @@ export const PUBLISHED_SOURCE = "https://github.com/Wallet-Wall/walletwall-vault
 export const PUBLISHED_BRANCH = "main";
 /** The private ref the published main is fetched into (it never names or moves a branch). */
 const PUBLISHED_REF = "refs/sp1-published/main";
-export const PUBLISHED_RECORD_PATHS = [REGISTRY_REL, DESIGNATIONS_DIR, DESIGNATION_EVIDENCE_DIR, WRAPPER_BUILDS_DIR];
+/** Host revisions are published records too: off a local chain the subject HEAD is held to must be the published one. */
+export const PUBLISHED_RECORD_PATHS = [
+  REGISTRY_REL,
+  DESIGNATIONS_DIR,
+  DESIGNATION_EVIDENCE_DIR,
+  HOST_REVISIONS_DIR,
+  WRAPPER_BUILDS_DIR,
+];
 
 const firstLine = (error: unknown) =>
   String((error as { stderr?: unknown })?.stderr || (error as Error)?.message || error)

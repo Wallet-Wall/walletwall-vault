@@ -11,7 +11,7 @@
  */
 import { expect } from "chai";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,7 +30,12 @@ import {
   toolingState,
 } from "../scripts/lib/sp1-circuit-tooling";
 import { advisoryStateFromRepo } from "../scripts/lib/sp1-host-advisories";
-import { DESIGNATIONS_DIR, readDesignations } from "../scripts/lib/sp1-designation";
+import {
+  DESIGNATIONS_DIR,
+  latestDesignation,
+  readDesignations,
+  type ProgramDesignation,
+} from "../scripts/lib/sp1-designation";
 import {
   PROVING_ARTIFACTS_OBSERVATION_REL,
   archiveEvidenceFromRepo,
@@ -1194,6 +1199,15 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
         for (const p of ["evidence", "scripts", "test/fixtures", "zkvm/host", "zkvm/fixtures"]) {
           cpSync(resolve(p), join(d, p), { recursive: true });
         }
+        // A proof exercise is of the designated host tree. The checkout may hold a recorded host revision of it
+        // (zkvm/host/Cargo.lock only), so the copy takes the designation's own lockfile from its tree: the synthetic
+        // exercise below is made, as every real one, at a commit that holds the designated host subject.
+        const designatedHostTree = (latestDesignation(readDesignations(".")) as ProgramDesignation).subject
+          .zkvmHostTree;
+        writeFileSync(
+          join(d, "zkvm/host/Cargo.lock"),
+          execFileSync("git", ["cat-file", "blob", `${designatedHostTree}:Cargo.lock`]),
+        );
         // Since SP1-PA3B the real evidence holds a real exercise; the copy starts from the archived state (the real
         // exercise evidence removed), so the synthetic exercise alone makes the transition here.
         for (const rel of [...exerciseRecordsIn(d), ...Object.values(exerciseObservationsIn(d)).flat()]) {

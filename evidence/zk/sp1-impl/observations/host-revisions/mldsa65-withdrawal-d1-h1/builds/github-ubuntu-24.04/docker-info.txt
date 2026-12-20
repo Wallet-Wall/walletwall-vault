@@ -1,0 +1,1 @@
+server=28.0.4 kernel=7.0.0-1020-azure os=Ubuntu 24.04.5 LTS ncpu=4
