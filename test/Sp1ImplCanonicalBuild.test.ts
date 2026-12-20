@@ -26,7 +26,7 @@ import {
   readDesignations,
   type ProgramDesignation,
 } from "../scripts/lib/sp1-designation";
-import { workingTreeSourceManifest } from "../scripts/lib/sp1-p1-stop-receipt";
+import { designatedSourceManifest } from "../scripts/lib/sp1-host-revision";
 import {
   CANONICAL_BUILD_RECORDS,
   CANONICAL_BUILD_SCHEMA,
@@ -55,7 +55,8 @@ function reproducing(d: ProgramDesignation, hostIds: string[]): CanonicalBuildOb
   const lock = d.subject.guestCargoLockSha256;
   const driver = "d7".repeat(32);
   const acvp = d.doNotPin.find((x) => x.program === ACVP);
-  const manifest = workingTreeSourceManifest(".");
+  // The designation's own subject, read from its trees: the checkout may hold a recorded host revision of it instead.
+  const manifest = designatedSourceManifest(d, ".");
   return {
     schema: CANONICAL_BUILD_SCHEMA,
     measuredAtUtc: "2026-10-16T15:10:00Z",
