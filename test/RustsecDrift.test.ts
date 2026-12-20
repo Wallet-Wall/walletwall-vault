@@ -8,8 +8,10 @@
  * observation below is the committed one with exactly one change.
  */
 import { expect } from "chai";
+import { historicalD1AdvisoryState } from "./helpers/sp1HistoricalD1";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve, join } from "node:path";
@@ -66,7 +68,10 @@ function setLruPreciseOutput(o: AdvisoryObservation, output: string): void {
 
 describe("RustSec drift — reconciling a fresh measurement with the committed record", function () {
   before(function () {
-    const s = advisoryStateFromRepo(".");
+    // d1's record and observation, as the commit that still held d1's host tree had them: the checkout's own record is
+    // a recorded host revision's now, and has its own drift check in test/Sp1HostRevisionAdvisories.test.ts.
+    this.timeout(120_000);
+    const s = historicalD1AdvisoryState();
     RECORD = JSON.parse(s.recordText as string) as HostAdvisoryRecord;
     OBS = s.observation as AdvisoryObservation;
     LOCKS = s.locks;
@@ -264,16 +269,46 @@ describe("RustSec drift — reconciling a fresh measurement with the committed r
     const o = live();
     setLruPreciseOutput(o, yankedRejection);
     const r = rustsecDrift(RECORD, o, LOCKS);
-    expect(r.verdict).to.equal("AUDIT_UNAVAILABLE");
+    // The inventory was measured and reconciled in full; only a fix measurement is missing. That is its own verdict:
+    // never a MATCH, and never the verdict of an unmeasured inventory.
+    expect(r.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
+    expect(DRIFT_EXIT[r.verdict]).to.equal(4);
     expect(r.known).to.equal(30);
     expect(types(r)).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
+  });
+
+  it("keeps an unmeasured inventory and an unmeasured fix apart: different verdicts, exit codes and items", function () {
+    const fix = live();
+    setLruPreciseOutput(fix, yankedRejection);
+    const incomplete = rustsecDrift(RECORD, fix, LOCKS);
+    const unmeasured = rustsecDrift(RECORD, null, LOCKS);
+    expect([incomplete.verdict, unmeasured.verdict]).to.deep.equal(["FIX_MEASUREMENT_INCOMPLETE", "AUDIT_UNAVAILABLE"]);
+    expect([DRIFT_EXIT[incomplete.verdict], DRIFT_EXIT[unmeasured.verdict]]).to.deep.equal([4, 3]);
+    // An unmeasured inventory reconciles nothing; an incomplete fix measurement reconciles every recorded finding.
+    expect([incomplete.known, unmeasured.known]).to.deep.equal([30, 0]);
+    expect(types(incomplete)).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
+    expect(types(unmeasured)).to.deep.equal(["UNAVAILABLE"]);
+    // A malformed audit beside an unmeasured fix is still an unmeasured inventory, never the milder verdict.
+    const both = live();
+    setLruPreciseOutput(both, yankedRejection);
+    audit(both, 1).vulnerabilities.count = 99;
+    expect(rustsecDrift(RECORD, both, LOCKS).verdict).to.equal("AUDIT_UNAVAILABLE");
+    // And a finding that disappeared beside an unmeasured fix stays visible as its own item.
+    const gone = live();
+    setLruPreciseOutput(gone, yankedRejection);
+    const v = audit(gone).vulnerabilities;
+    v.list = v.list.filter((x: any) => x.advisory.id !== "RUSTSEC-2026-0285");
+    v.count = v.list.length;
+    const r = rustsecDrift(RECORD, gone, LOCKS);
+    expect(r.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
+    expect(types(r)).to.include.members(["DISAPPEARED", "FIX_MEASUREMENT_UNAVAILABLE"]);
   });
 
   it("never promotes a completed precise update to a yanked candidate into a compatible fix", function () {
     const o = live();
     setLruPreciseOutput(o, `${yankedWarning}\n${preciseSuccess}`);
     const r = rustsecDrift(RECORD, o, LOCKS);
-    expect(r.verdict).to.equal("AUDIT_UNAVAILABLE");
+    expect(r.verdict).to.equal("FIX_MEASUREMENT_INCOMPLETE");
     expect(types(r)).to.deep.equal(["FIX_MEASUREMENT_UNAVAILABLE"]);
   });
 
@@ -386,8 +421,14 @@ describe("RustSec drift — reconciling a fresh measurement with the committed r
   });
 
   it("the four outcomes have four distinct exit codes", function () {
-    expect(new Set(Object.values(DRIFT_EXIT)).size).to.equal(4);
-    expect(DRIFT_EXIT).to.deep.equal({ MATCH: 0, SECURITY_DRIFT: 1, RECORD_CLEANUP_REQUIRED: 2, AUDIT_UNAVAILABLE: 3 });
+    expect(new Set(Object.values(DRIFT_EXIT)).size).to.equal(5);
+    expect(DRIFT_EXIT).to.deep.equal({
+      MATCH: 0,
+      SECURITY_DRIFT: 1,
+      RECORD_CLEANUP_REQUIRED: 2,
+      AUDIT_UNAVAILABLE: 3,
+      FIX_MEASUREMENT_INCOMPLETE: 4,
+    });
   });
 
   it("a live measurement whose lockfiles are not the four named ones is AUDIT_UNAVAILABLE", function () {
@@ -479,7 +520,8 @@ describe("RustSec drift — the check-rustsec-drift CLI", function () {
       process.execPath,
       [
         "--import",
-        createRequire(resolve("package.json")).resolve("tsx"),
+        // A file URL: Node refuses a bare Windows path here ("c:" is read as a URL scheme), and accepts a URL anywhere.
+        pathToFileURL(createRequire(resolve("package.json")).resolve("tsx")).href,
         resolve("scripts/check-rustsec-drift.ts"),
         "--live",
         path,
@@ -510,8 +552,21 @@ describe("RustSec drift — the check-rustsec-drift CLI", function () {
     const cleanup = run("cleanup.json", JSON.stringify(gone));
     expect(cleanup.status).to.equal(2);
     expect(cleanup.stdout).to.include("::warning title=RustSec DISAPPEARED::");
-    expect(run("missing.json", null).status).to.equal(3);
+    const missing = run("missing.json", null);
+    expect(missing.status).to.equal(3);
+    expect(missing.stdout).to.include("vulnerability inventory: UNMEASURED");
     expect(run("garbage.json", "{ not json").status).to.equal(3);
+    // An unmeasured fix beside a complete, matching inventory is exit 4, and says the inventory was measured.
+    const partial = live();
+    setLruPreciseOutput(partial, yankedRejection);
+    const incomplete = run("incomplete.json", JSON.stringify(partial));
+    expect(incomplete.status, incomplete.stderr).to.equal(4);
+    expect(incomplete.stdout).to.include("RustSec drift: FIX_MEASUREMENT_INCOMPLETE (exit 4)");
+    expect(incomplete.stdout).to.include(
+      "vulnerability inventory: MEASURED and reconciled with the record; fix measurements unavailable: 1",
+    );
+    expect(incomplete.stdout).to.include("::warning title=RustSec FIX_MEASUREMENT_UNAVAILABLE::");
+    expect(match.stdout).to.include("fix measurements unavailable: 0");
   });
 
   it("exits 3 (unavailable), never 0, when it cannot run at all", function () {

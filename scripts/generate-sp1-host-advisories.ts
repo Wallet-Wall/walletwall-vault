@@ -12,11 +12,10 @@
  *
  * No network, no cargo, no download. Research prototype. Not audited. Testnet/local only. Do not use real funds.
  */
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 import {
-  HOST_ADVISORIES_REL,
   advisoryStateFromRepo,
   deriveHostAdvisoryRecord,
   hostAdvisoryVerdict,
@@ -33,8 +32,11 @@ try {
     if (!report.pass) process.exitCode = 1;
   } else {
     const record = deriveHostAdvisoryRecord(state);
-    writeFileSync(resolve(HOST_ADVISORIES_REL), serializeHostAdvisoryRecord(record));
-    console.log([`${HOST_ADVISORIES_REL} written.`, ...recordSummary(record)].join("\n"));
+    // d1's own record, or the current host revision's: each assessment has its own file.
+    const recordRel = state.profile.recordRel;
+    mkdirSync(dirname(resolve(recordRel)), { recursive: true });
+    writeFileSync(resolve(recordRel), serializeHostAdvisoryRecord(record));
+    console.log([`${recordRel} written.`, ...recordSummary(record)].join("\n"));
     const pending = hostAdvisoryVerdict({ ...state, recordText: serializeHostAdvisoryRecord(record) }).issues;
     if (pending.length > 0) {
       console.log(`It does not validate yet:\n - ${pending.map((i) => `[${i.code}] ${i.message}`).join("\n - ")}`);

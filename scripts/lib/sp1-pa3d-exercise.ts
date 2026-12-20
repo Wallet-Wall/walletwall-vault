@@ -55,6 +55,8 @@ const HISTORICAL_SOURCE_COMMIT = "debed530c3ff72eda6785bfcadd46595a0c98b69";
 const RECORD_TOOL_REL = "scripts/generate-sp1-proof-exercise-record.ts";
 const ORIGINAL_RECORD_TOOL_SHA256 = "3a5ed18eadd3339fdea65a2d30dcfa1c10f17fda58ea2cc7a80ce7a1a07b7bf1";
 const GUARDED_RECORD_TOOL_SHA256 = "f25259288c77a37f465531df6c4acc561888ded47c8065b7bf02113ff09562aa";
+/** zkvm/host/Cargo.lock as the source commit held it: designation d1's host tree (30f72596). */
+const HISTORICAL_HOST_LOCKFILE_SHA256 = "d3d07d2ffc7f7b3a10e3f59362ec985a157f2cbb103a84f18000a31c18b33541";
 
 /** The canonical build's environment log, where the toolchain that built the host binary printed its versions. */
 export const TOOLCHAIN_ENV_REL =
@@ -791,8 +793,32 @@ export function validateRecordedManifest(text: string, ctx: ManifestContext): Re
         errors: ["TOOL_DRIFT: historical PA3D manifest or record-tool bytes do not match the pinned transition"],
       };
     }
-    // The normal derivation hashes this blob into both tools and derivedFrom, then checks every other input as usual.
-    validationContext = { ...ctx, readFile: (rel) => (rel === RECORD_TOOL_REL ? originalTool : ctx.readFile(rel)) };
+    // The exercise ran the host the source commit held: the designated host tree, whose lockfile is pinned here. A
+    // recorded host revision (scripts/lib/sp1-host-revision.ts) later changes zkvm/host/Cargo.lock in the checkout and
+    // nothing about this run, so the manifest is re-derived from the lockfile it was made from, never from today's.
+    // The checkout's own lockfile must still resolve the SP1 release the run used; whether it is the designation's
+    // or a recorded revision's is validate:sp1-designation's to say (the subject tripwire), not this record's.
+    const historicalLock = ctx.blobAt(HISTORICAL_SOURCE_COMMIT, HOST_LOCKFILE_REL);
+    const liveLock = ctx.readFile(HOST_LOCKFILE_REL);
+    const sdkOf = (b: Buffer | null) => (b === null ? null : sp1VersionsOf(b.toString("utf8"), "").sdk);
+    if (
+      historicalLock === null ||
+      sha256(lf(historicalLock.toString("utf8"))) !== HISTORICAL_HOST_LOCKFILE_SHA256 ||
+      sdkOf(historicalLock) === null ||
+      sdkOf(liveLock) !== sdkOf(historicalLock)
+    ) {
+      return {
+        errors: [
+          "HOST_LOCKFILE_DRIFT: the source commit's zkvm/host/Cargo.lock is not the pinned one, or the checkout's no longer resolves the sp1-sdk release the exercise ran",
+        ],
+      };
+    }
+    // The normal derivation hashes these blobs into tools and derivedFrom, then checks every other input as usual.
+    validationContext = {
+      ...ctx,
+      readFile: (rel) =>
+        rel === RECORD_TOOL_REL ? originalTool : rel === HOST_LOCKFILE_REL ? historicalLock : ctx.readFile(rel),
+    };
   }
   const validated = checkManifest(value, validationContext);
   if (validated.manifest && serializeManifest(validated.manifest) !== committedText) {

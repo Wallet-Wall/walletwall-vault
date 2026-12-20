@@ -9,9 +9,11 @@
  *   1  SECURITY_DRIFT           a new advisory, a changed one (kind, severity, ranges), another crate version or
  *                               lockfile, or a changed graph, feature, source or fix fact: reassess
  *   2  RECORD_CLEANUP_REQUIRED  only disappearances: RustSec no longer reports a recorded finding; remove it
- *   3  AUDIT_UNAVAILABLE        no usable live measurement, or an unavailable fix measurement without confirmed
- *                               security drift. Confirmed security drift still exits 1 with the unavailable fix
- *                               measurement reported separately.
+ *   3  AUDIT_UNAVAILABLE        no usable live measurement: the vulnerability inventory is unmeasured and nothing was
+ *                               reconciled (never read as clean)
+ *   4  FIX_MEASUREMENT_INCOMPLETE  the inventory was measured and every finding reconciled with no drift, but Cargo
+ *                               could not measure whether a fix exists for the findings it names. Confirmed security
+ *                               drift still exits 1, with each unavailable fix measurement reported beside it.
  *
  * It reads the checkout's lockfiles to hold the live findings to them, and appends a summary to $GITHUB_STEP_SUMMARY
  * when that is set. No network. Research prototype. Not audited. Testnet/local only. Do not use real funds.
@@ -21,7 +23,7 @@ import { resolve } from "node:path";
 
 import {
   DRIFT_EXIT,
-  HOST_ADVISORIES_REL,
+  currentAssessmentProfile,
   LOCKFILES,
   lockPathOf,
   rustsecDrift,
@@ -41,14 +43,23 @@ function readText(path: string): string | null {
 function report(r: DriftReport, live: string): string {
   const head = `RustSec drift: ${r.verdict} (exit ${DRIFT_EXIT[r.verdict]}); advisory-db ${r.database ?? "none"}; ${r.known} recorded finding(s) matched`;
   const rows = r.items.map((i) => `- ${i.type} ${i.lockfile ?? ""} ${i.key ?? ""}: ${i.detail}`.replace(/ {2,}/g, " "));
-  return [head, `live observation: ${live}`, ...(rows.length > 0 ? rows : ["- no drift"])].join("\n");
+  // Said in so many words, whatever the verdict: whether the inventory itself was measured, and how many fixes were not.
+  const unmeasuredFixes = r.items.filter((i) => i.type === "FIX_MEASUREMENT_UNAVAILABLE").length;
+  const inventory =
+    r.verdict === "AUDIT_UNAVAILABLE"
+      ? "vulnerability inventory: UNMEASURED (nothing was reconciled; never read as clean)"
+      : `vulnerability inventory: MEASURED and reconciled with the record; fix measurements unavailable: ${unmeasuredFixes}`;
+  return [head, inventory, `live observation: ${live}`, ...(rows.length > 0 ? rows : ["- no drift"])].join("\n");
 }
 
 function main(): number {
   const i = process.argv.indexOf("--live");
   const livePath = i === -1 ? null : process.argv[i + 1];
   if (!livePath) throw new Error("--live <observation.json> is required");
-  const record = JSON.parse(readFileSync(resolve(HOST_ADVISORIES_REL), "utf8")) as HostAdvisoryRecord;
+  // The record of the repository's current host subject: d1's own, or its latest host revision's.
+  const record = JSON.parse(
+    readFileSync(resolve(currentAssessmentProfile(".").recordRel), "utf8"),
+  ) as HostAdvisoryRecord;
   const liveText = readText(resolve(livePath));
   let live: unknown = null;
   try {
