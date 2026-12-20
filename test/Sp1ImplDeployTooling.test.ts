@@ -44,12 +44,16 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only from a designation", function () {
   let deployer: any, haltPrincipal: any, stranger: any;
   let designations: ProgramDesignation[];
+  let repositoryDesignations: ProgramDesignation[];
   let builds: WrapperBuild[];
   let d1: ProgramDesignation;
 
   before(async function () {
     [deployer, haltPrincipal, stranger] = await ethers.getSigners();
-    designations = readDesignations(".");
+    // The tooling is exercised over one accepted designation, the first. The repository may hold successors too;
+    // with more than one accepted, the choice must be explicit, which the repository's own set shows below.
+    repositoryDesignations = readDesignations(".");
+    designations = repositoryDesignations.filter((d) => d.predecessor === null);
     builds = readWrapperBuilds(".");
     d1 = designations[0];
   });
@@ -182,6 +186,26 @@ describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only f
         input({ designations: [d1, { ...d2, identity: d2Identity }], registry: haltedOnBaseSepolia() }),
       );
       expect(recovered.designation?.id).to.equal("mldsa65-withdrawal-d2");
+    });
+
+    it("the repository's own designations: one is planned as it is, more than one only when named, never by default", function () {
+      const plan = () => planWrapperDeployment(input({ designations: repositoryDesignations }));
+      if (repositoryDesignations.length === 1) {
+        expect(plan().designation?.id).to.equal(d1.id);
+        return;
+      }
+      // A committed successor is never deployed by default, and neither is the designation it succeeds.
+      assert.throws(plan, /choose one with SP1_DESIGNATION_ID/);
+      for (const d of repositoryDesignations) {
+        const chosen = planWrapperDeployment(
+          input({
+            designations: repositoryDesignations,
+            env: { HALT_PRINCIPAL_ADDRESS: haltPrincipal.address, SP1_DESIGNATION_ID: d.id },
+          }),
+        );
+        expect(chosen.designation?.id).to.equal(d.id);
+        expect(chosen.programVKey).to.equal(d.programVKey);
+      }
     });
 
     it("off a local chain the mock flag is refused and the mock mode never entered, not even to read its PROGRAM_VKEY", function () {

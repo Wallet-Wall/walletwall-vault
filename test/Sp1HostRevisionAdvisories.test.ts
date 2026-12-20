@@ -38,6 +38,7 @@ import {
   type Verdict,
 } from "../scripts/lib/sp1-host-advisories";
 import { readHostRevisions, type HostRevision } from "../scripts/lib/sp1-host-revision";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const H1 = "mldsa65-withdrawal-d1-h1";
 const BIGINT = "RUSTSEC-2026-0387 crypto-bigint@0.5.5";
@@ -63,11 +64,11 @@ const afterEdit = (edit: (r: any) => void): Verdict => {
 
 describe("SP1 host advisory record — the checkout's host revision", function () {
   before(function () {
-    LIVE = advisoryStateFromRepo(".");
+    LIVE = advisoryStateFromRepo(LEGACY_ROOT);
   });
 
   it("the checkout calls for the revision's assessment, with its own record, observation and collector", function () {
-    const p = currentAssessmentProfile(".");
+    const p = currentAssessmentProfile(LEGACY_ROOT);
     expect(LIVE.profile).to.deep.equal(p);
     expect(p.id).to.equal(H1);
     expect(p.designation).to.equal("mldsa65-withdrawal-d1");
@@ -143,7 +144,7 @@ describe("SP1 host advisory record — the checkout's host revision", function (
 
   it("binds the revision and the designation, and records no deferral and no acceptance", function () {
     const r = deriveHostAdvisoryRecord(fresh());
-    const [h1] = readHostRevisions(".") as HostRevision[];
+    const [h1] = readHostRevisions(LEGACY_ROOT) as HostRevision[];
     expect(r.subject.hostRevision).to.deep.equal({
       id: H1,
       path: `evidence/zk/sp1/host-revisions/${H1}.json`,
@@ -326,7 +327,7 @@ describe("SP1 host advisory record — the checkout's host revision", function (
 
 describe("SP1 host advisory record — the revision's record refuses each rewrite on its own", function () {
   before(function () {
-    LIVE = advisoryStateFromRepo(".");
+    LIVE = advisoryStateFromRepo(LEGACY_ROOT);
   });
 
   it("an acceptance, a fixed status, a dependency update or another disposition written into the record is refused", function () {
@@ -392,7 +393,7 @@ describe("SP1 host advisory record — the revision's record refuses each rewrit
   });
 
   it("a revision nobody reviewed has no claims, so its record cannot be valid", function () {
-    const [h1] = readHostRevisions(".");
+    const [h1] = readHostRevisions(LEGACY_ROOT);
     const unreviewed = assessmentProfileOf({ ...h1, id: "mldsa65-withdrawal-d1-h2", sequence: 2 });
     expect(unreviewed.claims).to.deep.equal([]);
     expect(unreviewed.ownerDecision.decidedOn).to.equal("NOT_REVIEWED");

@@ -20,7 +20,9 @@ import { deployPlannedWrapper, planWrapperDeployment } from "../scripts/lib/zk-v
 
 describe("SP1 implementation lane — registry facts from chain reads", function () {
   let deployer: any, haltPrincipal: any, stranger: any;
-  const designations = () => readDesignations(".");
+  // One accepted designation, the first: with a successor committed too, a deployment must name its designation
+  // (test/Sp1ImplDeployTooling.test.ts), and what is registered here is the first designation's wrapper.
+  const designations = () => readDesignations(".").filter((d) => d.predecessor === null);
   const builds = () => readWrapperBuilds(".");
 
   /** The transaction that created `address`, found by its receipt among the latest blocks. */

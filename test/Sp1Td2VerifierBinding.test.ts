@@ -175,9 +175,14 @@ describe("SP1-TD2 verifier binding gate (deployment and rotation tooling)", func
     });
 
     it("SP1-TD1's designation is the trust target's code hash (per chain) and the designated PROGRAM_VKEY", function () {
-      const designations = readDesignations();
-      expect(designations).to.have.length(1);
-      const [d] = designations;
+      // The first designation is SP1-TD1's. A committed successor follows it: another program on the same trust
+      // target, never SP1-TD1's own designation.
+      const [d, ...successors] = readDesignations();
+      expect(d.source).to.equal("mldsa65-withdrawal-d1");
+      for (const s of successors) {
+        expect(s.programVKey, s.source).to.not.equal(d.programVKey);
+        expect(s.sp1VerifierCodeKeccak, s.source).to.equal(d.sp1VerifierCodeKeccak);
+      }
       expect(d.sp1VerifierCodeKeccak).to.equal(TD1.trustTarget.codeKeccak);
       expect(d.programVKey).to.equal(TD1.decisions.PROGRAM_VKEY_DESIGNATION.vkey);
       expect(Object.keys(d.sp1VerifierCodeKeccakByChain).sort()).to.deep.equal(["1", "11155111", "8453", "84532"]);
@@ -1326,8 +1331,12 @@ describe("SP1-TD2 verifier binding gate (deployment and rotation tooling)", func
       const halted = await profileVerifier(ethers.provider, await designatedWrapper.getAddress(), [...builds, b2]);
       const recovery = await profileVerifier(ethers.provider, recoveryWrapper, [...builds, b2]);
       const registered = [halted, recovery];
-      expect(bindingRefusals(request(recovery, { registered })).join("\n")).to.match(
-        /matches no designation \(mldsa65-withdrawal-d1\): a recovery identity needs a successor designation/,
+      // Neither SP1-TD1's designation nor any committed successor is this identity (fixed verifier code, the first
+      // designation's vkey): every designation the gate read is named in the refusal.
+      const named = readDesignations().map((x) => x.source);
+      expect(named[0]).to.equal("mldsa65-withdrawal-d1");
+      expect(bindingRefusals(request(recovery, { registered })).join("\n")).to.include(
+        `matches no designation (${named.join(", ")}): a recovery identity needs a successor designation`,
       );
       const successor: Designation = {
         source: "a successor designation (the designation process's, simulated)",

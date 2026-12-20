@@ -34,6 +34,7 @@ import {
   readTarMembers,
   type ProvingArtifactsObservation,
 } from "../scripts/lib/sp1-proving-availability";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
@@ -206,7 +207,7 @@ function measure(h: FakeHost, tree = TREE) {
 }
 
 describe("SP1 implementation lane — proving availability (TD1-N9)", function () {
-  const designations = () => readDesignations(".");
+  const designations = () => readDesignations(LEGACY_ROOT);
   const committedObservation = () =>
     JSON.parse(readFileSync(PROVING_ARTIFACTS_OBSERVATION_REL, "utf8")) as ProvingArtifactsObservation;
 
@@ -295,18 +296,21 @@ describe("SP1 implementation lane — proving availability (TD1-N9)", function (
     // The title is the implementation receipt's citation (SP1-IMPL derived OWNER_DOWNLOAD_REQUIRED, and the receipt is
     // historical, never restamped). What it pins: with no archive record the status is OWNER_DOWNLOAD_REQUIRED, and the
     // committed record is exactly what the committed evidence derives, whichever state SP1-PA2B's archive evidence holds.
-    expect(provingAvailabilityErrors(".")).to.deep.equal([]);
+    expect(provingAvailabilityErrors(LEGACY_ROOT)).to.deep.equal([]);
     const record = JSON.parse(readFileSync(PROVING_AVAILABILITY_REL, "utf8"));
     const obs = committedObservation();
     expect(provingAvailabilityStatus(obs, [])).to.equal("OWNER_DOWNLOAD_REQUIRED");
-    const records = archiveRecordsIn(".");
-    const evidence = archiveEvidenceFromRepo(".", obs, designations());
+    const records = archiveRecordsIn(LEGACY_ROOT);
+    const evidence = archiveEvidenceFromRepo(LEGACY_ROOT, obs, designations());
     // SP1-PA3A: the exercise directory is judged too; SP1-PA3B's one accepted record derives the third state.
-    const exerciseRecords = exerciseRecordsIn(".");
+    const exerciseRecords = exerciseRecordsIn(LEGACY_ROOT);
     const exercise =
       evidence === null
         ? null
-        : productionExerciseEvidence(".", { anchor: committedProductionAnchor("."), archive: evidence });
+        : productionExerciseEvidence(LEGACY_ROOT, {
+            anchor: committedProductionAnchor(LEGACY_ROOT),
+            archive: evidence,
+          });
     const status = provingAvailabilityStatus(obs, records, evidence, exerciseRecords, exercise);
     expect(record.status).to.equal(status);
     expect(status).to.equal(
@@ -356,7 +360,7 @@ describe("SP1 implementation lane — proving availability (TD1-N9)", function (
         readFileSync("evidence/zk/sp1-impl/advisories/mldsa65-withdrawal-d2/proving-preflight.raw.json", "utf8"),
       ) as ProvingArtifactsObservation;
       mutate(o);
-      return provingArtifactsObservationErrors(o, ds, ".").join("\n");
+      return provingArtifactsObservationErrors(o, ds, LEGACY_ROOT).join("\n");
     };
     expect(errorsOf(() => undefined)).to.equal("");
     expect(errorsOf((o) => (o.source.groth16Vk.sha256 = "00".repeat(32)))).to.match(/VERIFIER_HASH/);

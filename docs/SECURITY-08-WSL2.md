@@ -1,5 +1,7 @@
 # SECURITY-08 local Codex handoff for Vault #256
 
+Research prototype. Not audited. Testnet/local only. Do not use real funds. Since SECURITY-11 the gate-by-gate state of d2 (what has evidence of its own and what blocks the rest) is derived in `evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/status.json`; this handoff describes the local operator steps that remain blocked on the owner.
+
 Work only on the existing PR. Never reuse a d1 approval, proof, host binary or observer verdict. No deployment, paid resources or automatic merge. Keep raw traces, addresses, local identities, private inputs and credentials off GitHub. The assessment under `evidence/zk/sp1-impl/advisories/mldsa65-withdrawal-d2/` is blocked review evidence. It grants no proving authorization.
 
 ## Read-only inventory

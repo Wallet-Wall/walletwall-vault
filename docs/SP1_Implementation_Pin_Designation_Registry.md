@@ -245,6 +245,66 @@ What follows from it, and what does not:
 `ubuntu-22.04` and `ubuntu-24.04` (Actions run 50519517256), ELF `2adddae7…` and `PROGRAM_VKEY` `0x0001a4c6…c2dc`
 reproduced, one host binary `a41e00fe…` on both.
 
+### History under a successor designation
+
+A successor designation is another program: another ELF, another `PROGRAM_VKEY`, another identity. Once one holds
+`HEAD`, two things are kept apart and neither stands in for the other.
+
+**The first designation's evidence is history, judged where it was true.** The proving-availability record, the
+circuit tooling contract, the PA2B archive record, the proof exercises, the PA3D manifest and record, SP1-TD1's
+receipt, the implementation receipt and the first designation's advisory records stay at their paths, byte for byte.
+`scripts/lib/sp1-history.ts` names each subject `main` has held with a commit of `main` whose `HEAD` held it:
+
+| Subject | Commit | What it is |
+| --- | --- | --- |
+| `mldsa65-withdrawal-d1` | `4e6dcf7e` | the first designation's own host tree (`30f72596`) |
+| `mldsa65-withdrawal-d1-h1` | `893f590d` | the first designation under its first host revision (`bc82cbeb`), as main last re-measured its advisory record (#263) |
+
+A gate over that evidence then has three parts, each of which fails on its own
+(`scripts/lib/sp1-history-replay.ts`):
+
+1. the subject is what the history holds (the commit is an ancestor of `HEAD`, and its guest and host trees are the
+   designation's and the revision's), and every historical file is, at `HEAD` and on disk, exactly what that commit
+   holds. A modified or removed file fails; so does a file added among them outside a successor's own path;
+2. the gate's own validator, unchanged, accepts the evidence in a detached checkout of that commit (a private clone
+   that shares this repository's objects). Every assertion made before the successor existed is still made, about the
+   subject it was made for;
+3. the successor has a status of its own that derives and holds no invalid gate (below).
+
+`npm run validate:sp1-history` replays every gate at every subject. Each `validate:sp1-*` check of the first
+designation's evidence reports the replay and the successor's status, and its generator refuses: history is replayed,
+never regenerated. A shallow clone cannot replay history and fails, closed.
+
+**The successor has evidence of its own, or a stated blocker, for every gate.** Nothing measured for the predecessor is
+read for it. Its records are under `evidence/zk/sp1-impl/successors/<designation>/`, beside its canonical rebuild
+(`observations/canonical-rebuild-successors/<designation>/`) and its archive acceptance
+(`archive-acceptances/<designation>/`). `status.json` there is derived by `npm run sp1:successor`
+(`scripts/lib/sp1-successor.ts`) and re-derived byte for byte by `npm run validate:sp1-successor`:
+
+| Gate | What a successor's own evidence is |
+| --- | --- |
+| `CANONICAL_BUILD_AND_PROGRAM_IDENTITY` | its designation, the bundle it regenerates from, its committed rebuild observations, and the zkvm subject at `HEAD` |
+| `ADVISORY_ASSESSMENT` | its own observation, claims and record (`docs/SP1_Host_Lockfile_Advisories.md`); no deferral or acceptance is inherited |
+| `PROVING_AVAILABILITY` | its own measurement (`scripts/measure-sp1-successor-proving-artifacts.ts`) and the record the first designation's derivation gives for it alone |
+| `ARCHIVE_ACCEPTANCE` | acquisition and mirror observations measured against its own anchor |
+| `CIRCUIT_TOOLING`, `PROOF_EXERCISE`, `PA3D_PREREQUISITES`, `RECEIPT` | none can be derived for a successor yet: each is `BLOCKED`, with what it needs |
+
+A gate is `EVIDENCE` (its evidence derives and validates; its blockers are what that evidence itself says stands
+between it and proving), `BLOCKED` (no such evidence, and why), or `INVALID` (evidence present that does not validate,
+which fails the check). The status grants nothing: `realProving` is `BLOCKED` in every status the module can derive,
+`provingPath` is `NOT_ESTABLISHED`, and the archive-only prove gate and the installer keep refusing the successor, because
+the production anchor requires the proving-availability record to name the latest designation. Committing a designation
+is still a decision with consequences: the deployment tooling plans a committed designation when it is named, and the
+verifier-binding gate admits its identity as a rotation target.
+
+For `mldsa65-withdrawal-d2` (the guest and relation-test dependency rebuild): the first three gates have evidence, and
+proving availability is `OWNER_DOWNLOAD_REQUIRED` as measured on the developer workstation. The other five are blocked
+on an owner-authorized archive acquisition (two hosts, two mirrors), an owner-reviewed gate change that scopes the
+tooling contract and the prove gate to a successor, and one real proof. RUSTSEC-2026-0387 (crypto-bigint 0.5.5) is
+`MUST_FIX_BEFORE_REAL_PROVING` in its assessment and has no release SP1 6.3.1 admits, so real proving stays blocked
+whatever else is decided. A deployment must name its designation (`SP1_DESIGNATION_ID`) once two are accepted; nothing
+deploys a successor by default.
+
 ## Wrapper builds and the registry
 
 **Build records (SP1-TD2 residual R2-3).** SP1-TD2 judged every registered wrapper against today's compile, so any

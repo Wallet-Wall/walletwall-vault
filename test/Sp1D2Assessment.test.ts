@@ -37,7 +37,15 @@ describe("d2 review evidence, independent of d1 governance", function () {
     ).to.equal(review.measuredTree);
     expect(obs.database.lastCommit).to.equal(review.database);
     expect(obs.tool.script).to.equal("scripts/measure-rustsec-live.ts");
-    expect(digest(obs.tool.script)).to.equal(obs.tool.scriptSha256);
+    // The review was measured by the collector as its measured commit holds it. main has since completed the
+    // collector (the fix probes), so the bytes are read from that commit, never from the working tree.
+    expect(
+      createHash("sha256")
+        .update(
+          execFileSync("git", ["cat-file", "blob", `aaeb84059011bfc1e4a444eee6caa4eaab0cc095:${obs.tool.script}`]),
+        )
+        .digest("hex"),
+    ).to.equal(obs.tool.scriptSha256);
     const ds = readDesignations(".");
     const d = ds.find((x) => x.id === review.designation)!;
     expect(d.identity).to.equal(review.identity);

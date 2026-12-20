@@ -72,6 +72,7 @@ import {
   verificationObservation,
 } from "./helpers/sp1ProofExercise";
 import { BOOT_ID, HOST_EXE, OBSERVER_SHA, standardRaw, type RunHooks } from "./helpers/sp1EgressTrace";
+import { LEGACY_ROOT, SUPERSEDED } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const ATTRIBUTED_SHA = "66".repeat(32);
@@ -108,9 +109,9 @@ function resealed(o: ObserverEvidence, edit: (x: ObserverEvidence) => void): Obs
 
 describe("SP1-PA3C — the v2 evidence contract beside SP1-PA3B's v1 evidence", function () {
   describe("SP1-PA3B's merged evidence, unchanged", function () {
-    const anchor = committedProductionAnchor(".");
-    const archive = productionArchiveEvidenceOf(".");
-    const expectReal = () => exerciseExpectations(".", { anchor, archive });
+    const anchor = committedProductionAnchor(LEGACY_ROOT);
+    const archive = productionArchiveEvidenceOf(LEGACY_ROOT);
+    const expectReal = () => exerciseExpectations(LEGACY_ROOT, { anchor, archive });
     const run = JSON.parse(readFileSync(PA3B_RUN, "utf8")) as RunObservation;
     const record = JSON.parse(readFileSync(PA3B_RECORD, "utf8")) as ProofExerciseRecord;
 
@@ -118,7 +119,7 @@ describe("SP1-PA3C — the v2 evidence contract beside SP1-PA3B's v1 evidence", 
       this.timeout(120_000);
       expect(run.schema).to.equal(RUN_SCHEMA);
       expect(runObservationErrors(run, expectReal())).to.deep.equal([]);
-      const e = productionExerciseEvidence(".", { anchor, archive });
+      const e = productionExerciseEvidence(LEGACY_ROOT, { anchor, archive });
       expect(exerciseEvidenceState(e), e.errors.join("; ")).to.equal("ACCEPTED");
       const pa3b = e.accepted.find((a) => a.path === PA3B_RECORD);
       expect(pa3b?.generation).to.equal("v1");
@@ -151,9 +152,9 @@ describe("SP1-PA3C — the v2 evidence contract beside SP1-PA3B's v1 evidence", 
     it("binds the frozen tools: the v1 measurement and verification tools at PA3B's source commit, as committed now", function () {
       const x = expectReal();
       expect(x.scripts.run).to.equal(run.tool.scriptSha256);
-      expect(commitContentErrors(".", run.source.commit, x)).to.deep.equal([]);
+      expect(commitContentErrors(LEGACY_ROOT, run.source.commit, x)).to.deep.equal([]);
       // The v2 rule asks the PA3B commit for the attributed tool and the observer, which it predates.
-      expect(commitContentErrors(".", run.source.commit, x, RUN_SCHEMA_V2).join("\n")).to.match(
+      expect(commitContentErrors(LEGACY_ROOT, run.source.commit, x, RUN_SCHEMA_V2).join("\n")).to.match(
         /does not hold scripts\/measure-sp1-attributed-proof-exercise\.ts/,
       );
       expect(x.scripts.attributedRun).to.match(/^[0-9a-f]{64}$/);
@@ -474,6 +475,14 @@ describe("SP1-PA3C — the v2 evidence contract beside SP1-PA3B's v1 evidence", 
     it("sp1:proof-exercise-record --validate names SP1-PA3B's assurance: edge probes only, nothing observed between them", function () {
       this.timeout(120_000);
       const r = run("scripts/generate-sp1-proof-exercise-record.ts", ["--validate"]);
+      if (SUPERSEDED) {
+        // The command reads the production anchor of the checkout it lives in, and a successor designation's checkout
+        // has none (the availability record does not name it): it refuses, as the prove gate does. SP1-PA3B's own
+        // assurance is asserted above from its committed evidence, where it was true.
+        expect(r.status, r.stdout).to.equal(1);
+        expect(r.stderr).to.include("do not name one circuit and verifying key");
+        return;
+      }
       expect(r.status, r.stderr).to.equal(0);
       expect(r.stdout).to.include("SELF_HOSTED_PATH_EXERCISED");
       expect(r.stdout).to.include(
