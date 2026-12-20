@@ -1,6 +1,6 @@
 {
   "name": "walletwall-vault",
-  "version": "0.13.56",
+  "version": "0.13.57",
   "description": "Research prototype: hybrid classical (ECDSA) + post-quantum withdrawal-authorization vault. Not audited. Testnet/local only.",
   "type": "module",
   "main": "index.js",
@@ -142,6 +142,7 @@
       "ws@8.21.0": "8.23.0"
     },
     "mocha@11.7.6": {
+      "diff": "8.0.4",
       "serialize-javascript": "7.1.3"
     }
   }
