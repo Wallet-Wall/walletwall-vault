@@ -35,6 +35,7 @@ import { resolve } from "node:path";
 
 import { AbiCoder, Interface, concat, getBytes, hexlify } from "ethers";
 
+import { latestHostRevisionOf, readHostRevisions, type HostRevision } from "./sp1-host-revision";
 import {
   ACVP,
   PROGRAM_IDENTITY_OBSERVATIONS_REL,
@@ -653,6 +654,8 @@ export interface DecisionContext {
   /** sha256 of every evidence file as it is on disk now. */
   fileHashes: Record<string, string>;
   workingTreeManifest: { path: string; sha256: string }[];
+  /** The committed host revisions (scripts/lib/sp1-host-revision.ts), as read; absent in a hand-built context. */
+  hostRevisions?: readonly HostRevision[];
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -2795,6 +2798,50 @@ export function readDecisionContext(repoRoot = "."): DecisionContext {
     sp1p1Receipt: json(SP1P1_RECEIPT_REL),
     fileHashes,
     workingTreeManifest: workingTreeSourceManifest(repoRoot),
+    hostRevisions: readHostRevisions(repoRoot),
+  };
+}
+
+/** The first designation is the one derived from this evidence, so its host revisions are the ones that apply here. */
+const FIRST_DESIGNATION_ID = "mldsa65-withdrawal-d1";
+const VENDOR_HOST_FLOW = "vendor-image-host-flow";
+
+/**
+ * The context as of the subject this evidence measured, when the checkout holds a recorded host revision of the first
+ * designation and nothing else moved; otherwise the context unchanged.
+ *
+ * SP1-TD1 decided for one subject, and its receipt is generated from that subject's manifest. A host revision
+ * (scripts/lib/sp1-host-revision.ts) changes zkvm/host/Cargo.lock only and is admitted only after the canonical
+ * procedure, run from the revised subject, reproduced the designation's ELF and vkey; the decision and the program it
+ * is about are then exactly what they were. So under the latest recorded revision, and only when HEAD's guest tree is
+ * still the measured one and HEAD's host tree and the sources on disk are exactly that revision's, the receipt is
+ * judged against the manifest the vendor-image builds recorded and the host tree SP1-TD1 recorded. Any other moved
+ * subject is returned as it is and refused by checkContextFresh, as before. Whether a recorded revision is what its
+ * evidence derives is the designation check's to say (hostRevisionErrors, in validateDesignationsInRepo).
+ */
+export function asMeasuredUnderHostRevision(ctx: DecisionContext): DecisionContext {
+  const revision = latestHostRevisionOf(FIRST_DESIGNATION_ID, ctx.hostRevisions ?? []);
+  if (revision === null) return ctx;
+  const subject = ctx.inputs.subject;
+  if (
+    ctx.gitTrees.guest !== subject.zkvmGuestTree ||
+    revision.subject.zkvmGuestTree !== subject.zkvmGuestTree ||
+    ctx.gitTrees.host !== revision.subject.zkvmHostTree ||
+    sourceManifestDigest(ctx.workingTreeManifest) !== revision.subject.sourceManifestSha256
+  ) {
+    return ctx;
+  }
+  const measured = ctx.sp1p1Identity.environments.find(
+    (e) =>
+      e.procedure === VENDOR_HOST_FLOW &&
+      Array.isArray(e.sourceManifest) &&
+      sourceManifestDigest(e.sourceManifest) === ctx.sp1p1Receipt.subject.sourceManifestSha256,
+  );
+  if (!measured?.sourceManifest) return ctx;
+  return {
+    ...ctx,
+    workingTreeManifest: measured.sourceManifest.map((e) => ({ ...e })),
+    gitTrees: { guest: ctx.gitTrees.guest, host: subject.zkvmHostTree },
   };
 }
 
@@ -2831,7 +2878,8 @@ export function checkContextFresh(ctx: DecisionContext): string[] {
   return errors;
 }
 
-export function validateCommittedDecisionReceipt(committed: unknown, ctx: DecisionContext): string[] {
+export function validateCommittedDecisionReceipt(committed: unknown, context: DecisionContext): string[] {
+  const ctx = asMeasuredUnderHostRevision(context);
   const errors = [...validateDecisionRules(committed), ...checkContextFresh(ctx)];
   if (JSON.stringify(committed) !== JSON.stringify(buildDecisionReceipt(ctx)))
     errors.push("committed decision receipt has drifted from the generator; run `npm run sp1-td1:receipt`");

@@ -179,6 +179,72 @@ from a halt for a verifier defect (`VERIFIER_SOUNDNESS`, `PRECOMPILE_CHANGE`) th
 successor's ELF and vkey are what its evidence bundle reports until the canonical-build workflow, which compares with
 the latest designation, rebuilds that subject on two runners. No successor exists yet.
 
+### Host revisions
+
+A designation's subject includes the host tree, so a change to `zkvm/host/Cargo.lock` alone used to have no admissible
+record: the tripwire refuses a moved host tree, and a successor designation needs a new identity, which a lockfile-only
+host change does not produce (the ELF and the vkey stay the designation's). The host's dependency findings could then
+be fixed only by rebuilding the program. A **host revision** is the record for exactly that case, and nothing more
+([`scripts/lib/sp1-host-revision.ts`](../scripts/lib/sp1-host-revision.ts), SECURITY-09).
+
+It is **not a designation**. It has no identity, ELF or vkey of its own, the latest designation stays the latest, and
+nothing a consumer compares on chain changes. `npm run sp1:host-revision -- --observation <rebuild>.raw.json --reason
+"<why>"` derives it from the canonical-build checker's output for the revised subject and admits it only when:
+
+- the guest tree and the guest lockfile are the designation's;
+- the only file that differs from the designation's subject is `zkvm/host/Cargo.lock` (the host's manifest, its build
+  script and its source are the designation's, so the SP1 pins and the procedure are too). The designation's own
+  per-file manifest is read from its two trees in the object store, so this is checked against the designated subject
+  itself, whatever `HEAD` holds;
+- the canonical procedure, run from the revised subject on two distinct hosts, reproduced the designation's ELF, its
+  size, its in-build vkey and its ACVP program, with the vkey recomputed outside every build. The committed
+  observation is re-derived from its committed raw records by this tree's checker (`canonicalRebuildEvidenceErrors`)
+  and judged by the checker's own rules (`canonicalBuildVerdict`) against the designation, the subject the only
+  difference;
+- the host tree is neither the designation's nor an earlier revision's.
+
+The record (`evidence/zk/sp1/host-revisions/<designation>-h<n>.json`) is generated, never typed, and validated by
+regenerating it in `npm run validate:sp1-designation` (also on its own: `npm run validate:sp1-host-revisions`). It binds
+the revised lockfile and each host's binary by sha256; its observation and raw records are under
+`evidence/zk/sp1-impl/observations/host-revisions/`. Once a revision is recorded, the tripwire holds `HEAD` to the
+latest revision's host tree and manifest, and always to the designation's own guest tree and guest lockfile.
+
+What follows from it, and what does not:
+
+- **The designation's evidence is untouched.** d1, SP1-TD1's receipt, the implementation receipt, the proving
+  archive, the proof exercises and d1's canonical rebuild keep their bytes. Records that name d1's own host tree stay
+  bound to that tree: SP1-TD1's receipt is judged against the subject its evidence measured
+  (`asMeasuredUnderHostRevision`), and the PA3D manifest is re-derived from the lockfile its source commit held (a
+  pinned transition, like the record tool's).
+- **Observations that read crates stand while the crates do.** Proving availability and the circuit tooling were
+  measured on d1's lockfile. Under a recorded revision they are still required to find every crate they read pinned by
+  the checkout's lockfile at the same version and checksum; only the whole-file digest may be the one the revision
+  revised (`observedHostLockIsHeld`). A revision that moves one of those crates fails there and needs a new
+  measurement.
+- **The advisory record is the revision's own.** A revision is another lockfile, so it has its own RustSec
+  observation, claims and record, and inherits no deferral or acceptance
+  ([`docs/SP1_Host_Lockfile_Advisories.md`](SP1_Host_Lockfile_Advisories.md)).
+- **No proving authority.** The self-hosted path was exercised with d1's host binary. A revision's host binary is
+  another binary (its digest is in the record); no proof has been made with it, and nothing here authorizes one.
+- **The designation-only comparison is not revision-aware.** `scripts/check-sp1-canonical-build.ts` compares the rebuilt subject with the
+  latest designation's own subject, and neither the checker nor the driver can change without re-deriving d1's
+  committed rebuild observation, which other records bind by digest. On a revision it therefore reports
+  `PROCEDURE_DRIFT` ("built another subject") with the ELF and the vkey reproduced; the revision's committed
+  observation is that same output, judged in the required `Build, lint & test` job instead. The gate is not a required
+  check. [`scripts/check-sp1-held-subject-build.ts`](../scripts/check-sp1-held-subject-build.ts) is the revision-aware
+  comparison (the same arguments, the same library functions, the builds held to the subject `HEAD` is held to); it
+  reports `REPRODUCED` for the run above, and on the designation's own subject it is the designation-only comparison.
+  It follows a revision only when every committed revision is what its own evidence derives, and it still refuses
+  another guest tree, another host tree (the designation's own included, once a revision holds `HEAD`), another source
+  file, another ELF, vkey or ACVP program, another image or entrypoint, a changed guest lockfile, an incomplete build,
+  one machine twice and a missing recompute (`test/Sp1HostRevision.test.ts` runs it on the committed records with each
+  changed in turn). The script, the revision records and their rebuild evidence are inputs of the rebuild decision
+  (`scripts/sp1-canonical/ci-gate.mjs`). The workflow's compare step calls it.
+
+`mldsa65-withdrawal-d1-h1` is the first: `zkvm/host` tree `bc82cbeb`, lockfile `61b0f5a2…`, rebuilt on GitHub-hosted
+`ubuntu-22.04` and `ubuntu-24.04` (Actions run 50519517256), ELF `2adddae7…` and `PROGRAM_VKEY` `0x0001a4c6…c2dc`
+reproduced, one host binary `a41e00fe…` on both.
+
 ## Wrapper builds and the registry
 
 **Build records (SP1-TD2 residual R2-3).** SP1-TD2 judged every registered wrapper against today's compile, so any
