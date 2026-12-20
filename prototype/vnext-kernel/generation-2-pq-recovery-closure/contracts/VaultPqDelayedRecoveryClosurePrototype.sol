@@ -31,7 +31,13 @@ pragma solidity 0.8.24;
  * delay; the half-open execution window (`executableAt <= now < expiresAt`); possession proved at execution; the
  * challenge epoch, reset at execution and nowhere else; and that a request, once approved, SURVIVES a roster
  * replacement: the superseded roster loses every fresh authority, but cannot un-approve what it approved, so a
- * quorum cannot veto its own request by rotating.
+ * quorum cannot veto its own request by rotating, and neither can it by seating the request's incoming credential,
+ * which a roster replacement refuses while the request is live.
+ *
+ * TIME: every deadline is INCLUSIVE (an act is accepted in the second of its deadline) and the execution window is
+ * half-open (a request expires AT `expiresAt`). A SUPERSEDED credential or roster holds no authority; either can
+ * be appointed again only as any party can, by the current quorum under the current generations and on its own
+ * fresh proof of possession.
  *
  * THE THREE PARAMETERS ARE CONSTRUCTOR ARGUMENTS AND HAVE NO DEFAULT. `recoveryDelay`, `recoveryExpiry` and
  * `challengeLimit` are experimental inputs to this prototype. No value is proposed here for any network, and the
@@ -123,13 +129,15 @@ contract VaultPqDelayedRecoveryClosurePrototype {
     uint256 public spendNonce;
     /// @notice One nonce domain for every guardian act: a quorum's approval is spent by whichever act uses it.
     uint256 public guardianNonce;
-    /// @notice The credential's refusal domain, apart from its spending.
+    /// @notice The credential's refusal domain, apart from its spending. It only ever rises: an executed recovery
+    ///         returns the count and the seconds to zero and leaves this where it was.
     uint256 public cancelNonce;
 
     RecoveryRequest public recovery;
     /// @notice Classical cancellations used in this epoch. Returns to zero when a recovery executes, and only then.
     uint32 public challengesUsed;
-    /// @notice Seconds of pending recovery that classical cancellation has discarded in this epoch.
+    /// @notice Seconds of pending recovery that classical cancellation has discarded in this epoch: for each
+    ///         cancelled request, the time from its initiation to its cancellation, any time after maturity included.
     uint64 public classicalCancellationSecondsUsed;
 
     event Spent(address indexed to, uint256 amount, uint256 nonce);
@@ -256,7 +264,9 @@ contract VaultPqDelayedRecoveryClosurePrototype {
     /**
      * @notice The most pending-recovery time that classical cancellation can discard in one epoch, in seconds: each
      *         of `challengeLimit` cancellations ends a request that is at most `recoveryDelay + recoveryExpiry` old.
-     *         Derived from the experimental parameters. It is not the requirement's admitted bound.
+     *         AN UPPER BOUND, not an attainable figure: a request is live only before `expiresAt`, so the most one
+     *         cancellation can account is one second less. Derived from the experimental parameters. It is not the
+     *         requirement's admitted bound.
      */
     function classicalCancellationSecondsBound() public view returns (uint256) {
         return uint256(challengeLimit) * (uint256(recoveryDelay) + uint256(recoveryExpiry));
@@ -483,8 +493,8 @@ contract VaultPqDelayedRecoveryClosurePrototype {
         if (!r.active) revert NoRecovery();
         if (block.timestamp < r.executableAt) revert TooEarly();
         if (block.timestamp >= r.expiresAt) revert RecoveryExpired();
-        // The roster may have changed since approval: the incoming credential must still be nobody's seat.
-        for (uint256 i = 0; i < SEATS; ++i) if (_shareAKey(r.incoming, guardians[i])) revert PrincipalReused();
+        // The incoming credential is nobody's seat: initiation refuses one that is, and while the request is live
+        // rotateGuardians refuses a roster that would seat it. So there is nothing about the roster to re-check here.
 
         _requireIncoming(0, r.incoming, recoveryPossessionMessage(), ecdsaSig, pqSig, CONTEXT_RECOVER_POSSESSION);
 
@@ -569,6 +579,12 @@ contract VaultPqDelayedRecoveryClosurePrototype {
         _requireDistinctSeats(seats);
 
         Principal[3] memory incoming = _rosterOf(newSigners, newHandles, credential);
+        // A roster change must not be able to make a pending recovery unexecutable: that would be a veto by
+        // rotation. So no seat may share a key with the incoming credential of a LIVE request. Once the request is
+        // cancelled or has expired, that credential is free to take a seat.
+        if (recoveryIsLive()) {
+            for (uint256 i = 0; i < SEATS; ++i) if (_shareAKey(incoming[i], recovery.incoming)) revert PrincipalReused();
+        }
 
         for (uint256 i = 0; i < THRESHOLD; ++i) {
             _requireGuardian(

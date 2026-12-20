@@ -219,7 +219,7 @@ These are not kernels and not candidates. They are counted apart from everything
 
 ### Post-quantum delayed recovery closure (`VaultPqDelayedRecoveryClosurePrototype`)
 
-- Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245`.
+- Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `b77110bfe2b75c9cc66c3a1a78b64fd68cb3cb78b87e5de590111bad9c124f8a`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
 - CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.

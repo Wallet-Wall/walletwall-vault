@@ -14,35 +14,35 @@
   },
   "initiateRecovery": {
     "mlDsa65VerificationsPerCall": 2,
-    "gasUsed": 3931179,
-    "leastGasLimitThatCompletes": 3931179,
+    "gasUsed": 3925937,
+    "leastGasLimitThatCompletes": 3925937,
     "calldataBytes": 7428
   },
   "executeRecovery": {
     "mlDsa65VerificationsPerCall": 1,
-    "gasUsed": 1880339,
-    "leastGasLimitThatCompletes": 1923539,
+    "gasUsed": 1847094,
+    "leastGasLimitThatCompletes": 1890294,
     "calldataBytes": 3556
   },
   "cancelRecovery": {
     "mlDsa65VerificationsPerCall": 0,
-    "gasUsed": 98045,
+    "gasUsed": 98065,
     "calldataBytes": 228
   },
   "cancelRecoveryByQuorum": {
     "mlDsa65VerificationsPerCall": 2,
-    "gasUsed": 3623089,
+    "gasUsed": 3628637,
     "calldataBytes": 7268
   },
   "rotateGuardians": {
     "mlDsa65VerificationsPerCall": 5,
-    "gasUsed": 9520230,
+    "gasUsed": 9532590,
     "calldataBytes": 18436
   },
   "limits": {
     "eip7825TransactionGasCap": 16777216,
-    "headroomUnderTheCapForTheLargestAct": 7256986,
-    "closureRuntimeBytes": 16037,
+    "headroomUnderTheCapForTheLargestAct": 7244626,
+    "closureRuntimeBytes": 16146,
     "eip170CodeSizeLimit": 24576
   }
 }
