@@ -28,7 +28,8 @@ import {
   type DesignationEvidenceBundle,
   type ProgramDesignation,
 } from "../scripts/lib/sp1-designation";
-import { sourceManifestDigest, workingTreeSourceManifest } from "../scripts/lib/sp1-p1-stop-receipt";
+import { designatedSourceManifest } from "../scripts/lib/sp1-host-revision";
+import { sourceManifestDigest } from "../scripts/lib/sp1-p1-stop-receipt";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const word = (byte: string) => "0x" + byte.repeat(32);
@@ -225,13 +226,14 @@ describe("SP1 implementation lane — successor designations", function () {
     }
 
     it("refuses the subject of an earlier designation: under the same procedure it is that designation's build", function () {
-      // The current tree is d1's subject: a bundle claiming another ELF or vkey for it contradicts d1's measured build,
-      // and one claiming d1's own is d1's identity. Either way it is no successor.
+      // d1's own subject (read from its trees; the checkout may hold a recorded host revision of it): a bundle claiming
+      // another ELF or vkey for it contradicts d1's measured build, and one claiming d1's own is d1's identity. Either
+      // way it is no successor.
       const same = newProgramBundle(d1);
       same.subject = {
         zkvmGuestTree: d1.subject.zkvmGuestTree,
         zkvmHostTree: d1.subject.zkvmHostTree,
-        sourceManifest: workingTreeSourceManifest("."),
+        sourceManifest: designatedSourceManifest(d1, "."),
       };
       expect(sourceManifestDigest(same.subject.sourceManifest)).to.equal(d1.subject.sourceManifestSha256);
       expect(() => deriveSuccessorDesignation(same, set)).to.throw(/the subject is mldsa65-withdrawal-d1's/);

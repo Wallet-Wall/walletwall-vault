@@ -158,6 +158,26 @@ describe("SP1 implementation lane — the canonical-build workflow and the CI ch
     const closure = importClosure("scripts/check-sp1-canonical-build.ts");
     expect(closure).to.include.members(["scripts/lib/sp1-canonical-build.ts", "scripts/lib/sp1-designation.ts"]);
     for (const file of closure) expect(covered(file), `${file} (the checker imports it)`).to.equal(true);
+    // The revision-aware comparison (scripts/check-sp1-held-subject-build.ts) and everything it imports, the recorded
+    // host revisions and their rebuild evidence: they decide which subject a rebuild is held to, so a change to any of
+    // them requires the rebuild.
+    const heldClosure = importClosure("scripts/check-sp1-held-subject-build.ts");
+    expect(heldClosure).to.include.members([
+      "scripts/check-sp1-held-subject-build.ts",
+      "scripts/lib/sp1-canonical-build.ts",
+      "scripts/lib/sp1-designation.ts",
+      "scripts/lib/sp1-host-revision.ts",
+    ]);
+    for (const file of heldClosure)
+      expect(covered(file), `${file} (the held-subject comparison imports it)`).to.equal(true);
+    for (const path of [
+      "evidence/zk/sp1/host-revisions/mldsa65-withdrawal-d1-h1.json",
+      "evidence/zk/sp1/host-revisions/mldsa65-withdrawal-d1-h2.json",
+      "evidence/zk/sp1-impl/observations/host-revisions/mldsa65-withdrawal-d1-h1.raw.json",
+      "evidence/zk/sp1-impl/observations/host-revisions/mldsa65-withdrawal-d1-h1/builds/github-ubuntu-24.04/host/elf-sha256.txt",
+    ]) {
+      expect(covered(path), path).to.equal(true);
+    }
     for (const path of [
       // git archive honours export-ignore and export-subst wherever a .gitattributes says so (the re-review's A5).
       ".gitattributes",
@@ -360,7 +380,11 @@ describe("SP1 implementation lane — the canonical-build workflow and the CI ch
   it("fails unless both hosts and the recompute reproduce the designation", function () {
     const compare = jobBlock(wf, "compare");
     expect(compare).to.match(/needs: \[changes, build, vkey-recompute\]/);
-    expect(compare).to.match(/npx tsx scripts\/check-sp1-canonical-build\.ts/);
+    // The revision-aware comparison: the designation-only one reports a recorded host revision as another subject.
+    expect(compare).to.match(/npx tsx scripts\/check-sp1-held-subject-build\.ts/);
+    expect(compare).to.not.match(/check-sp1-canonical-build\.ts/);
+    // It reads the designation's own trees from the object store, so the job needs the full history.
+    expect(compare).to.match(/fetch-depth: 0/);
     expect(compare.match(/--build github-ubuntu-2\d\.04=artifacts\/canonical-build-ubuntu-2\d\.04/g)).to.have.length(2);
     expect(compare.match(/--recompute artifacts\/vkey-recompute\//g)).to.have.length(2);
     expect(compare).to.match(/--min-hosts 2/);
