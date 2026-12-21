@@ -148,7 +148,10 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
   it("the compiled wrapper's pins are this designation's verifier (no verifier drift)", function () {
     const builds = readWrapperBuilds(".");
     const latest = builds[builds.length - 1];
-    expect(compatibleDesignations(latest, designations).map((d) => d.id)).to.deep.equal(["mldsa65-withdrawal-d1"]);
+    expect(compatibleDesignations(latest, designations).map((d) => d.id)).to.deep.equal([
+      "mldsa65-withdrawal-d1",
+      "mldsa65-withdrawal-d2",
+    ]);
     const otherCode = clone(latest);
     otherCode.pins.sp1VerifierCodehash = ethers.id("another verifier");
     expect(compatibleDesignations(otherCode, designations)).to.deep.equal([]);
@@ -228,27 +231,34 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
     // The implementation receipt cites this test by its title, so the title stays as it was written. "The latest
     // designation's" is the subject that designation holds HEAD to: its own, or its latest recorded host revision's.
     it("the zkvm subject on disk and at HEAD must be the latest designation's (the stale-vkey tripwire)", function () {
-      expect(subjectFreshnessErrors(d1, ".")).to.deep.equal([]);
+      // d2 is the latest designation, so HEAD is held to d2's subject. d1 is no longer current: its recorded host
+      // revision has HEAD's host tree, but HEAD's guest is d2's, and a guest is always the designation's own.
+      const latest = designations[designations.length - 1];
+      expect(latest.id).to.equal("mldsa65-withdrawal-d2");
+      expect(subjectFreshnessErrors(d1, ".").join("\n")).to.match(/HEAD:zkvm\/guest[\s\S]*needs a new designation/);
+      expect(subjectFreshnessErrors(latest, ".")).to.deep.equal([]);
       // The guest tree and the guest lockfile are always the designation's own, recorded host revision or not.
       const guestCases: [string, (d: ProgramDesignation) => void, RegExp][] = [
         ["guest tree", (d) => (d.subject.zkvmGuestTree = "88".repeat(20)), /HEAD:zkvm\/guest/],
         ["lockfile", (d) => (d.subject.guestCargoLockSha256 = "bb".repeat(32)), /zkvm\/guest\/Cargo.lock/],
       ];
       for (const [label, change, rule] of guestCases) {
-        const d = clone(d1);
+        const d = clone(latest);
         change(d);
         expect(subjectFreshnessErrors(d, ".").join("\n"), label).to.match(rule);
         expect(subjectFreshnessErrors(d, ".").join("\n"), label).to.match(/needs a new designation/);
       }
       // The host tree and the manifest are the designation's own until a host revision of it is recorded, and that
       // revision's from then on (scripts/lib/sp1-host-revision.ts): whichever holds HEAD, another value is stale.
-      const held = latestHostRevisionOf(d1.id, readHostRevisions("."));
+      // d2 has no host revision of its own (d1's, h1, is d1's history), so d2's own host tree and manifest hold HEAD.
+      const held = latestHostRevisionOf(latest.id, readHostRevisions("."));
+      expect(held).to.equal(null);
       const hostCases: [string, (s: { zkvmHostTree: string; sourceManifestSha256: string }) => void, RegExp][] = [
         ["host tree", (s) => (s.zkvmHostTree = "99".repeat(20)), /HEAD:zkvm\/host/],
         ["manifest", (s) => (s.sourceManifestSha256 = "aa".repeat(32)), /zkvm guest\/host sources on disk/],
       ];
       for (const [label, change, rule] of hostCases) {
-        const d = clone(d1);
+        const d = clone(latest);
         const revision = held === null ? null : clone(held);
         change(revision === null ? d.subject : revision.subject);
         const errors = subjectFreshnessErrors(d, ".", revision === null ? [] : [revision]).join("\n");
@@ -257,7 +267,9 @@ describe("SP1 implementation lane — the generated PROGRAM_VKEY designation", f
       }
       // A recorded revision replaces the designation's own host subject: HEAD is then no longer that subject.
       if (held !== null) {
-        expect(subjectFreshnessErrors(d1, ".", []).join("\n")).to.match(/HEAD:zkvm\/host is [0-9a-f]{40}, not mldsa65/);
+        expect(subjectFreshnessErrors(latest, ".", []).join("\n")).to.match(
+          /HEAD:zkvm\/host is [0-9a-f]{40}, not mldsa65/,
+        );
       }
     });
 

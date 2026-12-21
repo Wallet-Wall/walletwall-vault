@@ -5,6 +5,8 @@ import { runScript } from "./lib/run-script";
 import { assertPublishedSp1Records } from "./lib/sp1-published-records";
 import type { DevProvider } from "./lib/sp1-chain-execution";
 import { readDesignations, validateDesignationsInRepo } from "./lib/sp1-designation";
+import { authorizationSummary, judgedOperationalAuthorization } from "./lib/sp1-operational";
+import { judgeSuccessor } from "./lib/sp1-successor-judge";
 import { readRegistry, validateRegistryInRepo } from "./lib/sp1-registry";
 import { currentBuildErrors, readWrapperBuilds } from "./lib/sp1-wrapper-build";
 import {
@@ -40,12 +42,16 @@ async function main() {
   assertPublishedSp1Records(chainId);
 
   const builds = readWrapperBuilds();
+  // Recognition (every committed designation) and authorization (what this tool may deploy) are separate inputs.
+  const authorization = await judgedOperationalAuthorization(".", judgeSuccessor);
+  for (const line of authorizationSummary(authorization)) console.log(line);
   const plan = planWrapperDeployment({
     chainId,
     env: process.env,
     deployer: deployer.address,
     localHaltPrincipal: localHaltPrincipal?.address,
     designations: readDesignations(),
+    authorization,
     builds,
     currentBuildErrors: currentBuildErrors(),
     registry: readRegistry(),

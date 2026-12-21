@@ -36,6 +36,7 @@ import {
   type Pa3dInputs,
   type Pa3dRecord,
 } from "../scripts/lib/sp1-pa3d-record";
+import { LEGACY_ROOT, SUPERSEDED } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const lf = (text: string) => text.replace(/\r\n/g, "\n");
@@ -559,7 +560,11 @@ describe("SP1-PA3D — the exercise record and its attribution chain", function 
         { encoding: "utf8", timeout: 60_000 },
       );
       expect(result.status, result.stderr).to.equal(1);
-      expect(result.stderr).to.match(/TOOL_DRIFT.*generate-sp1-proof-exercise-record/);
+      // The first designation's record is refused for its historical tool identities. Once a successor designation
+      // holds the checkout it is refused sooner: history is replayed, never regenerated.
+      expect(result.stderr).to.match(
+        SUPERSEDED ? /is history .* and is never regenerated/ : /TOOL_DRIFT.*generate-sp1-proof-exercise-record/,
+      );
       expect(readFileSync(RECORD_REL)).to.deep.equal(before);
     });
 
@@ -586,7 +591,7 @@ describe("SP1-PA3D — the exercise record and its attribution chain", function 
 
     it("when committed, is what the committed evidence derives, and its state is the attributed-and-verified one", function () {
       if (!existsSync(RECORD_REL)) this.skip();
-      const inputs = pa3dInputsFromRepo(".");
+      const inputs = pa3dInputsFromRepo(LEGACY_ROOT);
       const committedText = lf(readFileSync(RECORD_REL, "utf8"));
       const committed = JSON.parse(committedText) as Pa3dRecord;
       expect(pa3dRecordErrors(committed, inputs)).to.deep.equal([]);

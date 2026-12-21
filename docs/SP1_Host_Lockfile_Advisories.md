@@ -1,8 +1,10 @@
 # SP1 host lockfile advisories (zkvm/host RustSec record)
 
-**Status:** `ASSESSMENT_VALID` for host revision `mldsa65-withdrawal-d1-h1` of designation `mldsa65-withdrawal-d1`
-(zkvm/host tree `bc82cbeb`), and, separately, `NOT_DEPENDENCY_SAFE`: 2 vulnerabilities and 2 unsound crates remain
-locked, none with a release SP1 6.3.1 admits, and none accepted. d1's own host lockfile (zkvm/host tree `30f72596`)
+**Status:** `ASSESSMENT_VALID` for successor designation `mldsa65-withdrawal-d2` (its own record; zkvm/host tree
+`bc82cbeb`, the lockfile host revision `mldsa65-withdrawal-d1-h1` of designation `mldsa65-withdrawal-d1` recorded),
+and, separately, `NOT_DEPENDENCY_SAFE`: 2 vulnerabilities and 2 unsound crates remain
+locked, none with a release SP1 6.3.1 admits, and none accepted. The guest and relation-test lockfiles lock no
+vulnerability. h1's assessment is history, replayed where it was true. d1's own host lockfile (zkvm/host tree `30f72596`)
 and its assessment under the **owner decision (2026-10-16)** `HOST_LOCKFILE_REMEDIATION = DEFER_TO_NEXT_PROGRAM_REBUILD`
 are kept below, unchanged, as the record of that lockfile.
 
@@ -12,7 +14,44 @@ are kept below, unchanged, as the record of that lockfile.
 
 Research prototype. Not audited. Testnet/local only. Do not use real funds.
 
-## The current host subject: host revision `mldsa65-withdrawal-d1-h1`
+## Successor designation `mldsa65-withdrawal-d2`
+
+Where a successor designation holds `HEAD`, the assessment the checkout calls for is the successor's own
+(`successorAssessmentProfile` in `scripts/lib/sp1-host-advisories.ts`), and everything below this section is the
+first designation's history, replayed at the commits that held its subjects
+(`docs/SP1_Implementation_Pin_Designation_Registry.md`, "History under a successor designation").
+
+d2 is the program rebuilt with the guest's and the relation tests' dependency fixes, on the host lockfile host
+revision h1 already recorded. Its record is
+`evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/host-lockfile-advisories.json`, derived from its own
+observation beside it (cargo-audit 0.22.2, advisory-db `c5d0516f`, measured by `scripts/measure-rustsec-live.ts` on
+d2's own lockfiles) and its own reviewed claims:
+
+| Lockfile | Vulnerabilities | Warnings |
+| --- | ---: | --- |
+| `zkvm/host/Cargo.lock` | 2 | 2 unsound, 7 unmaintained |
+| `zkvm/guest/Cargo.lock` | 0 | 1 unmaintained |
+| `zkvm/relation-tests/Cargo.lock` | 0 | 1 unmaintained |
+| `zkvm/evidence-validator/Cargo.lock` | 0 | none |
+
+- It inherits nothing. The 2026-10-16 deferral was decided for d1's lockfile and h1's decision for h1's subject;
+  neither is read. The record states `riskAcceptance: NONE`, `inherited: NOTHING` and `realProving: BLOCKED`, every
+  finding's disposition is `OPEN_IN_SUCCESSOR_NOT_ACCEPTED`, and a record that says otherwise is refused
+  (`RECORD_DECISION_REWRITTEN`).
+- RUSTSEC-2026-0387 (crypto-bigint 0.5.5) is recorded `REACHABLE` with no precondition claimed absent, so it is
+  derived `MUST_FIX_BEFORE_REAL_PROVING`. elliptic-curve 0.13.8 requires `crypto-bigint ^0.5` and every fixed release
+  is 0.7.x: there is no compatible fix, and the finding blocks real proving for d2 as it did for h1.
+- RUSTSEC-2026-0344 (ruzstd 0.8.3) and the two lru 0.12.5 unsoundness advisories keep the claims d1's assessment made,
+  with their evidence re-measured in d2's observation; object 0.37.3 and sp1-prover 6.3.1 block their fixes.
+- The guest's and the relation tests' findings of d1 (ctutils 0.4.2; serde_json 1.0.150; the yanked serde, der and
+  pin-project-lite releases; anyhow) are gone from d2's lockfiles. A claim for one of them would be refused as a claim
+  without a finding.
+- The assessment reads d2's own proving-availability record (`OWNER_DOWNLOAD_REQUIRED`: no archive record of its own,
+  no local copy, no exercise), never d1's.
+
+`npm run validate:sp1-host-advisories` judges this record in place and replays d1's and h1's records at their commits.
+
+## Host revision `mldsa65-withdrawal-d1-h1` (the first designation's host subject)
 
 `zkvm/host/Cargo.lock` is no longer designation d1's own lockfile. It is the lockfile of host revision
 `mldsa65-withdrawal-d1-h1` ([`docs/SP1_Implementation_Pin_Designation_Registry.md`](SP1_Implementation_Pin_Designation_Registry.md),
