@@ -32,6 +32,7 @@ import {
   type Td1ClaimKey,
   type Td1DecisionReceipt,
 } from "../scripts/lib/sp1-td1-decision";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 let CTX: DecisionContext;
@@ -59,7 +60,7 @@ describe("SP1-TD1 decision receipt", function () {
     // The context the validator judges: as of the subject SP1-TD1's evidence measured. That is the checkout itself
     // while it holds that subject, and the same view under a recorded host revision of the first designation, which
     // changes zkvm/host/Cargo.lock only (scripts/lib/sp1-host-revision.ts; the last suite in this file).
-    CTX = asMeasuredUnderHostRevision(readDecisionContext());
+    CTX = asMeasuredUnderHostRevision(readDecisionContext(LEGACY_ROOT));
   });
 
   describe("the committed receipt", function () {
@@ -2361,7 +2362,7 @@ describe("SP1-TD1 decision receipt — under a recorded host revision", function
   let RAW: DecisionContext;
   const raw = (): DecisionContext => clone(RAW);
   before(function () {
-    RAW = readDecisionContext();
+    RAW = readDecisionContext(LEGACY_ROOT);
   });
 
   it("the checkout holds a recorded host revision of the first designation, and the receipt is judged as of the measured subject", function () {

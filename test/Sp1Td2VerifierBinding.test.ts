@@ -30,6 +30,7 @@ import { skipWhenInstrumented } from "./helpers/instrumented";
 import { decodeSolcMetadataBoundary } from "../scripts/lib/reproducibility-evidence";
 import { matchesBuild, readWrapperBuilds } from "../scripts/lib/sp1-wrapper-build";
 import {
+  readUnauthorizedDesignations,
   CONSUMERS,
   TD1_RECEIPT_REL,
   WRAPPER_ARTIFACT_REL,
@@ -102,6 +103,7 @@ describe("SP1-TD2 verifier binding gate (deployment and rotation tooling)", func
       targetIdentityRecordedHalted: false,
       scope: readHaltScope(),
       designations: readDesignations(),
+      unauthorized: readUnauthorizedDesignations(),
       registered: [] as VerifierProfile[],
       ...overrides,
     };

@@ -24,12 +24,13 @@ import {
   type PreproofFacts,
   type PreproofObservation,
 } from "../scripts/lib/sp1-pa3d-preproof";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const lf = (text: string) => text.replace(/\r\n/g, "\n");
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
-const ctx = manifestContextFromRepo(".");
+const ctx = manifestContextFromRepo(LEGACY_ROOT);
 const manifestText = lf(readFileSync(MANIFEST_REL, "utf8"));
 const manifest = JSON.parse(manifestText) as Manifest;
 const expected = preproofExpectationsOf(manifest, manifestText);

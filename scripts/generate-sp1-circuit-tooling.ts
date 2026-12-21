@@ -13,10 +13,13 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { runScript } from "./lib/run-script";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 import { TOOLING_REL, serializeTooling, toolingErrors, toolingRecordFromRepo } from "./lib/sp1-circuit-tooling";
 
 runScript(async () => {
   if (process.argv.includes("--validate")) {
+    // Under a successor designation the tooling contract is history: replayed where it was true, never the successor's.
+    if (await checkSupersededGate(".", "circuit-tooling", TOOLING_REL)) return;
     const errors = await toolingErrors(".");
     if (errors.length > 0) throw new Error(`the circuit tooling is invalid:\n - ${errors.join("\n - ")}`);
     const r = (await toolingRecordFromRepo(".")) as { state: string; provingAvailability: { status: string } };
@@ -31,6 +34,7 @@ runScript(async () => {
       }).`,
     );
   } else {
+    refuseGenerationUnderSuccessor(".", TOOLING_REL);
     const record = await toolingRecordFromRepo(".");
     writeFileSync(resolve(TOOLING_REL), serializeTooling(record));
     console.log(`${TOOLING_REL}: ${String(record.state)}`);

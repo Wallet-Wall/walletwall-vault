@@ -85,6 +85,7 @@ import {
   type ProvingArtifactsObservation,
 } from "../scripts/lib/sp1-proving-availability";
 import { symlinkOrSkip, tempDirs } from "./helpers/circuit-tooling";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -1257,17 +1258,17 @@ describe("SP1-PA2B circuit acquisition: observations, agreement, the derived rec
     });
 
     it("the production anchor is the designation's, through the one anchor builder", function () {
-      const d1 = readDesignations(".").at(-1)!;
-      expect(anchorFromDesignation(d1, 492)).to.deep.equal(productionAnchor("."));
-      expect(pinnedGnarkImage(".")).to.equal("ghcr.io/succinctlabs/sp1-gnark:v6.1.0");
+      const d1 = readDesignations(LEGACY_ROOT).at(-1)!;
+      expect(anchorFromDesignation(d1, 492)).to.deep.equal(productionAnchor(LEGACY_ROOT));
+      expect(pinnedGnarkImage(LEGACY_ROOT)).to.equal("ghcr.io/succinctlabs/sp1-gnark:v6.1.0");
     });
   });
 
   describe("the committed observations, when present, are this lane's measurements", function () {
     it("each acquisition observation is bound to the committed script and census and agrees with designation d1; both agree with each other", function () {
-      const expect_ = acquisitionExpectations(".", {
-        anchor: productionAnchor("."),
-        gnarkImage: pinnedGnarkImage("."),
+      const expect_ = acquisitionExpectations(LEGACY_ROOT, {
+        anchor: productionAnchor(LEGACY_ROOT),
+        gnarkImage: pinnedGnarkImage(LEGACY_ROOT),
       });
       const present = ACQUISITION_OBSERVATIONS_REL.filter((rel) => {
         try {
