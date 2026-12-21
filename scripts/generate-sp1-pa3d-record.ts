@@ -16,6 +16,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runScript } from "./lib/run-script";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 import { MANIFEST_REL, PRODUCTION_SP1_BINDING, manifestContextFromRepo, manifestErrors } from "./lib/sp1-pa3d-exercise";
 import {
   RECORD_REL,
@@ -30,7 +31,10 @@ const REPO = fileURLToPath(new URL("..", import.meta.url));
 
 runScript(async () => {
   const validate = process.argv.includes("--validate");
+  // Under a successor designation the record is history: replayed where it was true, never the successor's.
+  if (validate && (await checkSupersededGate(REPO, "pa3d-record", RECORD_REL))) return;
   if (!validate) {
+    refuseGenerationUnderSuccessor(REPO, RECORD_REL);
     // Historical replay is for validating committed evidence, never for publishing a new record.
     const ctx = manifestContextFromRepo(REPO);
     const manifest: unknown = JSON.parse(readFileSync(resolve(REPO, MANIFEST_REL), "utf8"));

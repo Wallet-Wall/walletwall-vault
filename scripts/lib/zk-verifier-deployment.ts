@@ -3,8 +3,9 @@
  * docs/SP1_Implementation_Pin_Designation_Registry.md). Used by scripts/deploy-zk-verifier.ts and its tests.
  *
  *   plan     (pure, before any transaction) — off a local chain the SP1 verifier, its runtime code hash and PROGRAM_VKEY
- *            come only from an accepted designation (compatible with the latest recorded wrapper build, its identity
- *            halted nowhere the registry records), the wrapper only from that build, and the halt principal from
+ *            come only from an accepted designation (authorized for operational use, scripts/lib/sp1-operational.ts;
+ *            compatible with the latest recorded wrapper build; its identity halted nowhere the registry records), the
+ *            wrapper only from that build, and the halt principal from
  *            HALT_PRINCIPAL_ADDRESS, never the deployer. SP1_VERIFIER_ADDRESS, PROGRAM_VKEY and ALLOW_MOCK_SP1 are
  *            refused there; mainnets are refused outright.
  *   check    (on the target chain, read-only) — the designated verifier's runtime code hash and the per-chain execution
@@ -34,6 +35,7 @@ import {
   type Verdicts,
 } from "./sp1-chain-execution";
 import { compatibleDesignations, type ProgramDesignation } from "./sp1-designation";
+import { isAuthorized, standingOf, type OperationalAuthorization } from "./sp1-operational";
 import { finalizedBlock } from "./sp1-registration";
 import { registryState, type RegistryDoc } from "./sp1-registry";
 import type { WrapperBuild } from "./sp1-wrapper-build";
@@ -51,7 +53,13 @@ export interface PlanInput {
   deployer: string;
   /** The second local account, the halt principal's default on a local chain only. */
   localHaltPrincipal?: string;
+  /** Every recognized designation (committed and valid). */
   designations: readonly ProgramDesignation[];
+  /**
+   * Which of them operational tooling may act on (scripts/lib/sp1-operational.ts, operationalAuthorization). Required:
+   * authorization is an input, never inferred from being committed, latest or named.
+   */
+  authorization: OperationalAuthorization;
   builds: readonly WrapperBuild[];
   /** How the compiled wrapper departs from the latest recorded build (scripts/lib/sp1-wrapper-build.ts). */
   currentBuildErrors: readonly string[];
@@ -72,7 +80,14 @@ export interface WrapperDeploymentPlan {
 
 const isLocal = (chainId: bigint) => (LOCAL_CHAIN_IDS as readonly bigint[]).includes(chainId);
 
-/** The designation to deploy: the one named, or the only accepted one (compatible with the build, halted nowhere). */
+/** Why `d` may not be deployed: recognized, but not authorized for operational use. */
+const unauthorized = (input: PlanInput, d: ProgramDesignation) =>
+  `designation ${d.id} is recognized but not authorized for operational use: ${standingOf(input.authorization, d.id).refusals.join("; ")}`;
+
+/**
+ * The designation to deploy: the one named, or the only accepted one (authorized for operational use, compatible with
+ * the build, halted nowhere). Naming a designation chooses among authorized ones only: it never authorizes one.
+ */
 function chooseDesignation(
   input: PlanInput,
   build: WrapperBuild | undefined,
@@ -82,13 +97,23 @@ function chooseDesignation(
   const wanted = input.env.SP1_DESIGNATION_ID;
   if (wanted !== undefined && wanted !== "") {
     const named = input.designations.find((d) => d.id === wanted);
-    if (!named) errors.push(`no designation ${wanted}`);
-    return named ?? null;
+    if (!named) {
+      errors.push(`no designation ${wanted}`);
+      return null;
+    }
+    if (!isAuthorized(input.authorization, named.id)) {
+      errors.push(unauthorized(input, named));
+      return null;
+    }
+    return named;
   }
-  const compatible = build ? compatibleDesignations(build, input.designations) : [];
+  const authorized = input.designations.filter((d) => isAuthorized(input.authorization, d.id));
+  const compatible = build ? compatibleDesignations(build, authorized) : [];
   if (build && compatible.length === 0) {
+    const notAuthorized = input.designations.filter((d) => !isAuthorized(input.authorization, d.id));
     errors.push(
-      `wrapper build ${build.id} pins another SP1 verifier than every designation (${input.designations.map((d) => d.id).join(", ")})`,
+      `wrapper build ${build.id} pins another SP1 verifier than every authorized designation (${authorized.map((d) => d.id).join(", ") || "none"})` +
+        (notAuthorized.length > 0 ? `; ${notAuthorized.map((d) => unauthorized(input, d)).join("; ")}` : ""),
     );
     return null;
   }
@@ -160,10 +185,19 @@ export function planWrapperDeployment(input: PlanInput): WrapperDeploymentPlan {
   let designation: ProgramDesignation | null = null;
   let programVKey = TEST_ONLY_MOCK_VKEY;
   if (mock) {
+    // The mock path deploys no designation: naming one is refused, and so is the key of one that operational use may
+    // not have (its wrapper would carry that program's real identity wherever the mock code could not be swapped in).
+    if (env.SP1_DESIGNATION_ID !== undefined && env.SP1_DESIGNATION_ID !== "") {
+      errors.push("SP1_DESIGNATION_ID names a designation, but the local mock path (ALLOW_MOCK_SP1) deploys none");
+    }
     const override = env.PROGRAM_VKEY;
     if (override !== undefined && override !== "") {
+      const refused = input.designations.find(
+        (d) => d.programVKey.toLowerCase() === override.toLowerCase() && !isAuthorized(input.authorization, d.id),
+      );
       if (!isHexString(override, 32) || override === ZeroHash)
         errors.push("PROGRAM_VKEY must be a non-zero bytes32 value");
+      else if (refused) errors.push(`PROGRAM_VKEY is ${unauthorized(input, refused)}`);
       else programVKey = override;
     }
   } else {

@@ -107,6 +107,10 @@ import {
   runSha,
   verificationObservation,
 } from "./helpers/sp1ProofExercise";
+import { LEGACY_ROOT, SUPERSEDED } from "./helpers/sp1History";
+
+/** How a command that reads the production anchor refuses in a checkout a successor designation holds. */
+const ANCHOR_REFUSAL = "do not name one circuit and verifying key";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const hex = (b: Buffer) => `0x${b.toString("hex")}`;
@@ -1113,8 +1117,8 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
       const obsBytes = readFileSync(PROVING_ARTIFACTS_OBSERVATION_REL);
       const obs = JSON.parse(obsBytes.toString("utf8")) as ProvingArtifactsObservation;
       const td1Bytes = readFileSync("evidence/zk/sp1-td1/decision-receipt.json");
-      const designations = readDesignations(".");
-      const archive = archiveEvidenceFromRepo(".", obs, designations) as ArchiveEvidence;
+      const designations = readDesignations(LEGACY_ROOT);
+      const archive = archiveEvidenceFromRepo(LEGACY_ROOT, obs, designations) as ArchiveEvidence;
       expect(archive.record, "the real archive record is accepted today").to.not.equal(null);
       const base = {
         observation: obs,
@@ -1197,12 +1201,12 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
         git("config", "user.name", "test");
         git("config", "commit.gpgsign", "false");
         for (const p of ["evidence", "scripts", "test/fixtures", "zkvm/host", "zkvm/fixtures"]) {
-          cpSync(resolve(p), join(d, p), { recursive: true });
+          cpSync(resolve(LEGACY_ROOT, p), join(d, p), { recursive: true });
         }
         // A proof exercise is of the designated host tree. The checkout may hold a recorded host revision of it
         // (zkvm/host/Cargo.lock only), so the copy takes the designation's own lockfile from its tree: the synthetic
         // exercise below is made, as every real one, at a commit that holds the designated host subject.
-        const designatedHostTree = (latestDesignation(readDesignations(".")) as ProgramDesignation).subject
+        const designatedHostTree = (latestDesignation(readDesignations(LEGACY_ROOT)) as ProgramDesignation).subject
           .zkvmHostTree;
         writeFileSync(
           join(d, "zkvm/host/Cargo.lock"),
@@ -1318,17 +1322,17 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
 
     it("the real checkout has reached the third state: SP1-PA3B's v1 record first, every record derived from its own run and verification observation, exercised true", function () {
       this.timeout(120_000);
-      const anchor = productionAnchor(".");
-      const archive = productionArchiveEvidenceOf(".");
-      const records = exerciseRecordsIn(".");
+      const anchor = productionAnchor(LEGACY_ROOT);
+      const archive = productionArchiveEvidenceOf(LEGACY_ROOT);
+      const records = exerciseRecordsIn(LEGACY_ROOT);
       // SP1-PA3B's v1 in its slot; since SP1-PA3D one v2 record stands beside it, named after its own run (SP1-PA3D0).
       expect(records[0]).to.equal(exerciseRecordRel(anchor));
       expect(records.length).to.be.at.least(1);
-      const observations = exerciseObservationsIn(".");
+      const observations = exerciseObservationsIn(LEGACY_ROOT);
       expect(observations.run).to.have.length(records.length);
       expect(observations.verification).to.have.length(records.length);
       expect(observations.other).to.deep.equal([]);
-      const exercise = productionExerciseEvidence(".", { anchor, archive });
+      const exercise = productionExerciseEvidence(LEGACY_ROOT, { anchor, archive });
       expect(exercise.errors).to.deep.equal([]);
       expect(exerciseEvidenceState(exercise)).to.equal("ACCEPTED");
       expect(exercise.observations).to.deep.equal([...observations.run, ...observations.verification]);
@@ -1342,7 +1346,7 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
         expect(a.record.derivedFrom.every((p) => exercise.observations.includes(p))).to.equal(true);
       }
       expect(toolingState({ selfTestPassed: true, archive, exercise })).to.equal("SELF_HOSTED_PATH_EXERCISED");
-      const pa = provingAvailabilityFromRepo(".");
+      const pa = provingAvailabilityFromRepo(LEGACY_ROOT);
       expect(pa.status).to.equal("SELF_HOSTED_PATH_EXERCISED");
       expect(pa.selfHostedPath.exercised).to.equal(true);
       expect(pa.selfHostedPath.witnesses).to.deep.equal(records);
@@ -1353,7 +1357,7 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
       // the committed proof input and archive record, the acquisitions' addresses; it was accepted by the designated
       // verifier with egress refused, within the rotation delay. SP1-PA2C's evidence is still not SP1-PA3's: the
       // archive record is no run observation and no verification.
-      const x = exerciseExpectations(".", { anchor, archive });
+      const x = exerciseExpectations(LEGACY_ROOT, { anchor, archive });
       expect(x.upstreamIps).to.deep.equal(["3.5.90.58", "3.5.93.98"]);
       expect(x.hostBinarySha256).to.equal("fc8eff69e78e39c5c08bfa0eea2f402d5b67341eb27caae7fd34ff6b456abf1b");
       expect(x.zkvmHostTree).to.equal("30f72596c430974bf8113892bf41c26dce3629f3");
@@ -1598,9 +1602,17 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
     it("sp1:proof-exercise-record --validate: the committed record is what the committed observations derive (SELF_HOSTED_PATH_EXERCISED)", function () {
       this.timeout(120_000);
       const r = run("scripts/generate-sp1-proof-exercise-record.ts", "--validate");
+      if (SUPERSEDED) {
+        // The command reads the production anchor of the checkout it lives in, and a successor designation's checkout
+        // has none (the availability record does not name it): it refuses, as the prove gate does. The committed
+        // record itself is judged above from the first designation's checkout, where it was true.
+        expect(r.status, r.stdout).to.equal(1);
+        expect(r.stderr).to.include(ANCHOR_REFUSAL);
+        return;
+      }
       expect(r.status, r.stderr).to.equal(0);
       expect(r.stdout).to.include("OK:");
-      expect(r.stdout).to.include(exerciseRecordsIn(".")[0]);
+      expect(r.stdout).to.include(exerciseRecordsIn(LEGACY_ROOT)[0]);
       expect(r.stdout).to.include("verifier ACCEPTED");
       expect(r.stdout).to.include("within the 172800 s rotation delay");
       expect(r.stdout).to.include("SELF_HOSTED_PATH_EXERCISED");
@@ -1608,21 +1620,25 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
 
     it("sp1:proof-exercise-record: never derives a committed exercise again (every exercise has its record), and writes nothing", function () {
       this.timeout(120_000);
-      const records = exerciseRecordsIn(".");
+      const records = exerciseRecordsIn(LEGACY_ROOT);
       const rel = records[0];
       const before = readFileSync(rel);
       const r = run("scripts/generate-sp1-proof-exercise-record.ts");
       expect(r.status).to.equal(1);
-      expect(`${r.stdout}\n${r.stderr}`).to.match(
-        /nothing to derive: every committed exercise in evidence\/zk\/sp1-impl\/observations already has its record/,
-      );
+      // Under a successor designation the command refuses sooner (no production anchor); either way it writes nothing.
+      if (SUPERSEDED) expect(r.stderr).to.include(ANCHOR_REFUSAL);
+      else {
+        expect(`${r.stdout}\n${r.stderr}`).to.match(
+          /nothing to derive: every committed exercise in evidence\/zk\/sp1-impl\/observations already has its record/,
+        );
+      }
       expect(readFileSync(rel).equals(before)).to.equal(true);
-      expect(exerciseRecordsIn(".")).to.deep.equal(records);
+      expect(exerciseRecordsIn(LEGACY_ROOT)).to.deep.equal(records);
     });
 
     it("sp1:measure-proof-exercise refuses before any act: the arguments, then the host, then the record", function () {
       this.timeout(120_000);
-      const committed = exerciseObservationsIn(".");
+      const committed = exerciseObservationsIn(LEGACY_ROOT);
       const none = run("scripts/measure-sp1-proof-exercise.ts");
       expect(none.status).to.equal(1);
       expect(`${none.stdout}\n${none.stderr}`).to.include("--record is required");
@@ -1648,7 +1664,7 @@ describe("SP1-PA3A — proof-exercise evidence", function () {
         /PROVE_HOST_UNSUPPORTED \(NOT_LINUX\)|RECORD_NOT_AUTHORITATIVE/,
       );
       // Nothing was written: the committed observations (SP1-PA3B's one pair) are exactly what is there.
-      expect(exerciseObservationsIn(".")).to.deep.equal(committed);
+      expect(exerciseObservationsIn(LEGACY_ROOT)).to.deep.equal(committed);
     });
   });
 });

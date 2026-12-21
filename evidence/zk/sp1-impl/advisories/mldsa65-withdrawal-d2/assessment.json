@@ -1,0 +1,133 @@
+{
+  "designation": "mldsa65-withdrawal-d2",
+  "identity": "0x0cc435b3ba848d1dea556577c65da03e2703bfceb964d6b88d1159cacabed19e",
+  "programVKey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7",
+  "subject": {
+    "zkvmGuestTree": "1a40acb2549ff48c016fe2417e2e78d43b14716a",
+    "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+    "sourceManifestSha256": "5ae326670a54205b9f16d2ba5295373647b924a6646892a02e02ccb1e8787a5a",
+    "guestCargoLockSha256": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b"
+  },
+  "measuredTree": "f889ffe237b7ac407df98391414b348a26229f82",
+  "database": "5d94d31d658764648610f41b095c1408ac29fa34",
+  "observations": {
+    "proving-preflight.raw.json": "7f75beef25d1d7f1666e1a88acb571161758d14d3a81a8a50a6101aca74b4b0a",
+    "rustsec.raw.json": "2a675b67bd6c102fa51ec6716e072fa808e00a59d576e7be44c0bb2f2d57f90f"
+  },
+  "status": "BLOCKED",
+  "dependencyStatus": "NOT_DEPENDENCY_SAFE",
+  "ownerDecision": null,
+  "proofExercise": null,
+  "locks": [
+    {
+      "path": "zkvm/host/Cargo.lock",
+      "sha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707",
+      "findings": [
+        {
+          "id": "RUSTSEC-2021-0139",
+          "kind": "unmaintained",
+          "spec": "ansi_term@0.12.1",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2024-0436",
+          "kind": "unmaintained",
+          "spec": "paste@1.0.15",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2025-0119",
+          "kind": "unmaintained",
+          "spec": "number_prefix@0.4.0",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2025-0134",
+          "kind": "unmaintained",
+          "spec": "rustls-pemfile@2.2.0",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2025-0141",
+          "kind": "unmaintained",
+          "spec": "bincode@1.3.3",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0002",
+          "kind": "unsound",
+          "spec": "lru@0.12.5",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0173",
+          "kind": "unmaintained",
+          "spec": "proc-macro-error2@2.0.1",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0253",
+          "kind": "unsound",
+          "spec": "lru@0.12.5",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0344",
+          "kind": "vulnerability",
+          "spec": "ruzstd@0.8.3",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0387",
+          "kind": "vulnerability",
+          "spec": "crypto-bigint@0.5.5",
+          "compiled": true
+        },
+        {
+          "id": "RUSTSEC-2026-0543",
+          "kind": "unmaintained",
+          "spec": "chrono@0.4.45",
+          "compiled": true
+        }
+      ]
+    },
+    {
+      "path": "zkvm/guest/Cargo.lock",
+      "sha256": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b",
+      "findings": [
+        {
+          "id": "RUSTSEC-2025-0141",
+          "kind": "unmaintained",
+          "spec": "bincode@1.3.3",
+          "compiled": true
+        }
+      ]
+    },
+    {
+      "path": "zkvm/relation-tests/Cargo.lock",
+      "sha256": "e22f03cce8b7a0b5ec71b9e3af02b060b25e603c5a033bc0b28d0c39d8f1179b",
+      "findings": [
+        {
+          "id": "RUSTSEC-2025-0141",
+          "kind": "unmaintained",
+          "spec": "bincode@1.3.3",
+          "compiled": true
+        }
+      ]
+    },
+    {
+      "path": "zkvm/evidence-validator/Cargo.lock",
+      "sha256": "e9697de4ffb2781ec865c28a113dea4dab8822aff27e318f572d79aa292c3198",
+      "findings": []
+    }
+  ],
+  "assessment": {
+    "RUSTSEC-2026-0387": "Timing exposure unresolved. Keep real proving blocked. The live minimum probe selected yanked 0.7.6. A separate Cargo dry run rejected 0.7.12 under elliptic-curve 0.13.8 (^0.5). SP1 curves requires this family even without SDK networking.",
+    "RUSTSEC-2026-0344": "Compiled through object 0.37.3 defaults. The executor writes ELF and the observed consumers do not invoke section decompression. Retain the finding and reject untrusted inputs. Cargo refused 0.9.1 under ^0.8.1.",
+    "RUSTSEC-2026-0002": "The two observed prover caches use get, put and push. No iter_mut call identified. Retain the warning.",
+    "RUSTSEC-2026-0253": "No pop or custom key destructor identified in the measured caches. Retain the warning. sp1-prover 6.3.1 requires ^0.12.4 and rejected 0.18.2.",
+    "maintenance": "Track each unmaintained package in the inventory, including chrono newly reported since d1. No warning is waived.",
+    "migration": "The separate SP1 6.10.0 host resolution removed ruzstd and selected lru 0.18.5, retained crypto-bigint 0.5.5 and added curve25519-dalek 4.1.3 via sp1-curves (RUSTSEC-2026-0620, AVX-512 backend). No migration or fork approved.",
+    "authority": "Review evidence only. The live governance checks remain authoritative. The d1 decision and proof apply only to d1. No d2 archive installation, proof run or owner acceptance is established."
+  }
+}

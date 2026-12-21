@@ -96,6 +96,7 @@ import {
   runObservation,
   verificationObservation,
 } from "./helpers/sp1ProofExercise";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const D = ANCHOR.designation;
@@ -114,7 +115,7 @@ const PA3B = {
   },
   exercise: "mldsa65-withdrawal-d1:5cc66ed58a4a2cf8",
 };
-const lfSha = (rel: string, root = ".") => sha256(readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n"));
+const lfSha = (rel: string, root = LEGACY_ROOT) => sha256(readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n"));
 
 /** The run's probes for `x`'s targets (each refused the way the gate's probes are), at `atUtc`. */
 function probesFor(x: ExerciseExpectations, atUtc: string): EgressProbe[] {
@@ -1476,7 +1477,7 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
       git(d, "config", "user.email", "test@example.invalid");
       git(d, "config", "user.name", "test");
       git(d, "config", "commit.gpgsign", "false");
-      git(d, "fetch", "-q", resolve("."), "HEAD");
+      git(d, "fetch", "-q", resolve(LEGACY_ROOT), "HEAD");
       git(d, "checkout", "-q", "--detach", "FETCH_HEAD");
       // The first commit that added any v2 file: a tokened run or verification observation, or a v2 record (the
       // observations precede their record, so the parent of the earliest holds SP1-PA3B's exercise alone).
@@ -1689,10 +1690,10 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
         PA3B.sha256.run,
         PA3B.sha256.verification,
       ]);
-      const anchor = committedProductionAnchor(".");
-      const archive = productionArchiveEvidenceOf(".");
+      const anchor = committedProductionAnchor(LEGACY_ROOT);
+      const archive = productionArchiveEvidenceOf(LEGACY_ROOT);
       expect(exerciseRecordRel(anchor)).to.equal(PA3B.record);
-      const records = exerciseRecordsIn(".");
+      const records = exerciseRecordsIn(LEGACY_ROOT);
       // SP1-PA3B's v1 in its slot and, since SP1-PA3D, the one v2 record MAX_RECORDS admits, named after its run.
       const v2s = records.slice(1);
       expect(records[0]).to.equal(PA3B.record);
@@ -1702,7 +1703,7 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
         expect(slot).to.deep.include({ generation: "v2" });
         return { token: String(slot?.token), rel };
       });
-      const observations = exerciseObservationsIn(".");
+      const observations = exerciseObservationsIn(LEGACY_ROOT);
       expect(observations.run).to.deep.equal(
         [
           PA3B.run,
@@ -1721,8 +1722,8 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
         ].sort(),
       );
       expect(observations.other).to.deep.equal([]);
-      expect(exerciseHistoryErrors(".")).to.deep.equal([]);
-      const e = productionExerciseEvidence(".", { anchor, archive });
+      expect(exerciseHistoryErrors(LEGACY_ROOT)).to.deep.equal([]);
+      const e = productionExerciseEvidence(LEGACY_ROOT, { anchor, archive });
       expect(exerciseEvidenceState(e), e.errors.join("\n")).to.equal("ACCEPTED");
       expect(
         e.accepted.map((a) => [a.path, a.generation, a.record.lane, a.record.schema, a.record.exercise.id]),
@@ -1752,13 +1753,13 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
     it("availability judges the exercise evidence even with no archive evidence beside it (SP1-PA3B's record then refuses)", function () {
       this.timeout(120_000);
       const obs = JSON.parse(readFileSync(PROVING_ARTIFACTS_OBSERVATION_REL, "utf8")) as ProvingArtifactsObservation;
-      const e = exerciseEvidenceFromRepo(".", obs, readDesignations("."), null);
+      const e = exerciseEvidenceFromRepo(LEGACY_ROOT, obs, readDesignations(LEGACY_ROOT), null);
       expect(e, "judged, never skipped").to.not.equal(null);
       expect(exerciseEvidenceState(e as ExerciseEvidence)).to.equal("REFUSED");
       expect((e as ExerciseEvidence).errors.join("\n")).to.include(
         "a proof-exercise record exists but the archive evidence is not accepted (NO_RECORD)",
       );
-      expect(exerciseEvidenceFromRepo(".", obs, [], null), "no designation, nothing to judge").to.equal(null);
+      expect(exerciseEvidenceFromRepo(LEGACY_ROOT, obs, [], null), "no designation, nothing to judge").to.equal(null);
     });
 
     it("availability holds each accepted exercise to the accepted archive record and the designation, and states each", function () {
@@ -1766,10 +1767,10 @@ describe("SP1-PA3D0 — the proof-exercise directory holds history: SP1-PA3B's v
       const obsBytes = readFileSync(PROVING_ARTIFACTS_OBSERVATION_REL);
       const obs = JSON.parse(obsBytes.toString("utf8")) as ProvingArtifactsObservation;
       const td1Bytes = readFileSync("evidence/zk/sp1-td1/decision-receipt.json");
-      const designations = readDesignations(".");
-      const archive = archiveEvidenceFromRepo(".", obs, designations) as ArchiveEvidence;
-      const anchor = committedProductionAnchor(".");
-      const real = productionExerciseEvidence(".", { anchor, archive });
+      const designations = readDesignations(LEGACY_ROOT);
+      const archive = archiveEvidenceFromRepo(LEGACY_ROOT, obs, designations) as ArchiveEvidence;
+      const anchor = committedProductionAnchor(LEGACY_ROOT);
+      const real = productionExerciseEvidence(LEGACY_ROOT, { anchor, archive });
       const v1 = real.accepted[0];
       // A second accepted exercise beside SP1-PA3B's, as the judge would hand it over: its own path and identity.
       const v2: AcceptedExercise = {

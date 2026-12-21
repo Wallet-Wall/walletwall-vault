@@ -11,7 +11,7 @@ import { expect } from "chai";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import {
   CANONICAL_BUILD_SCHEMA,
@@ -47,6 +47,7 @@ import {
   type HostRevision,
 } from "../scripts/lib/sp1-host-revision";
 import { sourceManifestDigest } from "../scripts/lib/sp1-p1-stop-receipt";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 const WITHDRAWAL = "mldsa65-withdrawal";
 const ACVP = "mldsa65-acvp";
@@ -141,8 +142,8 @@ const derive = (
 
 describe("SP1 host revisions — what an observation must show", function () {
   before(function () {
-    d1 = readDesignations(".")[0];
-    designated = designatedSourceManifest(d1, ".");
+    d1 = readDesignations(LEGACY_ROOT)[0];
+    designated = designatedSourceManifest(d1, LEGACY_ROOT);
   });
 
   it("the designation's own manifest is read from its two trees and is the manifest it names", function () {
@@ -425,8 +426,8 @@ describe("SP1 host revisions — what an observation must show", function () {
 
 describe("SP1 host revisions — the subject HEAD is held to", function () {
   before(function () {
-    d1 = readDesignations(".")[0];
-    designated = designatedSourceManifest(d1, ".");
+    d1 = readDesignations(LEGACY_ROOT)[0];
+    designated = designatedSourceManifest(d1, LEGACY_ROOT);
   });
 
   it("without a revision the designation's own subject is held; with one, its host tree and manifest, never its guest", function () {
@@ -447,20 +448,20 @@ describe("SP1 host revisions — the subject HEAD is held to", function () {
   });
 
   it("the checkout is the committed revision's subject, and neither d1's own nor an unrecorded one", function () {
-    const latest = latestDesignation(readDesignations(".")) as ProgramDesignation;
-    const committed = readHostRevisions(".");
+    const latest = latestDesignation(readDesignations(LEGACY_ROOT)) as ProgramDesignation;
+    const committed = readHostRevisions(LEGACY_ROOT);
     const current = latestHostRevisionOf(latest.id, committed);
     expect(current, "a host revision is recorded").to.not.equal(null);
-    expect(subjectFreshnessErrors(latest, ".")).to.deep.equal([]);
+    expect(subjectFreshnessErrors(latest, LEGACY_ROOT)).to.deep.equal([]);
     // Held to d1's own subject, the checkout is stale: the host lockfile is the revision's.
-    const asDesignated = subjectFreshnessErrors(latest, ".", []).join("\n");
+    const asDesignated = subjectFreshnessErrors(latest, LEGACY_ROOT, []).join("\n");
     expect(asDesignated).to.match(/HEAD:zkvm\/host is [0-9a-f]{40}, not mldsa65-withdrawal-d1's /);
     expect(asDesignated).to.match(/needs a new designation/);
     // Held to another revision, it is stale too, and the message names the revision.
     const other = clone(current as HostRevision);
     other.subject.zkvmHostTree = "7c".repeat(20);
     other.subject.sourceManifestSha256 = "7d".repeat(32);
-    const asOther = subjectFreshnessErrors(latest, ".", [other]).join("\n");
+    const asOther = subjectFreshnessErrors(latest, LEGACY_ROOT, [other]).join("\n");
     expect(asOther).to.match(/not mldsa65-withdrawal-d1's host revision mldsa65-withdrawal-d1-h1's 7c7c/);
     expect(asOther).to.match(/the zkvm guest\/host sources on disk \([0-9a-f]{64}\) are not .* host revision/);
   });
@@ -469,12 +470,13 @@ describe("SP1 host revisions — the subject HEAD is held to", function () {
 describe("SP1 host revisions — the committed record", function () {
   this.timeout(180_000);
   let root: string;
-  const git = (args: string[], cwd = ".") => execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "ignore"] });
+  const git = (args: string[], cwd = LEGACY_ROOT) =>
+    execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "ignore"] });
 
   before(function () {
     // A private checkout of HEAD: a committed record is edited there, never in the repository.
     root = mkdtempSync(join(tmpdir(), "vault-host-revision-"));
-    git(["clone", "--quiet", "--shared", "--no-checkout", ".", root]);
+    git(["clone", "--quiet", "--shared", "--no-checkout", LEGACY_ROOT, root]);
     git(
       ["-c", "core.autocrlf=false", "checkout", "--quiet", "--detach", git(["rev-parse", "HEAD"]).toString().trim()],
       root,
@@ -485,10 +487,10 @@ describe("SP1 host revisions — the committed record", function () {
   });
 
   it("regenerates from its committed canonical rebuild, and the designations validate with it", function () {
-    const set = readDesignations(".");
-    expect(hostRevisionErrors(".", set)).to.deep.equal([]);
-    expect(validateDesignationsInRepo(".")).to.deep.equal([]);
-    const [h1] = readHostRevisions(".");
+    const set = readDesignations(LEGACY_ROOT);
+    expect(hostRevisionErrors(LEGACY_ROOT, set)).to.deep.equal([]);
+    expect(validateDesignationsInRepo(LEGACY_ROOT)).to.deep.equal([]);
+    const [h1] = readHostRevisions(LEGACY_ROOT);
     expect(h1.id).to.equal("mldsa65-withdrawal-d1-h1");
     expect(h1.designation).to.deep.equal({ id: set[0].id, identity: set[0].identity });
     expect(h1.program).to.deep.equal({
@@ -594,7 +596,7 @@ describe("SP1 host revisions — the committed record", function () {
 describe("SP1 host revisions — the revision-aware canonical comparison (scripts/check-sp1-held-subject-build.ts)", function () {
   this.timeout(600_000);
   const H1 = "mldsa65-withdrawal-d1-h1";
-  const records = hostRevisionObservationRel(H1).replace(/\.raw\.json$/, "");
+  const records = resolve(LEGACY_ROOT, hostRevisionObservationRel(H1).replace(/\.raw\.json$/, ""));
   const hosts = ["github-ubuntu-22.04", "github-ubuntu-24.04"];
   let work: string;
 
@@ -604,9 +606,13 @@ describe("SP1 host revisions — the revision-aware canonical comparison (script
     for (const h of hosts) {
       args.push("--recompute", join(records, "vkey-recompute", `canonical-build-${h.replace("github-", "")}.txt`));
     }
-    const r = spawnSync(process.execPath, ["--import", "tsx", script, ...args, "--min-hosts", "2"], {
-      encoding: "utf8",
-    });
+    // The comparison reads the designations and revisions of the checkout it runs in: the first designation's, where
+    // h1 is the subject HEAD is held to. The script and its toolchain are this tree's.
+    const r = spawnSync(
+      process.execPath,
+      ["--import", import.meta.resolve("tsx"), resolve(script), ...args, "--min-hosts", "2"],
+      { encoding: "utf8", cwd: LEGACY_ROOT },
+    );
     return { status: r.status, text: `${r.stdout}\n${r.stderr}` };
   }
   /** One host's committed build records, copied and changed in one file. */
@@ -620,7 +626,7 @@ describe("SP1 host revisions — the revision-aware canonical comparison (script
   const HELD = "scripts/check-sp1-held-subject-build.ts";
 
   before(function () {
-    d1 = readDesignations(".")[0];
+    d1 = readDesignations(LEGACY_ROOT)[0];
     work = mkdtempSync(join(tmpdir(), "vault-held-compare-"));
   });
   after(function () {
