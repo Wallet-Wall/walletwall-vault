@@ -3707,15 +3707,96 @@
       }
     }
   ],
+  "experimentalClosures": [
+    {
+      "id": "gen2-pq-spend-closure",
+      "title": "Post-quantum spend closure",
+      "contract": "VaultPqSpendClosurePrototype",
+      "source": "prototype/vnext-kernel/generation-2-pq-spend-closure/contracts/VaultPqSpendClosurePrototype.sol",
+      "sourceSha256": "02213f8324aa4967029c3e0176deb66820e0cf8a84b7d178825c6cc53375a79e",
+      "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+      "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts has its own isolated build and no CI job runs it",
+      "verifierClass": "ZKNOX_dilithium65",
+      "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+      "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
+      "rows": [
+        {
+          "function": "constructor",
+          "signature": "constructor(address,address,address,bytes)",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [],
+          "stateEffects": [
+            "asset",
+            "ecdsaSigner",
+            "pqKeyBlobHash0",
+            "pqKeyBlobHash1",
+            "pqKeyHandle0",
+            "pqKeyHandle1",
+            "pqVerifier",
+            "pqVerifierCodeHash"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "spend",
+          "signature": "spend(address,uint256,uint256,uint64,bytes,bytes)",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "verifierCall": "DIRECT",
+          "verifierCallVia": [],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "spendNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "a VALID ML-DSA-65 signature over the same message by a different ML-DSA key: refused",
+            "validAccepted": "ECDSA by the credential AND an ML-DSA-65 signature over the whole message: the asset moves, once"
+          }
+        }
+      ],
+      "summary": {
+        "authorityPaths": 2,
+        "experimentalPostQuantumCheckUnreviewed": [
+          "spend"
+        ],
+        "postQuantumSignatureVerified": [],
+        "noVerifierReached": [
+          "constructor"
+        ]
+      }
+    }
+  ],
   "totals": {
     "subjects": 4,
     "authorityPaths": 59,
-    "postQuantumSignatureVerified": 0
+    "postQuantumSignatureVerified": 0,
+    "experimentalClosurePathsWithUnreviewedCheck": 1
   },
   "doesNotEstablish": [
     "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",
     "That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.",
     "Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.",
+    "That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.",
     "That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.",
     "Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).",
     "Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README."

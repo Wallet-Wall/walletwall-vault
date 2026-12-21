@@ -7,6 +7,8 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 1. They are not part of the count above.
+
 ## What a kernel can ask, and what answers
 
 | Fact | Read from source |
@@ -36,6 +38,7 @@
 | `UNSIGNED_GENESIS` | Creation: no signature of any kind is checked |
 | `CLASSICAL_REFUSAL` | Can only refuse, on classical signatures alone |
 | `REFUSAL_VERIFIER_LEG_NOT_PQ` | Can only refuse, with an edge to the verifier that is not a post-quantum check |
+| `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Every condition that is code holds and a real post-quantum verification runs, by a class nobody independent has reviewed. Only an experimental closure has it. **Not counted as verified** |
 | `PQ_SIGNATURE_VERIFIED` | Structure allows a sound post-quantum check. **No row has it** |
 | `NOT_AN_AUTHORITY_PATH` | Authorizes nothing |
 
@@ -170,11 +173,28 @@
 | `setVerifier` | Verifier replacement and arming | HYBRID | through `_authorise` | a classical attestation | n/a | `VERIFIER_LEG_NOT_PQ` | G2-PQ-SCOPE, G2-PQ-NO-DOWNGRADE, G2-PQ-SOUND-CLASS, G2-PQ-MESSAGE-BINDING |
 | `standDown` | an act that can only refuse: the withdrawal of a pending binding or recovery | HYBRID | through `_authorise` | a classical attestation | n/a | `REFUSAL_VERIFIER_LEG_NOT_PQ` | G2-PQ-REFUSAL-BOUND |
 
+## Experimental closures: an actual post-quantum check, implemented and executed, unreviewed
+
+These are not kernels and not candidates. They are counted apart from everything above, and none is counted as verified.
+
+### Post-quantum spend closure (`VaultPqSpendClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-spend-closure/contracts/VaultPqSpendClosurePrototype.sol`; SHA-256 of the LF-normalised text `02213f8324aa4967029c3e0176deb66820e0cf8a84b7d178825c6cc53375a79e`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: none: prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts has its own isolated build and no CI job runs it.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `spend` | Spend (`execute`) | direct | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "a VALID ML-DSA-65 signature over the same message by a different ML-DSA key: refused"; acceptance: "ECDSA by the credential AND an ML-DSA-65 signature over the whole message: the asset moves, once" |
+
 ## What this table does not establish
 
 - That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.
 - That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.
 - Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.
+- That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.
 - That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.
 - Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).
 - Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README.
