@@ -288,6 +288,10 @@ describe("SP1 implementation lane — the canonical build against the designatio
       expect(canonicalBuildErrors(two, d1, { minimumHosts: 2 })).to.deep.equal([]);
       expect(canonicalBuildVerdict(two, d1, { minimumHosts: 2 })).to.equal("REPRODUCED");
       expect(conflictingVkeyCount(two, d1)).to.equal(0);
+      const d2 = readDesignations(".")[1];
+      const next = reproducing(d2, ["github-ubuntu-24.04", "github-ubuntu-22.04"]);
+      expect(canonicalBuildErrors(next, d2, { minimumHosts: 2 })).to.deep.equal([]);
+      expect(canonicalBuildVerdict(next, d1, { minimumHosts: 2 })).to.equal("PROGRAM_IDENTITY_DRIFT");
     });
 
     const cases: [string, (o: CanonicalBuildObservation) => void, RegExp, string][] = [

@@ -5,6 +5,8 @@ import { network } from "hardhat";
 
 import { runScript } from "./lib/run-script";
 import { readDesignations } from "./lib/sp1-designation";
+import { authorizedDesignations, judgedOperationalAuthorization } from "./lib/sp1-operational";
+import { judgeSuccessor } from "./lib/sp1-successor-judge";
 import { assertPublishedSp1Records } from "./lib/sp1-published-records";
 import { REGISTRY_REL, readRegistry } from "./lib/sp1-registry";
 import { haltFact, registrationFact } from "./lib/sp1-registration";
@@ -45,7 +47,9 @@ async function main() {
     : await registrationFact(ethers.provider, {
         wrapper,
         deploymentTx: String(process.env.DEPLOYMENT_TX),
+        // The registry is validated against every recognized designation; the new fact must be an authorized one's.
         designations: readDesignations(),
+        authorizedDesignations: authorizedDesignations(".", await judgedOperationalAuthorization(".", judgeSuccessor)),
         builds,
         registry,
         replaces: process.env.REPLACES ?? null,

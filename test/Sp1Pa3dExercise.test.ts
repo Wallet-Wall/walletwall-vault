@@ -10,7 +10,8 @@
 import { expect } from "chai";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync as readFileFromDisk } from "node:fs";
+import { isAbsolute, resolve as resolvePath } from "node:path";
 
 import { QUALIFICATION_REL } from "../scripts/lib/sp1-observer-qualification";
 import {
@@ -45,6 +46,11 @@ import {
 } from "../scripts/lib/sp1-pa3d-exercise";
 import { ATTRIBUTED_RUN_SCRIPT_REL, VERIFICATION_SCRIPT_REL } from "../scripts/lib/sp1-proof-exercise";
 import { OBSERVER_SCRIPT_REL } from "../scripts/sp1-egress-observer";
+import { LEGACY_ROOT } from "./helpers/sp1History";
+
+/** The suite's files are read where its manifest context is read: the first designation's checkout. */
+const readFileSync = ((path: string, options?: BufferEncoding) =>
+  readFileFromDisk(isAbsolute(path) ? path : resolvePath(LEGACY_ROOT, path), options)) as typeof readFileFromDisk;
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const lf = (text: string) => text.replace(/\r\n/g, "\n");
@@ -65,7 +71,7 @@ function withFiles(
   };
 }
 
-const ctx = manifestContextFromRepo(".");
+const ctx = manifestContextFromRepo(LEGACY_ROOT);
 const INPUTS: ManifestInputs = {
   sourceCommit: ctx.headCommit,
   hostLabel: "developer-workstation-wsl2",

@@ -20,6 +20,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runScript } from "./lib/run-script";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 import {
   MANIFEST_REL,
   PRODUCTION_SP1_BINDING,
@@ -47,6 +48,12 @@ function required(name: string): string {
 const utcNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 runScript(async () => {
+  // Under a successor designation the manifest is history: replayed where it was true, never the successor's.
+  if (process.argv.includes("--validate")) {
+    if (await checkSupersededGate(REPO, "pa3d-manifest", MANIFEST_REL)) return;
+  } else {
+    refuseGenerationUnderSuccessor(REPO, MANIFEST_REL);
+  }
   const ctx = manifestContextFromRepo(REPO);
   if (process.argv.includes("--validate")) {
     const committedText = readFileSync(resolve(REPO, MANIFEST_REL), "utf8");
