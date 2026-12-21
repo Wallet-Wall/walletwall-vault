@@ -255,6 +255,7 @@ export type Coverage =
   | "PQ_SIGNATURE_VERIFIED"
   | "CLASSICAL_REFUSAL"
   | "REFUSAL_VERIFIER_LEG_NOT_PQ"
+  | "REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED"
   | "REFUSAL_PQ_SIGNATURE_VERIFIED";
 
 export interface CoverageInputs {
@@ -283,9 +284,12 @@ export function coverageOf(i: CoverageInputs): { coverage: Coverage; reasons: st
     reasons.push("the verifier is consulted only on an armed floor, and a vault can be born unarmed");
   if (i.reachesVerifier && !i.verifier.soundPostQuantumClass)
     reasons.push(
-      `the only admissible verifier class (${i.verifier.className}) is not a registered post-quantum class: its verify reaches ${
-        i.verifier.classVerifyPrimitives.join(", ") || "nothing"
-      }`,
+      i.verifier.experimentalPostQuantumClass === true
+        ? // An experimental class does verify a post-quantum signature. What it lacks is review, not a check.
+          `the only admissible verifier class (${i.verifier.className}) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register`
+        : `the only admissible verifier class (${i.verifier.className}) is not a registered post-quantum class: its verify reaches ${
+            i.verifier.classVerifyPrimitives.join(", ") || "nothing"
+          }`,
     );
   if (i.reachesVerifier && !messageArgumentCarriesTheMessage(i.verifier.messageArgumentType))
     reasons.push(
@@ -294,14 +298,18 @@ export function coverageOf(i: CoverageInputs): { coverage: Coverage; reasons: st
   const verified = reasons.length === 0;
   // Everything that is code holds, the check is a real post-quantum verification, and only its review is missing.
   const experimentalOnly =
-    i.kind === "SUFFICIENT" &&
+    (i.kind === "SUFFICIENT" || i.kind === "REFUSAL") &&
     reasons.length === 1 &&
     i.reachesVerifier &&
     !i.verifier.soundPostQuantumClass &&
     i.verifier.experimentalPostQuantumClass === true &&
     i.secondFactorMandatoryFromGenesis &&
     messageArgumentCarriesTheMessage(i.verifier.messageArgumentType);
-  if (experimentalOnly) return { coverage: "EXPERIMENTAL_PQ_CHECK_UNREVIEWED", reasons };
+  if (experimentalOnly)
+    return {
+      coverage: i.kind === "REFUSAL" ? "REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED" : "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+      reasons,
+    };
 
   if (i.kind === "GENESIS") {
     if (i.mechanisms.length === 0) {
@@ -389,7 +397,14 @@ function walk(node: unknown, visit: (n: AstNode) => void): void {
  * do, and every state variable it or they read. A second reading of the same AST, independent of the census's edge
  * list, and deriveSubject requires the two to agree.
  */
-function kernelAnatomy(compiled: CompiledSources, contractName: string): Map<string, Anatomy> {
+function kernelAnatomy(
+  compiled: CompiledSources,
+  contractName: string,
+  isVerifierCall: (n: AstNode) => boolean = (n) =>
+    n.nodeType === "MemberAccess" &&
+    n.memberName === "verify" &&
+    String(n.expression?.typeDescriptions?.typeString ?? "").includes(VERIFIER_INTERFACE),
+): Map<string, Anatomy> {
   const contract = findContract(compiled, contractName);
   const stateVars = new Map<number, string>();
   const defs = new Map<number, AstNode>();
@@ -402,12 +417,7 @@ function kernelAnatomy(compiled: CompiledSources, contractName: string): Map<str
   for (const [id, def] of defs) {
     const facts = { direct: false, callees: new Set<number>(), reads: new Set<string>() };
     walk(def, (n) => {
-      if (
-        n.nodeType === "MemberAccess" &&
-        n.memberName === "verify" &&
-        String(n.expression?.typeDescriptions?.typeString ?? "").includes(VERIFIER_INTERFACE)
-      )
-        facts.direct = true;
+      if (isVerifierCall(n)) facts.direct = true;
       const ref = n.referencedDeclaration as number | undefined;
       if (ref === undefined) return;
       if (stateVars.has(ref)) facts.reads.add(stateVars.get(ref)!);
@@ -793,6 +803,8 @@ export interface ClosureSpec {
   readonly verifierEntryPoint: string;
   /** Which functions, by name, belong to which section 2 path. Complete, or the derivation refuses. */
   readonly functions: Readonly<Record<string, string>>;
+  /** For each function that can refuse on classical signatures alone: what bounds it. Required for every such one. */
+  readonly classicalRefusalBounds?: Readonly<Record<string, string>>;
   /** For each authority path, the executed tests that show it enforced: a refusal and an acceptance. */
   readonly executed: Readonly<
     Record<string, { readonly classicalOnlyRefused: string; readonly validAccepted: string }>
@@ -841,6 +853,95 @@ export const CLOSURES: readonly ClosureSpec[] = [
       },
     },
   },
+  {
+    id: "gen2-pq-guardian-closure",
+    title: "Post-quantum guardian closure",
+    contract: "VaultPqGuardianClosurePrototype",
+    source: "prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    functions: {
+      constructor: "GENESIS",
+      spend: "SPEND",
+      // One call: this closure has no recovery delay, so initiation and execution are the same act.
+      recover: "RECOVERY_EXECUTION",
+      rotateGuardians: "ROSTER_REPLACEMENT",
+    },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      recover: {
+        classicalOnlyRefused:
+          "recover: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two guardian seats with both factors each and the incoming credential's proof of possession: the credential is replaced, its generation advances, and the recovered credential spends",
+      },
+      rotateGuardians: {
+        classicalOnlyRefused:
+          "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, its generation advances, and the new roster recovers",
+      },
+    },
+  },
+  {
+    id: "gen2-pq-recovery-closure",
+    title: "Post-quantum delayed recovery closure",
+    contract: "VaultPqDelayedRecoveryClosurePrototype",
+    source:
+      "prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    functions: {
+      constructor: "GENESIS",
+      spend: "SPEND",
+      initiateRecovery: "RECOVERY_INITIATION",
+      executeRecovery: "RECOVERY_EXECUTION",
+      // The credential's cancellation is CLASSICAL here, on purpose, and counted. The quorum's takes both factors.
+      cancelRecovery: "REFUSAL_RECOVERY_CANCELLATION",
+      cancelRecoveryByQuorum: "REFUSAL_RECOVERY_CANCELLATION",
+      rotateGuardians: "ROSTER_REPLACEMENT",
+    },
+    classicalRefusalBounds: {
+      cancelRecovery:
+        "counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected",
+    },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      initiateRecovery: {
+        classicalOnlyRefused:
+          "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two guardian seats with both factors each record a request: nobody's authority changes, and it is executable only after the delay",
+      },
+      executeRecovery: {
+        classicalOnlyRefused:
+          "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the incoming post-quantum check",
+        validAccepted:
+          "after the delay, on the incoming credential's proof of possession with both factors: the credential is replaced, its generation advances, and the recovered credential spends",
+      },
+      cancelRecoveryByQuorum: {
+        classicalOnlyRefused:
+          "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted: "two seats with both factors each withdraw the request, and it costs the credential none of its count",
+      },
+      rotateGuardians: {
+        classicalOnlyRefused:
+          "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check",
+        validAccepted:
+          "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, and the superseded roster can neither initiate nor withdraw",
+      },
+    },
+  },
 ];
 
 export interface ClosureRow {
@@ -878,6 +979,8 @@ export interface ClosureCoverage {
     readonly experimentalPostQuantumCheckUnreviewed: string[];
     readonly postQuantumSignatureVerified: string[];
     readonly noVerifierReached: string[];
+    readonly refusalsUnderUnreviewedCheck: string[];
+    readonly classicalRefusals: { readonly function: string; readonly bound: string }[];
   };
 }
 
@@ -953,9 +1056,17 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
     soundPostQuantumClass: SOUND_POST_QUANTUM_CLASSES.has(spec.verifierClass),
     experimentalPostQuantumClass: experimental,
   };
-  const internalsWithCall = facts
-    .filter((f) => (f.visibility === "internal" || f.visibility === "private") && f.externalCalls.includes(edge))
-    .map((f) => f.name);
+  // A second reading of the same AST, per function: whether its own body holds the low-level call to the verifier,
+  // and which internal functions it reaches that do. It must agree with the census's edge, row by row.
+  const anatomy = kernelAnatomy(
+    compiled,
+    spec.contract,
+    (n) =>
+      n.nodeType === "MemberAccess" &&
+      n.memberName === "staticcall" &&
+      n.expression?.nodeType === "Identifier" &&
+      n.expression?.name === spec.verifierVariable,
+  );
 
   const rows: ClosureRow[] = [];
   for (const f of facts) {
@@ -975,14 +1086,18 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
       secondFactorMandatoryFromGenesis: true,
     });
     const tests = Object.hasOwn(spec.executed, f.name) ? spec.executed[f.name]! : null;
+    const shape = anatomy.get(f.name || f.kind);
+    if (!shape) throw new Error(`${spec.id}.${f.name}: no anatomy`);
+    if ((shape.directVerifierCall || shape.via.length > 0) !== reachesVerifier)
+      throw new Error(`${spec.id}.${f.name}: the two readings of the verifier call disagree`);
     rows.push({
       function: f.name,
       signature: f.signature,
       pathClass,
       kind: cls.kind,
       section2: cls.section2,
-      verifierCall: !reachesVerifier ? "NONE" : internalsWithCall.length > 0 ? "THROUGH_INTERNAL" : "DIRECT",
-      verifierCallVia: reachesVerifier ? internalsWithCall : [],
+      verifierCall: !reachesVerifier ? "NONE" : shape.directVerifierCall ? "DIRECT" : "THROUGH_INTERNAL",
+      verifierCallVia: reachesVerifier && !shape.directVerifierCall ? shape.via : [],
       whatAnswers: reachesVerifier ? whatAnswersOf(verifier) : "NOTHING",
       classicalChecks: Object.entries(CLASSICAL_EDGES)
         .filter(([e]) => f.externalCalls.includes(e))
@@ -1020,6 +1135,20 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
         .map((r) => r.function),
       postQuantumSignatureVerified: paths.filter((r) => r.coverage === "PQ_SIGNATURE_VERIFIED").map((r) => r.function),
       noVerifierReached: paths.filter((r) => r.verifierCall === "NONE").map((r) => r.function),
+      // Refusal authority is listed apart, and a classical one only with the bound the closure states for it.
+      refusalsUnderUnreviewedCheck: paths
+        .filter((r) => r.coverage === "REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED")
+        .map((r) => r.function),
+      classicalRefusals: paths
+        .filter((r) => r.coverage === "CLASSICAL_REFUSAL")
+        .map((r) => {
+          const bound = spec.classicalRefusalBounds?.[r.function];
+          if (!bound)
+            throw new StaleClassification(
+              `${spec.id}.${r.function}: a classical refusal in a closure must state what bounds it`,
+            );
+          return { function: r.function, bound };
+        }),
     },
   };
 }
@@ -1213,6 +1342,7 @@ export function renderTable(receipt: CoverageReceipt): string {
     "| `UNSIGNED_GENESIS` | Creation: no signature of any kind is checked |",
     "| `CLASSICAL_REFUSAL` | Can only refuse, on classical signatures alone |",
     "| `REFUSAL_VERIFIER_LEG_NOT_PQ` | Can only refuse, with an edge to the verifier that is not a post-quantum check |",
+    "| `REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Can only refuse, and takes a real post-quantum verification by an unreviewed class to do it: not classical refusal authority. Only an experimental closure has it |",
     "| `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | Every condition that is code holds and a real post-quantum verification runs, by a class nobody independent has reviewed. Only an experimental closure has it. **Not counted as verified** |",
     "| `PQ_SIGNATURE_VERIFIED` | Structure allows a sound post-quantum check. **No row has it** |",
     "| `NOT_AN_AUTHORITY_PATH` | Authorizes nothing |",
@@ -1265,6 +1395,8 @@ export function renderTable(receipt: CoverageReceipt): string {
           `| \`${r.function}\` | ${cell(r.section2)} | ${r.verifierCall === "NONE" ? "none" : r.verifierCall === "DIRECT" ? "direct" : `through ${list(r.verifierCallVia)}`} | ${ANSWER_WORDS[r.whatAnswers]} | \`${r.coverage}\` | ${r.enforcement === "IMPLEMENTED_AND_EXECUTED" ? "implemented and executed" : r.enforcement === "NOT_EXECUTED" ? "implemented, not executed" : "n/a"} | ${r.executed ? `refusal: "${cell(r.executed.classicalOnlyRefused)}"; acceptance: "${cell(r.executed.validAccepted)}"` : "nothing"} |`,
       ),
       "",
+      ...c.summary.classicalRefusals.map((r) => `- Classical refusal \`${r.function}\`: ${r.bound}.`),
+      ...(c.summary.classicalRefusals.length > 0 ? [""] : []),
     );
   }
   lines.push("## What this table does not establish", "", ...receipt.doesNotEstablish.map((d) => `- ${d}`), "");

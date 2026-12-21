@@ -1,0 +1,27 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-guardian-closure/measurements.v1",
+  "roster": {
+    "seats": 3,
+    "threshold": 2
+  },
+  "recover": {
+    "mlDsa65VerificationsPerCall": 3,
+    "gasUsed": 5546405,
+    "leastGasLimitThatCompletes": 5554100,
+    "calldataBytes": 10980
+  },
+  "rotateGuardians": {
+    "mlDsa65VerificationsPerCall": 5,
+    "gasUsed": 9540083,
+    "leastGasLimitThatCompletes": 9540083,
+    "calldataBytes": 18436
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCapForARecovery": 11223116,
+    "headroomUnderTheCapForARosterReplacement": 7237133,
+    "closureRuntimeBytes": 11752,
+    "eip170CodeSizeLimit": 24576
+  }
+}

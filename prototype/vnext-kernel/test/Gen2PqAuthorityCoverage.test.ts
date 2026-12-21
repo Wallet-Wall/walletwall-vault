@@ -473,7 +473,71 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
 
   describe("A6: experimental closures are counted apart, and never as verified", function () {
     it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
-      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(3);
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(10);
+      const delayed = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-recovery-closure")!;
+      const row = (name: string) => delayed.rows.find((r) => r.function === name)!;
+      expect(delayed.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
+        "executeRecovery",
+        "initiateRecovery",
+        "rotateGuardians",
+        "spend",
+      ]);
+      expect(row("initiateRecovery").pathClass).to.equal("RECOVERY_INITIATION");
+      expect(row("initiateRecovery").stateEffects, "initiation writes a request and no authority").to.deep.equal([
+        "guardianNonce",
+        "recovery",
+      ]);
+      expect(row("executeRecovery").pathClass).to.equal("RECOVERY_EXECUTION");
+      expect(row("executeRecovery").stateEffects, "the credential, and the one reset of the cancellation count").to.include.members([
+        "challengesUsed",
+        "credential",
+        "credentialGeneration",
+      ]);
+      // The two cancellations are kept apart: one is classical and must state its bound, the other is not classical.
+      expect(row("cancelRecovery").coverage).to.equal("CLASSICAL_REFUSAL");
+      expect(row("cancelRecovery").verifierCall).to.equal("NONE");
+      expect(row("cancelRecovery").stateEffects, "a classical cancellation writes no authority").to.not.include.members([
+        "credential",
+        "guardians",
+      ]);
+      expect(delayed.summary.classicalRefusals.map((r) => r.function)).to.deep.equal(["cancelRecovery"]);
+      expect(delayed.summary.classicalRefusals[0]!.bound).to.match(/not the requirement's admitted cumulative bound/);
+      expect(row("cancelRecoveryByQuorum").coverage).to.equal("REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      expect(delayed.summary.refusalsUnderUnreviewedCheck).to.deep.equal(["cancelRecoveryByQuorum"]);
+      // A refusal is never counted among the paths with a check, and no other closure has a classical refusal.
+      expect(delayed.summary.experimentalPostQuantumCheckUnreviewed).to.not.include("cancelRecoveryByQuorum");
+      for (const c of fresh.experimentalClosures)
+        if (c.id !== "gen2-pq-recovery-closure") expect(c.summary.classicalRefusals, c.id).to.deep.equal([]);
+      const guardian = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-guardian-closure")!;
+      expect(guardian.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
+        "recover",
+        "rotateGuardians",
+        "spend",
+      ]);
+      const recover = guardian.rows.find((r) => r.function === "recover")!;
+      expect(recover.pathClass).to.equal("RECOVERY_EXECUTION");
+      expect(recover.stateEffects, "a recovery writes the credential and never the roster").to.deep.equal([
+        "credential",
+        "credentialGeneration",
+        "guardianNonce",
+      ]);
+      const roster = guardian.rows.find((r) => r.function === "rotateGuardians")!;
+      expect(roster.pathClass).to.equal("ROSTER_REPLACEMENT");
+      expect(roster.stateEffects, "a roster replacement writes the roster and never the credential").to.deep.equal([
+        "guardianGeneration",
+        "guardianNonce",
+        "guardians",
+      ]);
+      // The contract has three internal functions on the way to the verifier. Only the one whose own body holds the
+      // call is named, and for the spend path too, which never passes through the guardian checks.
+      expect(guardian.rows.find((r) => r.function === "spend")!.verifierCallVia).to.deep.equal(["_pqBy"]);
+      for (const r of [recover, roster]) {
+        expect(r.verifierCall, r.function).to.equal("THROUGH_INTERNAL");
+        expect(r.verifierCallVia, r.function).to.deep.equal(["_pqBy"]);
+        expect(r.whatAnswers, r.function).to.equal("POST_QUANTUM_SIGNATURE_UNREVIEWED");
+        expect(r.classicalChecks.length, `${r.function}: the contract's own ECDSA check is on the path too`).to.be.greaterThan(0);
+        expect(r.enforcement, r.function).to.equal("IMPLEMENTED_AND_EXECUTED");
+      }
       const rotation = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-credential-closure")!;
       expect(rotation.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
         "rotateCredential",
@@ -566,6 +630,35 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
       );
       for (const directory of directories)
         expect(fs.existsSync(`${directory}/hardhat.config.ts`), directory).to.equal(true);
+    });
+
+    it("CONTROL: a closure with a classical refusal that states no bound for it is refused", function () {
+      const spec_ = CLOSURES.find((x) => x.id === "gen2-pq-recovery-closure")!;
+      expect(() => deriveClosure({ ...spec_, classicalRefusalBounds: {} })).to.throw(StaleClassification, /must state what bounds it/);
+      expect(() => deriveClosure(spec_)).to.not.throw();
+    });
+
+    it("a refusal under an experimental class is its own value, and with the class unregistered it falls back to a leg that is not post-quantum", function () {
+      const verifier_: VerifierFacts = {
+        interfaceSignature: "verify(bytes,bytes,bytes,bytes)",
+        messageArgumentType: "bytes",
+        root: "none",
+        rootCreates: ["ZKNOX_dilithium65"],
+        className: "ZKNOX_dilithium65",
+        classVerifySignature: "verify(bytes,bytes,bytes,bytes)",
+        classVerifyPrimitives: [],
+        soundPostQuantumClass: false,
+        experimentalPostQuantumClass: true,
+      };
+      const base: CoverageInputs = { kind: "REFUSAL", mechanisms: [], reachesVerifier: true, verifier: verifier_, secondFactorMandatoryFromGenesis: true };
+      expect(coverageOf(base).coverage).to.equal("REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      expect(coverageOf({ ...base, verifier: { ...verifier_, experimentalPostQuantumClass: false } }).coverage).to.equal(
+        "REFUSAL_VERIFIER_LEG_NOT_PQ",
+      );
+      expect(coverageOf({ ...base, reachesVerifier: false }).coverage).to.equal("CLASSICAL_REFUSAL");
+      expect(coverageOf({ ...base, verifier: { ...verifier_, messageArgumentType: "bytes32" } }).coverage).to.equal(
+        "REFUSAL_VERIFIER_LEG_NOT_PQ",
+      );
     });
 
     it("the sound register is still empty, and the experimental one is not it", function () {
