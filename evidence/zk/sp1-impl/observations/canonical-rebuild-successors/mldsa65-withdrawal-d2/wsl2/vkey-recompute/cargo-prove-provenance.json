@@ -1,0 +1,34 @@
+{
+  "schema": "walletwall.sp1-recompute-tool-provenance.v1",
+  "tool": "cargo-prove",
+  "release": "v6.3.1",
+  "role": "the outside vkey recompute: Succinct's released cargo-prove, run on the ELF files only, never inside a build",
+  "download": {
+    "url": "https://github.com/succinctlabs/sp1/releases/download/v6.3.1/cargo_prove_v6.3.1_linux_amd64.tar.gz",
+    "retrievedAtUtc": "2026-12-19T16:26:54Z",
+    "redirectedTo": "release-assets.githubusercontent.com (a signed, expiring URL; not recorded)",
+    "finalHttpStatus": 200,
+    "responseHeaders": {
+      "lastModified": "Thu, 25 Jun 2026 11:55:09 GMT",
+      "etag": "\"0x8DED2B09B234B6D\"",
+      "contentLength": 20742999
+    }
+  },
+  "pinnedDigest": {
+    "sha256": "c9d6ee7667fa9e0a2302324a6bb0295c55f6acf0e17a242ad11ee45767bb08df",
+    "pinnedBy": ".github/workflows/sp1-canonical-build.yml (the vkey-recompute job), not by this record",
+    "verifiedWith": "sha256sum -c against that pinned digest before extraction"
+  },
+  "tarball": {
+    "bytes": 20742999,
+    "sha256": "c9d6ee7667fa9e0a2302324a6bb0295c55f6acf0e17a242ad11ee45767bb08df",
+    "members": ["cargo-prove"]
+  },
+  "binary": {
+    "bytes": 53287520,
+    "sha256": "e21aa7bd13ace2049ca5115ba89236cbf1d3cf716aa6dafc35c10fab6ac7e969",
+    "version": "cargo-prove sp1 (8252c29 2026-06-25T11:50:01.543258355Z)"
+  },
+  "retention": "the tarball and the extracted binary are kept read-only on the operator machine, outside every repository; extracted to a scratch directory, never installed, no global configuration changed",
+  "note": "the same binary (sha256 e21aa7bd...) is the one d1's committed recompute names"
+}

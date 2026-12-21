@@ -33,9 +33,10 @@ import {
 } from "../scripts/lib/sp1-proof-exercise";
 import { ethers } from "./helpers/connection";
 import { RUN_REL, runObservation, runSha, verificationObservation } from "./helpers/sp1ProofExercise";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 describe("SP1-PA3A — the designated verifier path (a development chain)", function () {
-  const d1 = latestDesignation(readDesignations(".")) as ProgramDesignation;
+  const d1 = latestDesignation(readDesignations(LEGACY_ROOT)) as ProgramDesignation;
   const realProof = () =>
     JSON.parse(readFileSync(REAL_PROOF_REL, "utf8")).call as {
       programVKey: string;
@@ -47,19 +48,19 @@ describe("SP1-PA3A — the designated verifier path (a development chain)", func
   before(async function () {
     this.timeout(120_000);
     const [deployer] = await ethers.getSigners();
-    address = await deployRuntime(deployer, authenticatedInitcode(".", d1));
+    address = await deployRuntime(deployer, authenticatedInitcode(LEGACY_ROOT, d1));
   });
 
   it("deploys the CREATE2-authenticated initcode and gets the designated runtime; another initcode is refused", async function () {
-    const initcode = authenticatedInitcode(".", d1);
+    const initcode = authenticatedInitcode(LEGACY_ROOT, d1);
     expect(keccak256(initcode)).to.equal(d1.verifier.create2.initcodeKeccak);
     expect(keccak256(await ethers.provider.getCode(address))).to.equal(d1.verifier.runtimeCodeKeccak);
     const other = structuredClone(d1);
     other.verifier.create2.initcodeKeccak = `0x${"00".repeat(32)}`;
-    assert.throws(() => authenticatedInitcode(".", other), /not the CREATE2-authenticated initcode/);
+    assert.throws(() => authenticatedInitcode(LEGACY_ROOT, other), /not the CREATE2-authenticated initcode/);
     const unauthenticated = structuredClone(d1);
     unauthenticated.verifier.create2.authenticated = false;
-    assert.throws(() => authenticatedInitcode(".", unauthenticated), /not the CREATE2-authenticated initcode/);
+    assert.throws(() => authenticatedInitcode(LEGACY_ROOT, unauthenticated), /not the CREATE2-authenticated initcode/);
   });
 
   it("accepts SP1-TD1's real v6.1.0 proof and refuses its tampered copy (the positive control)", async function () {
@@ -175,14 +176,14 @@ describe("SP1-PA3A — the designated verifier path (a development chain)", func
 
   it("every committed exercise's proof is re-executed here on every run (the real checkout holds SP1-PA3B's; a v2 beside it is re-executed too); without a record there is no exercise evidence", async function () {
     this.timeout(300_000);
-    const observations = exerciseObservationsIn(".");
-    if (exerciseRecordsIn(".").length === 0) {
+    const observations = exerciseObservationsIn(LEGACY_ROOT);
+    if (exerciseRecordsIn(LEGACY_ROOT).length === 0) {
       expect(observations).to.deep.equal({ run: [], verification: [], other: [] });
       return;
     }
     // One run observation per exercise record (SP1-PA3D0: SP1-PA3B's v1, and any v2 beside it): each proof must
     // verify against the authenticated runtime and name d1's key; none is skipped because another one verified.
-    expect(observations.run).to.have.length(exerciseRecordsIn(".").length);
+    expect(observations.run).to.have.length(exerciseRecordsIn(LEGACY_ROOT).length);
     for (const rel of observations.run) {
       const run = JSON.parse(readFileSync(rel, "utf8")) as RunObservation;
       expect(run.proof.vkey, rel).to.equal(d1.programVKey);

@@ -17,20 +17,26 @@ import {
   provingAvailabilityFromRepo,
   serializeProvingAvailability,
 } from "./lib/sp1-proving-availability";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 
-try {
+async function main(): Promise<void> {
   if (process.argv.includes("--validate")) {
+    // Under a successor designation this record is history: replayed where it was true, never the successor's.
+    if (await checkSupersededGate(".", "proving-availability", PROVING_AVAILABILITY_REL)) return;
     const errors = provingAvailabilityErrors(".");
     if (errors.length > 0) throw new Error(`proving availability is invalid:\n - ${errors.join("\n - ")}`);
     console.log(
       `OK: ${PROVING_AVAILABILITY_REL} is what the evidence derives (${provingAvailabilityFromRepo(".").status}).`,
     );
   } else {
+    refuseGenerationUnderSuccessor(".", PROVING_AVAILABILITY_REL);
     const record = provingAvailabilityFromRepo(".");
     writeFileSync(resolve(PROVING_AVAILABILITY_REL), serializeProvingAvailability(record));
     console.log(`${PROVING_AVAILABILITY_REL}: ${record.status}`);
   }
-} catch (error) {
+}
+
+main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
-}
+});

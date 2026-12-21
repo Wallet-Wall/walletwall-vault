@@ -25,6 +25,7 @@ import {
   validateCommittedDecisionReceipt,
   validateDecisionRules,
 } from "./lib/sp1-td1-decision";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 
 export const TD1_RECEIPT_PATH = resolve(TD1_RECEIPT_REL);
 
@@ -49,11 +50,16 @@ function validateCommitted(): void {
 }
 
 if (process.argv[1]?.includes("generate-sp1-td1-decision-receipt")) {
-  try {
-    if (process.argv.includes("--validate")) validateCommitted();
-    else writeReceipt();
-  } catch (error) {
+  (async () => {
+    // Under a successor designation SP1-TD1 decided for another subject: it is history, replayed where it was true.
+    if (process.argv.includes("--validate")) {
+      if (!(await checkSupersededGate(".", "td1-receipt", TD1_RECEIPT_REL))) validateCommitted();
+    } else {
+      refuseGenerationUnderSuccessor(".", TD1_RECEIPT_REL);
+      writeReceipt();
+    }
+  })().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
-  }
+  });
 }
