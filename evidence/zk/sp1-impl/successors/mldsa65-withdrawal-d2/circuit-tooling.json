@@ -1,0 +1,930 @@
+{
+  "schema": "walletwall.sp1-successor-circuit-tooling.v1",
+  "note": "The circuit tooling contract of successor designation mldsa65-withdrawal-d2, derived by scripts/generate-sp1-successor.ts from its own committed evidence; never hand-edit it. It reads nothing measured for the first designation, installs nothing, downloads nothing and grants no proving authority. See docs/SP1_Circuit_Install_And_Archive_Only_Prove_Gate.md.",
+  "designation": {
+    "id": "mldsa65-withdrawal-d2",
+    "programVKey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7",
+    "identity": "0x0cc435b3ba848d1dea556577c65da03e2703bfceb964d6b88d1159cacabed19e",
+    "predecessor": "mldsa65-withdrawal-d1"
+  },
+  "state": "TOOLING_READY_NO_ARTIFACT",
+  "anchor": {
+    "designation": "mldsa65-withdrawal-d2",
+    "circuitVersion": "v6.1.0",
+    "programVKey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7",
+    "verifier": {
+      "version": "v6.1.0",
+      "runtimeCodeKeccak": "0xcceb864cd8a5a36b2073a8f2b32a773835cd2dd2c78a56f8e6fdb942feff04dd",
+      "verifierHash": "0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696"
+    },
+    "verifyingKey": {
+      "sha256": "0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696",
+      "bytes": 492
+    }
+  },
+  "availability": {
+    "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/proving-availability.json",
+    "sha256": "47d19a7dacd23307b3dfbe01ed5a9cb8da065149aa8aabd80f8546514a37798d",
+    "status": "OWNER_DOWNLOAD_REQUIRED"
+  },
+  "upstream": {
+    "observation": {
+      "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-upstream-developer-workstation.raw.json",
+      "sha256": "dd6cb48dd3edd7be02f359ef1fd3b1dd6f0ba66327c90727a284d6c9506d1232",
+      "measuredAtUtc": "2026-12-20T23:44:11Z"
+    },
+    "tool": {
+      "script": "scripts/measure-sp1-successor-circuit-upstream.ts",
+      "scriptSha256": "852df1af987d9ff4c8b9e87ed7fc12790483c4782f6d9846183c7c5a7dd59243"
+    },
+    "lockfile": {
+      "path": "zkvm/host/Cargo.lock",
+      "sha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707"
+    },
+    "crates": 47,
+    "circuitVersion": "v6.1.0",
+    "gnark": {
+      "env": "SP1_GNARK_IMAGE",
+      "defaultImage": "ghcr.io/succinctlabs/sp1-gnark:v6.1.0"
+    },
+    "environmentVariables": 57,
+    "gateCoversEveryVariable": true
+  },
+  "census": {
+    "designationIndependent": "the census describes the upstream archive's bytes (circuit v6.1.0), which are the same for every designation of that circuit: it fixes the AppleDouble and provenance policies, and accepts nothing for any designation",
+    "observations": [
+      {
+        "path": "evidence/zk/sp1-impl/observations/circuit-archive-census-developer-workstation.raw.json",
+        "sha256": "e39376dd569ded2c8293b140f20752603fe3706149dd0c756ce3fb4780c5cc40"
+      },
+      {
+        "path": "evidence/zk/sp1-impl/observations/circuit-archive-census-github-hosted-runner.raw.json",
+        "sha256": "e39376dd569ded2c8293b140f20752603fe3706149dd0c756ce3fb4780c5cc40"
+      }
+    ]
+  },
+  "selfTest": {
+    "fixtures": [
+      {
+        "path": "test/fixtures/sp1-proving-archives/synthetic-anchor.json",
+        "sha256": "99311d062063c05ce600a24b736c0f22f5fd3f68c1c89203fa3441e425e47755"
+      },
+      {
+        "path": "test/fixtures/sp1-proving-archives/synthetic-safe.tar.gz",
+        "sha256": "9823fe742e085aef484f620e30918aa690ed93249494e12c74d0e9b6fa98c15f"
+      },
+      {
+        "path": "test/fixtures/sp1-proving-archives/synthetic-safe.record.json",
+        "sha256": "e09ed2ea3cbd6b99e74324a17c8d7c1458d3b1fc74a9a58ebb1616408e14e884"
+      }
+    ],
+    "safe": [
+      "inspected against its record: 5 members, sha256 9823fe742e085aef484f620e30918aa690ed93249494e12c74d0e9b6fa98c15f",
+      "installed and re-verified at <root>/v6.1.0",
+      "a second installation is refused: INSTALL_TARGET_EXISTS (EXISTS)",
+      "the upstream-shaped archive inspected against its record: 7 members; 8 AppleDouble entries and 8 provenance records ignored",
+      "installed it: the tree holds its 7 members only, no AppleDouble file",
+      "the gate passes with the image present by digest; the child gets only DOCKER_CONTEXT,PATH,SP1_GNARK_IMAGE,SP1_GROTH16_CIRCUIT_PATH,SP1_PROVER"
+    ],
+    "hostile": [
+      {
+        "id": "P01",
+        "title": "absolute POSIX path",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (ABSOLUTE_PATH)"
+      },
+      {
+        "id": "P02",
+        "title": "parent traversal",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (TRAVERSAL)"
+      },
+      {
+        "id": "P03",
+        "title": "traversal after a component",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (TRAVERSAL)"
+      },
+      {
+        "id": "P04",
+        "title": "Windows drive with backslash",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (BACKSLASH_IN_PATH)"
+      },
+      {
+        "id": "P05",
+        "title": "Windows drive with slash",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DRIVE_QUALIFIED_PATH)"
+      },
+      {
+        "id": "P06",
+        "title": "UNC path",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (BACKSLASH_IN_PATH)"
+      },
+      {
+        "id": "P07",
+        "title": "mixed separators",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (BACKSLASH_IN_PATH)"
+      },
+      {
+        "id": "P08",
+        "title": "repeated separators",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (EMPTY_COMPONENT)"
+      },
+      {
+        "id": "P09",
+        "title": "a dot component",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DOT_COMPONENT)"
+      },
+      {
+        "id": "P10",
+        "title": "NUL inside the name field",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (NUL_IN_PATH)"
+      },
+      {
+        "id": "P11",
+        "title": "NUL in a PAX path",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "P12",
+        "title": "absolute path in the POSIX prefix",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (ABSOLUTE_PATH)"
+      },
+      {
+        "id": "P13",
+        "title": "Windows device name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (RESERVED_NAME)"
+      },
+      {
+        "id": "P14",
+        "title": "trailing dot (dropped by Windows)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (TRAILING_DOT)"
+      },
+      {
+        "id": "P15",
+        "title": "non-portable character",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (NON_PORTABLE_COMPONENT)"
+      },
+      {
+        "id": "P16",
+        "title": "path longer than the ustar name field",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PATH_TOO_LONG)"
+      },
+      {
+        "id": "P17",
+        "title": "a file named ./",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (EMPTY_PATH)"
+      },
+      {
+        "id": "P18",
+        "title": "bare ..",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (TRAVERSAL)"
+      },
+      {
+        "id": "P19",
+        "title": "the root directory spelled / (the filesystem root under tar -P)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (ABSOLUTE_PATH)"
+      },
+      {
+        "id": "P20",
+        "title": "the root directory with an empty name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (EMPTY_PATH)"
+      },
+      {
+        "id": "P21",
+        "title": "the root directory spelled .//",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (EMPTY_PATH)"
+      },
+      {
+        "id": "L01",
+        "title": "symlink to an outside path",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SYMLINK)"
+      },
+      {
+        "id": "L02",
+        "title": "symlink then a file through it",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SYMLINK)"
+      },
+      {
+        "id": "L03",
+        "title": "hard link",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (HARDLINK)"
+      },
+      {
+        "id": "L04",
+        "title": "FIFO",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (FIFO)"
+      },
+      {
+        "id": "L05",
+        "title": "character device",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (CHARACTER_DEVICE)"
+      },
+      {
+        "id": "L06",
+        "title": "block device",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (BLOCK_DEVICE)"
+      },
+      {
+        "id": "L07",
+        "title": "unsupported entry type",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (UNSUPPORTED_ENTRY_TYPE)"
+      },
+      {
+        "id": "L08",
+        "title": "contiguous file (type 7)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (UNSUPPORTED_ENTRY_TYPE)"
+      },
+      {
+        "id": "L09",
+        "title": "GNU sparse file",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (UNSUPPORTED_ENTRY_TYPE)"
+      },
+      {
+        "id": "L10",
+        "title": "PAX global header",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_GLOBAL_HEADER)"
+      },
+      {
+        "id": "L11",
+        "title": "GNU long name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (GNU_LONG_NAME)"
+      },
+      {
+        "id": "L12",
+        "title": "GNU long link",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (GNU_LONG_LINK)"
+      },
+      {
+        "id": "L13",
+        "title": "PAX linkpath on a file",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_KEY_REFUSED)"
+      },
+      {
+        "id": "L14",
+        "title": "PAX sparse map",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_KEY_REFUSED)"
+      },
+      {
+        "id": "L15",
+        "title": "pre-ustar (v7) header",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (UNSUPPORTED_FORMAT)"
+      },
+      {
+        "id": "L16",
+        "title": "setuid mode (tar(1) as root would apply it)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SPECIAL_MODE_BITS)"
+      },
+      {
+        "id": "L17",
+        "title": "sticky directory mode",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SPECIAL_MODE_BITS)"
+      },
+      {
+        "id": "L18",
+        "title": "mode field not octal",
+        "refusal": "ARCHIVE_CORRUPT (HEADER_FIELD)"
+      },
+      {
+        "id": "A01",
+        "title": "duplicate file entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DUPLICATE_PATH)"
+      },
+      {
+        "id": "A02",
+        "title": "duplicate normalized path",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DUPLICATE_PATH)"
+      },
+      {
+        "id": "A03",
+        "title": "case-only collision",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (CASE_COLLISION)"
+      },
+      {
+        "id": "A04",
+        "title": "file then directory of one name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (FILE_DIRECTORY_COLLISION)"
+      },
+      {
+        "id": "A05",
+        "title": "parent is a file",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PARENT_IS_FILE)"
+      },
+      {
+        "id": "A06",
+        "title": "parent is a file (child first)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PARENT_IS_FILE)"
+      },
+      {
+        "id": "A07",
+        "title": "case collision on a parent",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (CASE_COLLISION)"
+      },
+      {
+        "id": "A08",
+        "title": "empty directory entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (EMPTY_DIRECTORY)"
+      },
+      {
+        "id": "A09",
+        "title": "directory entry with data",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DIRECTORY_WITH_DATA)"
+      },
+      {
+        "id": "A10",
+        "title": "PAX path naming another member",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "A11",
+        "title": "PAX size disagreeing with the header",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_SIZE_MISMATCH)"
+      },
+      {
+        "id": "A12",
+        "title": "two PAX headers for one entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_REPEATED)"
+      },
+      {
+        "id": "A13",
+        "title": "PAX header describing no entry",
+        "refusal": "ARCHIVE_CORRUPT (DANGLING_PAX)"
+      },
+      {
+        "id": "A14",
+        "title": "PAX key given twice",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_DUPLICATE_KEY)"
+      },
+      {
+        "id": "A15",
+        "title": "unexpected extra member",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (UNEXPECTED_MEMBER)"
+      },
+      {
+        "id": "A16",
+        "title": "missing required member",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (MISSING_MEMBER)"
+      },
+      {
+        "id": "A17",
+        "title": "unexpected member refused at its header (its declared bytes are never read)",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (UNEXPECTED_MEMBER)"
+      },
+      {
+        "id": "A18",
+        "title": "missing required member (no record)",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (MISSING_MEMBER)"
+      },
+      {
+        "id": "S01",
+        "title": "header checksum",
+        "refusal": "ARCHIVE_CORRUPT (HEADER_CHECKSUM)"
+      },
+      {
+        "id": "S02",
+        "title": "no end-of-archive block",
+        "refusal": "ARCHIVE_CORRUPT (TRUNCATED)"
+      },
+      {
+        "id": "S03",
+        "title": "data after the end",
+        "refusal": "ARCHIVE_CORRUPT (TRAILING_DATA)"
+      },
+      {
+        "id": "S04",
+        "title": "not gzip",
+        "refusal": "ARCHIVE_CORRUPT (GZIP)"
+      },
+      {
+        "id": "S05",
+        "title": "truncated member",
+        "refusal": "ARCHIVE_CORRUPT (TRUNCATED)"
+      },
+      {
+        "id": "S06",
+        "title": "negative base-256 size",
+        "refusal": "ARCHIVE_CORRUPT (HEADER_FIELD)"
+      },
+      {
+        "id": "S07",
+        "title": "size field not octal",
+        "refusal": "ARCHIVE_CORRUPT (HEADER_FIELD)"
+      },
+      {
+        "id": "S08",
+        "title": "too many entries",
+        "refusal": "ARCHIVE_LIMIT_EXCEEDED (ENTRIES)"
+      },
+      {
+        "id": "S09",
+        "title": "members too large",
+        "refusal": "ARCHIVE_LIMIT_EXCEEDED (TOTAL_BYTES)"
+      },
+      {
+        "id": "S10",
+        "title": "decompression bomb after the end",
+        "refusal": "ARCHIVE_LIMIT_EXCEEDED (DECOMPRESSED_BYTES)"
+      },
+      {
+        "id": "S11",
+        "title": "PAX header too large",
+        "refusal": "ARCHIVE_LIMIT_EXCEEDED (PAX_BYTES)"
+      },
+      {
+        "id": "I01",
+        "title": "wrong archive sha256",
+        "refusal": "ARCHIVE_DIGEST_MISMATCH (SHA256)"
+      },
+      {
+        "id": "I02",
+        "title": "wrong archive length",
+        "refusal": "ARCHIVE_SIZE_MISMATCH (SIZE)"
+      },
+      {
+        "id": "I03",
+        "title": "wrong member sha256 (record edited)",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (DIGEST_MISMATCH)"
+      },
+      {
+        "id": "I04",
+        "title": "wrong member length (refused at its header)",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (SIZE_MISMATCH)"
+      },
+      {
+        "id": "I05",
+        "title": "wrong groth16_vk.bin, honestly recorded",
+        "refusal": "RECORD_INVALID (VK_MISMATCH)"
+      },
+      {
+        "id": "I06",
+        "title": "wrong groth16_vk.bin, the record claiming the established key",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (DIGEST_MISMATCH)"
+      },
+      {
+        "id": "I07",
+        "title": "archive correct, record's member list edited",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (UNEXPECTED_MEMBER)"
+      },
+      {
+        "id": "I08",
+        "title": "record correct, archive altered (same length)",
+        "refusal": "ARCHIVE_DIGEST_MISMATCH (SHA256)"
+      },
+      {
+        "id": "I09",
+        "title": "wrong member length refused at its header (its declared bytes are never read)",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (SIZE_MISMATCH)"
+      },
+      {
+        "id": "M01",
+        "title": "the verifying key smuggled as ._groth16_vk.bin",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_UNEXPECTED_BODY)"
+      },
+      {
+        "id": "M02",
+        "title": "the policy's length with another body",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_UNEXPECTED_BODY)"
+      },
+      {
+        "id": "M03",
+        "title": "a size no accepted body has, refused at its header (its declared bytes are never read)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_UNEXPECTED_BODY)"
+      },
+      {
+        "id": "M38",
+        "title": "a size smaller than every accepted body, refused at its header too (its declared bytes are never read)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_UNEXPECTED_BODY)"
+      },
+      {
+        "id": "M04",
+        "title": "a nested ._ name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M05",
+        "title": "AppleDouble of an AppleDouble name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M06",
+        "title": "a bare ._",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M07",
+        "title": "a trailing dot after ._ (Windows drops it)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M08",
+        "title": "._.. (a traversal spelled as metadata)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M09",
+        "title": "a non-ASCII lookalike of a member's name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M10",
+        "title": "a ._ component in the POSIX prefix",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M11",
+        "title": "a ._ name inside __MACOSX/ (zip-style metadata)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M12",
+        "title": "the record's ._ name of 101 bytes (no observed path), its 99-byte companion a member",
+        "refusal": "RECORD_INVALID (METADATA_PATH_INVALID)"
+      },
+      {
+        "id": "M13",
+        "title": "an AppleDouble name as a directory",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_NOT_A_FILE)"
+      },
+      {
+        "id": "M14",
+        "title": "an AppleDouble symlink to the verifying key",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SYMLINK)"
+      },
+      {
+        "id": "M15",
+        "title": "an AppleDouble hard link to the verifying key",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (HARDLINK)"
+      },
+      {
+        "id": "M16",
+        "title": "an AppleDouble entry with a setuid mode",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (SPECIAL_MODE_BITS)"
+      },
+      {
+        "id": "M17",
+        "title": "a PAX header before an AppleDouble entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITH_PAX)"
+      },
+      {
+        "id": "M18",
+        "title": "a PAX path renaming an AppleDouble entry to the verifying key",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "M19",
+        "title": "a PAX path renaming the verifying key to an AppleDouble name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "M20",
+        "title": "an orphan: another member follows",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M21",
+        "title": "followed by a case variant of its companion",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M22",
+        "title": "followed by a directory of its companion's name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M39",
+        "title": "._. followed by a root directory named / (the filesystem root under tar -P)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (ABSOLUTE_PATH)"
+      },
+      {
+        "id": "M40",
+        "title": "an unobserved AppleDouble name, its companion following",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M23",
+        "title": "._. followed by a file, not the root",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M37",
+        "title": "._. followed by a file named ./ (the root's name, not the root directory)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M24",
+        "title": "after its companion, the archive ending",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M25",
+        "title": "after its companion, another member following",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M26",
+        "title": "a duplicate AppleDouble entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DUPLICATE_PATH)"
+      },
+      {
+        "id": "M27",
+        "title": "a duplicate normalized ._.",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (DUPLICATE_PATH)"
+      },
+      {
+        "id": "M28",
+        "title": "a case variant of an observed AppleDouble name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_OUTSIDE_POLICY)"
+      },
+      {
+        "id": "M29",
+        "title": "metadata the record does not name",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (UNEXPECTED_METADATA)"
+      },
+      {
+        "id": "M30",
+        "title": "metadata the record names, absent from the archive",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (MISSING_METADATA)"
+      },
+      {
+        "id": "M31",
+        "title": "the record naming an AppleDouble entry as a member",
+        "refusal": "RECORD_INVALID (APPLEDOUBLE_AS_MEMBER)"
+      },
+      {
+        "id": "M32",
+        "title": "the record giving metadata another disposition",
+        "refusal": "RECORD_INVALID (METADATA_DISPOSITION)"
+      },
+      {
+        "id": "M33",
+        "title": "the record's metadata describing no member",
+        "refusal": "RECORD_INVALID (METADATA_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "M34",
+        "title": "the record's metadata with another body",
+        "refusal": "RECORD_INVALID (METADATA_BODY_UNEXPECTED)"
+      },
+      {
+        "id": "M35",
+        "title": "the record's metadata outside the policy (nested)",
+        "refusal": "RECORD_INVALID (METADATA_PATH_INVALID)"
+      },
+      {
+        "id": "M36",
+        "title": "other macOS metadata (.DS_Store) stays an ordinary entry, refused unless the record names it",
+        "refusal": "ARCHIVE_MEMBER_MISMATCH (UNEXPECTED_MEMBER)"
+      },
+      {
+        "id": "X01",
+        "title": "the provenance key with other binary bytes",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_VALUE_UNEXPECTED)"
+      },
+      {
+        "id": "X02",
+        "title": "the provenance value with one byte changed",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_VALUE_UNEXPECTED)"
+      },
+      {
+        "id": "X03",
+        "title": "a UTF-8 value under the provenance key (its base64 text)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_VALUE_UNEXPECTED)"
+      },
+      {
+        "id": "X04",
+        "title": "the provenance value with one byte more",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_VALUE_UNEXPECTED)"
+      },
+      {
+        "id": "X05",
+        "title": "the provenance value with one byte less",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_VALUE_UNEXPECTED)"
+      },
+      {
+        "id": "X06",
+        "title": "the right bytes on an uncharacterized member",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X07",
+        "title": "the right bytes on a nested member named like a characterized one",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X08",
+        "title": "the right bytes on a case variant of a characterized name",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X09",
+        "title": "the right bytes on a directory named like a characterized file",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X10",
+        "title": "the right bytes on a file named ./ (the root's path, not the root directory)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X11",
+        "title": "the right bytes on an AppleDouble entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_ON_UNCHARACTERIZED_ENTRY)"
+      },
+      {
+        "id": "X12",
+        "title": "an extra occurrence: the root entry repeated",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_REPEATED)"
+      },
+      {
+        "id": "X13",
+        "title": "an extra occurrence: a second PAX header for one entry",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_REPEATED)"
+      },
+      {
+        "id": "X14",
+        "title": "a missing occurrence: one characterized file without it",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_OCCURRENCE_MISSING)"
+      },
+      {
+        "id": "X15",
+        "title": "a missing occurrence: the root without it",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_OCCURRENCE_MISSING)"
+      },
+      {
+        "id": "X16",
+        "title": "a lone occurrence",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PROVENANCE_OCCURRENCE_MISSING)"
+      },
+      {
+        "id": "X17",
+        "title": "a suffix lookalike key with the binary value",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X18",
+        "title": "a truncated lookalike key with the binary value",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X19",
+        "title": "a case lookalike key with the binary value",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X20",
+        "title": "the LIBARCHIVE twin key with the raw bytes",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X21",
+        "title": "a lookalike key with a leading space",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X22",
+        "title": "the binary value under another metadata key (comment)",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X23",
+        "title": "the provenance bytes as a path",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X24",
+        "title": "the provenance bytes as a size",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X25",
+        "title": "the provenance bytes as a linkpath",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X26",
+        "title": "a key that is not UTF-8",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X27",
+        "title": "the provenance key twice in one PAX header",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_DUPLICATE_KEY)"
+      },
+      {
+        "id": "X28",
+        "title": "a provenance PAX header describing no entry",
+        "refusal": "ARCHIVE_CORRUPT (DANGLING_PAX)"
+      },
+      {
+        "id": "X33",
+        "title": "the provenance key behind a UTF-8 byte-order mark, with the binary value",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      },
+      {
+        "id": "X34",
+        "title": "a PAX path behind a byte-order mark (a decoder that drops it would read the header's name)",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "X35",
+        "title": "a PAX size key behind a byte-order mark",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_KEY_REFUSED)"
+      },
+      {
+        "id": "X36",
+        "title": "the root's provenance on a root directory named /",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (ABSOLUTE_PATH)"
+      },
+      {
+        "id": "X29",
+        "title": "provenance in a PAX global header",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_GLOBAL_HEADER)"
+      },
+      {
+        "id": "X30",
+        "title": "a provenance record beside a renaming path record",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (PAX_PATH_MISMATCH)"
+      },
+      {
+        "id": "X31",
+        "title": "a provenance PAX header cannot stand in for an AppleDouble entry's companion",
+        "refusal": "ARCHIVE_UNSAFE_ENTRY (APPLEDOUBLE_WITHOUT_COMPANION)"
+      },
+      {
+        "id": "X32",
+        "title": "the provenance record before a PAX header's other records keeps them strict",
+        "refusal": "ARCHIVE_CORRUPT (PAX_MALFORMED)"
+      }
+    ],
+    "gate": [
+      {
+        "id": "G01",
+        "title": "SP1_CIRCUIT_MODE=dev",
+        "refusal": "ENV_REFUSED (CIRCUIT_MODE)"
+      },
+      {
+        "id": "G02",
+        "title": "a prover-network key",
+        "refusal": "ENV_REFUSED (PROVER_NETWORK)"
+      },
+      {
+        "id": "G03",
+        "title": "SP1_PROVER=network",
+        "refusal": "ENV_REFUSED (PROVER_MODE)"
+      },
+      {
+        "id": "G04",
+        "title": "a tag-only SP1_GNARK_IMAGE",
+        "refusal": "GNARK_IMAGE_NOT_PINNED (NO_DIGEST)"
+      },
+      {
+        "id": "G05",
+        "title": "the image not in the local store",
+        "refusal": "GNARK_IMAGE_NOT_LOCAL (ABSENT)"
+      },
+      {
+        "id": "G06",
+        "title": "SP1_GROTH16_CIRCUIT_PATH at a missing directory",
+        "refusal": "CIRCUIT_ARCHIVE_NOT_INSTALLED (ROOT_ABSENT)"
+      },
+      {
+        "id": "G07",
+        "title": "a member changed after installation",
+        "refusal": "CIRCUIT_INTEGRITY_FAILED (DIGEST_MISMATCH)"
+      }
+    ],
+    "anchorRefusesFixtures": [
+      "SUBJECT_MISMATCH",
+      "VK_MISMATCH"
+    ]
+  },
+  "acquisition": {
+    "state": "NO_RECORD",
+    "record": null,
+    "dir": "evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2",
+    "observations": []
+  },
+  "installer": {
+    "command": "npm run sp1:circuit-install -- --designation mldsa65-withdrawal-d2 --archive <archive> --record evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/archive-record.json --destination-root <dir>",
+    "authoritativeRecord": "evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/archive-record.json",
+    "refuses": [
+      "any record but the designation's committed, accepted acceptance record (RECORD_NOT_AUTHORITATIVE)",
+      "an anchor whose evidence is not committed, or an availability record that does not name the designation alone (EVIDENCE_NOT_COMMITTED, RECORD_INVALID)",
+      "the first designation and an unknown one (RECORD_INVALID)",
+      "every archive, entry and destination rule the first designation's installation refuses (the same installer)"
+    ],
+    "available": false
+  },
+  "proveGate": {
+    "servesThisDesignation": false,
+    "refusal": "the archive-only prove gate reads the production anchor (the first designation's), which does not serve this designation",
+    "why": "the archive-only prove gate reads the production anchor, which names the first designation only; extending it to a successor is an owner-reviewed gate change, and real proving stays blocked by the advisory assessment's MUST_FIX_BEFORE_REAL_PROVING finding"
+  },
+  "exercise": {
+    "state": "NO_EXERCISE_LANE",
+    "records": 0
+  },
+  "notEstablished": [
+    "that the archive is accepted for this designation: that needs its own two-host acquisition and two mirrors",
+    "that the circuit is installed anywhere for this designation",
+    "that this designation proves at all: no proof of its program has been made",
+    "the Groth16 trusted setup behind the v6.1.0 key: an upstream assumption"
+  ]
+}
