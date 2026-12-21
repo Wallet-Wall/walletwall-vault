@@ -19,7 +19,7 @@
   "realProving": "BLOCKED",
   "productionAnchor": {
     "servesThisDesignation": false,
-    "refusal": "evidence/zk/sp1-impl/proving-availability.json and the latest designation do not name one circuit and verifying key"
+    "refusal": "the archive-only prove gate reads the production anchor (the first designation's), which does not serve this designation"
   },
   "gates": [
     {
@@ -130,15 +130,28 @@
     },
     {
       "gate": "CIRCUIT_TOOLING",
-      "state": "BLOCKED",
-      "established": [],
-      "evidence": [],
+      "state": "EVIDENCE",
+      "established": [
+        "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-tooling.json is mldsa65-withdrawal-d2's own tooling contract: TOOLING_READY_NO_ARTIFACT, its anchor from its own availability record, its own upstream observation of the pinned crates (47 crates, every circuit, prover and gnark variable frozen or refused by the gate), and the self-test with this anchor refusing every synthetic fixture",
+        "the installer installs mldsa65-withdrawal-d2's circuit only from its committed, accepted acceptance record (evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/archive-record.json), and refuses everything else"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-tooling.json",
+          "sha256": "8f9f84e3aa32d6a86e68f55a0ada83434c2301acd3cfd59994ca9b7bbcfdf20a"
+        },
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-upstream-developer-workstation.raw.json",
+          "sha256": "dd6cb48dd3edd7be02f359ef1fd3b1dd6f0ba66327c90727a284d6c9506d1232"
+        }
+      ],
       "blockers": [
-        "the circuit-tooling contract (evidence/zk/sp1-impl/circuit-tooling.json) is derived for the first designation's anchor and its own upstream observation; no derivation of it is scoped to a successor designation",
-        "the archive-only prove gate and the installer read the production anchor, which does not serve mldsa65-withdrawal-d2 (evidence/zk/sp1-impl/proving-availability.json and the latest designation do not name one circuit and verifying key): wiring a successor into them is an owner-reviewed gate change"
+        "no archive is accepted for mldsa65-withdrawal-d2, so the installer refuses to install its circuit (RECORD_NOT_AUTHORITATIVE)",
+        "the archive-only prove gate reads the production anchor (the first designation's), which does not serve this designation; extending it to a successor is an owner-reviewed gate change"
       ],
       "needs": [
-        "OWNER_DECISION"
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE"
       ]
     },
     {
@@ -188,14 +201,14 @@
     }
   ],
   "counts": {
-    "EVIDENCE": 3,
-    "BLOCKED": 5,
+    "EVIDENCE": 4,
+    "BLOCKED": 4,
     "INVALID": 0
   },
   "ownerDecisions": [
-    "whether to merge mldsa65-withdrawal-d2: a committed designation is the one HEAD is held to, the deployment tooling plans it when it is named (SP1_DESIGNATION_ID) and the verifier-binding gate admits its identity. None of that proves anything, and real proving stays blocked",
+    "whether to merge mldsa65-withdrawal-d2: a committed designation is the one HEAD is held to and is recognized by every validator; operational tooling (the wrapper deployment, the registration and the verifier-binding gate) still refuses it, even when it is named, until its own evidence authorizes it, and real proving stays blocked",
     "whether to authorize the circuit archive acquisition for this designation (two hosts, two mirrors), and on which hosts",
-    "whether to scope the circuit-tooling contract, the prove gate and the installer to a successor designation (a gate change)",
+    "whether to extend the archive-only prove gate to a successor designation (a gate change); its tooling contract and installer path exist, and install only from an accepted archive of its own",
     "what to do about the MUST_FIX_BEFORE_REAL_PROVING finding that has no compatible fix: wait for an upstream release, or decide otherwise; nothing here accepts it",
     "whether and when to authorize one real proof of this designation, after the gates above"
   ]
