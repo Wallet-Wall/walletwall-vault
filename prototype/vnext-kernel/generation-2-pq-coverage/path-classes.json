@@ -1,0 +1,140 @@
+{
+  "_WARNING": "EXPERIMENTAL PROTOTYPE EVIDENCE. NOT AUDITED. NOT PRODUCTION. NO DEPLOYMENT. A classification here is a declared reading of docs/GEN2_POST_QUANTUM_REQUIREMENT.md section 2, checked only for completeness: every state-changing function of every subject must have one, and no entry may name a function no subject has.",
+  "classes": {
+    "NOT_A_PATH": {
+      "kind": "NOT_A_PATH",
+      "section2": "none",
+      "effect": "authorizes nothing: construction of the implementation, or a deposit the kernel cannot refuse",
+      "rows": []
+    },
+    "GENESIS": {
+      "kind": "GENESIS",
+      "section2": "none of its own: the birth of every authority the table's rows then change",
+      "effect": "installs the credential, the roster, the verifier and the floor",
+      "rows": ["G2-PQ-GENESIS", "G2-PQ-KEY", "G2-PQ-PROFILE", "G2-PQ-DEPLOYMENT-IDENTITY"]
+    },
+    "VERIFIER_CREATION": {
+      "kind": "GENESIS",
+      "section2": "Verifier replacement and arming (what can become a verifier at all)",
+      "effect": "creates a verifier the kernel will admit",
+      "rows": ["G2-PQ-SOUND-CLASS", "G2-PQ-INDEPENDENCE"]
+    },
+    "SPEND": {
+      "kind": "SUFFICIENT",
+      "section2": "Spend (`execute`)",
+      "effect": "moves the admitted asset",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-MESSAGE-BINDING", "G2-PQ-FAIL-CLOSED", "G2-PQ-SOUND-CLASS"]
+    },
+    "CREDENTIAL_ROTATION": {
+      "kind": "SUFFICIENT",
+      "section2": "Credential rotation",
+      "effect": "replaces who authorises",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-MESSAGE-BINDING", "G2-PQ-KEY", "G2-PQ-SOUND-CLASS"]
+    },
+    "RECOVERY_COMMITMENT": {
+      "kind": "SUFFICIENT",
+      "section2": "Recovery initiation and execution (the choice of the credential a recovery installs)",
+      "effect": "chooses the credential and verifier a later recovery installs",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-MESSAGE-BINDING", "G2-PQ-KEY", "G2-PQ-NO-DOWNGRADE"]
+    },
+    "RECOVERY_INITIATION": {
+      "kind": "SUFFICIENT",
+      "section2": "Recovery initiation and execution",
+      "effect": "proposes the replacement credential, and names a verifier",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-GUARDIAN", "G2-PQ-EMERGENCY", "G2-PQ-NO-DOWNGRADE", "G2-PQ-EMERGENCY-FAILURE-DOMAIN"]
+    },
+    "RECOVERY_EXECUTION": {
+      "kind": "SUFFICIENT",
+      "section2": "Recovery initiation and execution",
+      "effect": "replaces the credential and the verifier",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-KEY", "G2-PQ-EMERGENCY", "G2-PQ-NO-DOWNGRADE", "G2-PQ-EMERGENCY-DESTINATION"]
+    },
+    "ROSTER_REPLACEMENT": {
+      "kind": "SUFFICIENT",
+      "section2": "Guardian roster replacement",
+      "effect": "replaces who can recover",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-GUARDIAN", "G2-PQ-MESSAGE-BINDING"]
+    },
+    "VERIFIER_REPLACEMENT": {
+      "kind": "SUFFICIENT",
+      "section2": "Verifier replacement and arming",
+      "effect": "replaces what checks the post-quantum factor",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-NO-DOWNGRADE", "G2-PQ-SOUND-CLASS", "G2-PQ-MESSAGE-BINDING"]
+    },
+    "POLICY_CHANGE": {
+      "kind": "SUFFICIENT",
+      "section2": "Policy-plane change",
+      "effect": "changes what a spend must also satisfy",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-MESSAGE-BINDING"]
+    },
+    "MIGRATION_COMMITMENT": {
+      "kind": "SUFFICIENT",
+      "section2": "Migration binding and retirement (the choice of the destinations a binding can reach)",
+      "effect": "chooses where a later binding can send everything",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-MIGRATION-FLOOR", "G2-PQ-MESSAGE-BINDING"]
+    },
+    "MIGRATION_BINDING": {
+      "kind": "SUFFICIENT",
+      "section2": "Migration binding and retirement, and the egress a binding authorises",
+      "effect": "fixes the destination of everything the vault holds",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-GUARDIAN", "G2-PQ-MIGRATION-FLOOR", "G2-PQ-FAIL-CLOSED"]
+    },
+    "MIGRATION_RETIREMENT": {
+      "kind": "SUFFICIENT",
+      "section2": "Migration binding and retirement, and the egress a binding authorises",
+      "effect": "ends the vault, permanently",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-GUARDIAN", "G2-PQ-MIGRATION-FLOOR"]
+    },
+    "MIGRATION_EGRESS": {
+      "kind": "DERIVED",
+      "derivedFrom": "MIGRATION_BINDING",
+      "section2": "Migration binding and retirement, and the egress a binding authorises",
+      "effect": "moves every holding to the bound destination",
+      "rows": ["G2-PQ-SCOPE", "G2-PQ-FAIL-CLOSED", "G2-PQ-MIGRATION-FLOOR"]
+    },
+    "REFUSAL_RECOVERY_CANCELLATION": {
+      "kind": "REFUSAL",
+      "section2": "an act that can only refuse: the cancellation of a recovery",
+      "effect": "withdraws a live recovery request",
+      "rows": ["G2-PQ-REFUSAL-BOUND"]
+    },
+    "REFUSAL_CONTAINMENT": {
+      "kind": "REFUSAL",
+      "section2": "an act that can only refuse: containment",
+      "effect": "stops spending for a bounded episode",
+      "rows": ["G2-PQ-REFUSAL-BOUND"]
+    },
+    "REFUSAL_STAND_DOWN": {
+      "kind": "REFUSAL",
+      "section2": "an act that can only refuse: the withdrawal of a pending binding or recovery",
+      "effect": "withdraws a live binding and a live recovery, and shuts every trigger for a cooldown",
+      "rows": ["G2-PQ-REFUSAL-BOUND"]
+    }
+  },
+  "kernelFunctions": {
+    "constructor": "NOT_A_PATH",
+    "receive": "NOT_A_PATH",
+    "initialize": "GENESIS",
+    "execute": "SPEND",
+    "rotateCredential": "CREDENTIAL_ROTATION",
+    "commitRecovery": "RECOVERY_COMMITMENT",
+    "initiateRecovery": "RECOVERY_INITIATION",
+    "executeRecovery": "RECOVERY_EXECUTION",
+    "setGuardians": "ROSTER_REPLACEMENT",
+    "setVerifier": "VERIFIER_REPLACEMENT",
+    "setPolicy": "POLICY_CHANGE",
+    "commitExit": "MIGRATION_COMMITMENT",
+    "bindMigration": "MIGRATION_BINDING",
+    "retire": "MIGRATION_RETIREMENT",
+    "egress": "MIGRATION_EGRESS",
+    "cancelRecovery": "REFUSAL_RECOVERY_CANCELLATION",
+    "cancelRecoveryByQuorum": "REFUSAL_RECOVERY_CANCELLATION",
+    "enterContainment": "REFUSAL_CONTAINMENT",
+    "standDown": "REFUSAL_STAND_DOWN"
+  },
+  "creationFunctions": {
+    "VaultKernelGen2FactoryPrototype.constructor": "NOT_A_PATH",
+    "VaultKernelGen2FactoryPrototype.deployVault": "GENESIS",
+    "ImmutableAttestationVerifierFactoryPrototype.deployVerifier": "VERIFIER_CREATION"
+  }
+}
