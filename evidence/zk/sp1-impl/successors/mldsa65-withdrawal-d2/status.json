@@ -1,0 +1,215 @@
+{
+  "schema": "walletwall.sp1-successor-status.v1",
+  "note": "What successor designation mldsa65-withdrawal-d2 has evidence for, gate by gate, and what blocks each gate it has none for. Derived by scripts/generate-sp1-successor.ts from this designation's own committed evidence; never hand-edit it. It reads nothing measured for the predecessor and grants no proving authority. See docs/SP1_Implementation_Pin_Designation_Registry.md.",
+  "designation": {
+    "id": "mldsa65-withdrawal-d2",
+    "sequence": 2,
+    "path": "evidence/zk/sp1/designations/mldsa65-withdrawal-d2.json",
+    "sha256": "93bd0fc13624904ccff8477c1cd0a996315a2c0abdafc2c1b49b1c8e86fac330",
+    "predecessor": "mldsa65-withdrawal-d1",
+    "identity": "0x0cc435b3ba848d1dea556577c65da03e2703bfceb964d6b88d1159cacabed19e",
+    "programVKey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7",
+    "elfSha256": "7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a",
+    "zkvmGuestTree": "1a40acb2549ff48c016fe2417e2e78d43b14716a",
+    "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+    "guestCargoLockSha256": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b"
+  },
+  "inheritedFromPredecessor": "NOTHING",
+  "provingPath": "NOT_ESTABLISHED",
+  "realProving": "BLOCKED",
+  "productionAnchor": {
+    "servesThisDesignation": false,
+    "refusal": "the archive-only prove gate reads the production anchor (the first designation's), which does not serve this designation"
+  },
+  "gates": [
+    {
+      "gate": "CANONICAL_BUILD_AND_PROGRAM_IDENTITY",
+      "state": "EVIDENCE",
+      "established": [
+        "the designation binds ELF sha256 7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a (206456 bytes), PROGRAM_VKEY 0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7 and identity 0x0cc435b3ba848d1dea556577c65da03e2703bfceb964d6b88d1159cacabed19e, measured on github-ubuntu-22.04 and github-ubuntu-24.04 and recomputed outside the build (2 agreeing, 0 conflicting)",
+        "the zkvm subject at HEAD and on disk is this designation's (guest tree, host tree, source manifest, guest lockfile)",
+        "1 committed canonical rebuild observation(s) of this designation reproduce it, re-derived from their committed records",
+        "the hosted two-runner rebuild compares every push with this designation (.github/workflows/sp1-canonical-build.yml); its result is the workflow run's, not this record's"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/zk/sp1/designations/mldsa65-withdrawal-d2.json",
+          "sha256": "93bd0fc13624904ccff8477c1cd0a996315a2c0abdafc2c1b49b1c8e86fac330"
+        },
+        {
+          "path": "evidence/zk/sp1/designation-evidence/mldsa65-withdrawal-d2.json",
+          "sha256": "4c2e11236748711b38b10b7090071c9ec5acc605e4e19a7ba95439ca69baf322"
+        },
+        {
+          "path": "evidence/zk/sp1-impl/observations/canonical-rebuild-successors/mldsa65-withdrawal-d2/wsl2.raw.json",
+          "sha256": "d316bc55fb947f1aaef277fbb12d01a54cb8ab5b30af2d32c492c802eab3a48f"
+        }
+      ],
+      "blockers": [],
+      "needs": []
+    },
+    {
+      "gate": "ADVISORY_ASSESSMENT",
+      "state": "EVIDENCE",
+      "established": [
+        "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/host-lockfile-advisories.json is what this designation's own observation and reviewed claims derive: ASSESSMENT_VALID, dependency status NOT_DEPENDENCY_SAFE",
+        "zkvm/host/Cargo.lock: 2 vulnerabilities and 9 warnings (2 unsound, 7 unmaintained, 0 yanked)",
+        "zkvm/guest/Cargo.lock: 0 vulnerabilities and 1 warnings",
+        "zkvm/relation-tests/Cargo.lock: 0 vulnerabilities and 1 warnings",
+        "zkvm/evidence-validator/Cargo.lock: 0 vulnerabilities and 0 warnings",
+        "risk acceptance NONE; inherited from the predecessor NOTHING"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/host-lockfile-advisories.json",
+          "sha256": "2843726b7ed149e4ab9b3badb111afda320b4a7a93b62295c78e1665208c856b"
+        },
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/host-advisories-developer-workstation.raw.json",
+          "sha256": "b6d1fff489d381eed3af8083b7179b46c029d56c67e302c39c3bf5e65e9b4385"
+        }
+      ],
+      "blockers": [
+        "RUSTSEC-2026-0387 crypto-bigint@0.5.5 is MUST_FIX_BEFORE_REAL_PROVING: it is locked, reachable and not accepted, so it blocks real proving",
+        "crypto-bigint 0.5.5 has no compatible fix: elliptic-curve v0.13.8 requires crypto-bigint = \"^0.5\"",
+        "ruzstd 0.8.3 has no compatible fix: object v0.37.3 requires ruzstd = \"^0.8.1\"",
+        "lru 0.12.5 has no compatible fix: sp1-prover v6.3.1 requires lru = \"^0.12.4\"",
+        "the dependency status is NOT_DEPENDENCY_SAFE: a valid assessment never makes a locked finding safe"
+      ],
+      "needs": [
+        "UPSTREAM_RELEASE",
+        "OWNER_DECISION"
+      ]
+    },
+    {
+      "gate": "PROVING_AVAILABILITY",
+      "state": "EVIDENCE",
+      "established": [
+        "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/proving-availability.json is what this designation's own measurement derives: OWNER_DOWNLOAD_REQUIRED",
+        "the circuit v6.1.0 Groth16 artifacts are absent on developer-workstation: ~/.sp1/circuits/groth16/v6.1.0 does not exist, nor does ~/.sp1/circuits",
+        "no WalletWall archive of them is recorded (evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2 holds no record)",
+        "obtaining them needs the download of v6.1.0-groth16.tar.gz (about 6.21 GB, per SP1-TD1), which this lane is not authorized to make",
+        "upstream (sp1-circuits.s3-us-east-2.amazonaws.com) hosting them is not availability: it can stop, and nothing here relies on what it serves",
+        "known offline: their groth16_vk.bin must have sha256 0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696 (492 bytes), the key sp1-verifier 6.3.1 embeds; that crate is the one zkvm/host/Cargo.lock pins, and the hash is the designated VERIFIER_HASH"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/proving-availability.json",
+          "sha256": "47d19a7dacd23307b3dfbe01ed5a9cb8da065149aa8aabd80f8546514a37798d"
+        },
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/proving-artifacts-developer-workstation.raw.json",
+          "sha256": "aa325e7641a4d429de155b04b0971d89f71773a71549948d11da43b7a2d09ca0"
+        }
+      ],
+      "blockers": [
+        "authorize the download of v6.1.0-groth16.tar.gz (about 6.21 GB) and of the gnark image by digest; this lane downloaded nothing",
+        "name the two archive locations WalletWall controls",
+        "authorize the self-hosted proving run: a real proof, which this lane did not generate"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE",
+        "REAL_PROVING"
+      ]
+    },
+    {
+      "gate": "ARCHIVE_ACCEPTANCE",
+      "state": "BLOCKED",
+      "established": [],
+      "evidence": [],
+      "blockers": [
+        "evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2 holds no acceptance record: no acquisition of the circuit archive was measured against this designation's anchor (0 observation(s) present)",
+        "it needs the archive read in full on developer-workstation and github-hosted-runner (evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/circuit-acquisition-developer-workstation.raw.json, evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/circuit-acquisition-github-hosted-runner.raw.json) by scripts/measure-sp1-archive-acceptance.ts, and two WalletWall mirrors re-read byte for byte by scripts/measure-sp1-archive-acceptance-mirror.ts: a download of about 6.2 GB per host, which no lane is authorized to make for this designation",
+        "the first designation's archive record is that designation's: matching bytes are availability, never acceptance"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE"
+      ]
+    },
+    {
+      "gate": "CIRCUIT_TOOLING",
+      "state": "EVIDENCE",
+      "established": [
+        "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-tooling.json is mldsa65-withdrawal-d2's own tooling contract: TOOLING_READY_NO_ARTIFACT, its anchor from its own availability record, its own upstream observation of the pinned crates (47 crates, every circuit, prover and gnark variable frozen or refused by the gate), and the self-test with this anchor refusing every synthetic fixture",
+        "the installer installs mldsa65-withdrawal-d2's circuit only from its committed, accepted acceptance record (evidence/zk/sp1-impl/archive-acceptances/mldsa65-withdrawal-d2/archive-record.json), and refuses everything else"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-tooling.json",
+          "sha256": "8f9f84e3aa32d6a86e68f55a0ada83434c2301acd3cfd59994ca9b7bbcfdf20a"
+        },
+        {
+          "path": "evidence/zk/sp1-impl/successors/mldsa65-withdrawal-d2/circuit-upstream-developer-workstation.raw.json",
+          "sha256": "dd6cb48dd3edd7be02f359ef1fd3b1dd6f0ba66327c90727a284d6c9506d1232"
+        }
+      ],
+      "blockers": [
+        "no archive is accepted for mldsa65-withdrawal-d2, so the installer refuses to install its circuit (RECORD_NOT_AUTHORITATIVE)",
+        "the archive-only prove gate reads the production anchor (the first designation's), which does not serve this designation; extending it to a successor is an owner-reviewed gate change"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE"
+      ]
+    },
+    {
+      "gate": "PROOF_EXERCISE",
+      "state": "BLOCKED",
+      "established": [],
+      "evidence": [],
+      "blockers": [
+        "no proof of mldsa65-withdrawal-d2's program has been made: PROGRAM_VKEY 0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7 has never been proved under, and the first designation's exercises are proofs of another program",
+        "an exercise needs an accepted archive of this designation's own, the circuit installed from it, the digest-pinned gnark image, and one real Groth16 proof through the archive-only gate, verified by the designated verifier",
+        "real proving stays blocked while the advisory assessment holds a MUST_FIX_BEFORE_REAL_PROVING finding"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE",
+        "REAL_PROVING"
+      ]
+    },
+    {
+      "gate": "PA3D_PREREQUISITES",
+      "state": "BLOCKED",
+      "established": [],
+      "evidence": [],
+      "blockers": [
+        "the PA3D manifest, pre-proof observation and record are the first designation's exercise: none is derived for a successor",
+        "an attributed exercise needs the egress observer qualified on the proving host for this designation's run (a privileged operation that interrupts the host's network), the host binary of this designation's canonical build, and the owner's authorization of one proof"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "EXTERNAL_RESOURCE",
+        "REAL_PROVING"
+      ]
+    },
+    {
+      "gate": "RECEIPT",
+      "state": "BLOCKED",
+      "established": [],
+      "evidence": [],
+      "blockers": [
+        "the implementation receipt and SP1-TD1's decision receipt are derived from the first designation's lane and subject: no receipt is derived for a successor",
+        "a receipt for this designation follows its own proof exercise, which does not exist"
+      ],
+      "needs": [
+        "OWNER_DECISION",
+        "REAL_PROVING"
+      ]
+    }
+  ],
+  "counts": {
+    "EVIDENCE": 4,
+    "BLOCKED": 4,
+    "INVALID": 0
+  },
+  "ownerDecisions": [
+    "whether to merge mldsa65-withdrawal-d2: a committed designation is the one HEAD is held to and is recognized by every validator; operational tooling (the wrapper deployment, the registration and the verifier-binding gate) still refuses it, even when it is named, until its own evidence authorizes it, and real proving stays blocked",
+    "whether to authorize the circuit archive acquisition for this designation (two hosts, two mirrors), and on which hosts",
+    "whether to extend the archive-only prove gate to a successor designation (a gate change); its tooling contract and installer path exist, and install only from an accepted archive of its own",
+    "what to do about the MUST_FIX_BEFORE_REAL_PROVING finding that has no compatible fix: wait for an upstream release, or decide otherwise; nothing here accepts it",
+    "whether and when to authorize one real proof of this designation, after the gates above"
+  ]
+}

@@ -8,6 +8,7 @@
  * issue that refuses it; where an outer check would also refuse, a self-consistent variant (the record regenerated
  * from the tampered inputs) shows that the inner layer refuses on its own.
  */
+import { historicalD1State } from "./helpers/sp1HistoricalAdvisories";
 import { expect } from "chai";
 import { historicalD1AdvisoryState } from "./helpers/sp1HistoricalD1";
 import { createHash } from "node:crypto";
@@ -228,6 +229,16 @@ describe("SP1 host advisory record — assessment validity is not dependency saf
     const invalidRecord = validationReport(hostAdvisoryVerdict(t));
     expect(invalidRecord.pass).to.equal(false);
     expect(invalidRecord.lines[0]).to.equal("RECORD_INVALID (dependency status NOT_DEPENDENCY_SAFE):");
+  });
+});
+
+describe("SP1 host advisory record — live checkout", function () {
+  it("the live assessment must validate and re-derive from the current checkout", function () {
+    const state = advisoryStateFromRepo(".");
+    const verdict = hostAdvisoryVerdict(state);
+    expect(verdict.issues, JSON.stringify(verdict.issues)).to.deep.equal([]);
+    expect(verdict.assessment).to.equal("ASSESSMENT_VALID");
+    expect(state.recordText).to.equal(serializeHostAdvisoryRecord(deriveHostAdvisoryRecord(state)));
   });
 
   it("npm run validate:sp1-host-advisories exits 0 on the committed repository and prints both verdicts", function () {

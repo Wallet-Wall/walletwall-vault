@@ -27,6 +27,7 @@ import { readWrapperBuilds, type WrapperBuild } from "../scripts/lib/sp1-wrapper
 import { identityOf } from "../scripts/lib/sp1-designation";
 import type { RegistryFact } from "../scripts/lib/sp1-registry";
 import {
+  readUnauthorizedDesignations,
   bindingRefusals,
   checkDeploymentBinding,
   checkRotationBinding,
@@ -78,6 +79,7 @@ describe("SP1 implementation lane — the binding gate on the published record",
       targetIdentityRecordedHalted: false,
       scope: readHaltScope(),
       designations: readDesignations(),
+      unauthorized: readUnauthorizedDesignations(),
       registered: [target],
       ...overrides,
     };
