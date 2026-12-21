@@ -45,6 +45,8 @@ import {
 import { pinnedGnarkImage, productionAnchor } from "../scripts/lib/sp1-circuit-tooling";
 import { DESIGNATIONS_DIR, readDesignations } from "../scripts/lib/sp1-designation";
 import { PROVING_AVAILABILITY_REL } from "../scripts/lib/sp1-proving-availability";
+import { successorAvailabilityRel } from "../scripts/lib/sp1-successor-scope";
+import { successorAnchor, successorAuthoritativeRecord } from "../scripts/lib/sp1-successor-circuit";
 import { tempDirs } from "./helpers/circuit-tooling";
 
 const REAL = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -77,6 +79,7 @@ describe("SECURITY-08 — designation-scoped archive acceptance", function () {
     for (const f of [DESIGNATIONS_DIR + "/" + D1 + ".json", DESIGNATIONS_DIR + "/" + D2 + ".json"]) copy(f);
     for (const rel of [
       PROVING_AVAILABILITY_REL,
+      successorAvailabilityRel(D2),
       CENSUS_OBSERVATIONS_REL[0],
       ACCEPTANCE_ACQUISITION_SCRIPT_REL,
       ACCEPTANCE_MIRROR_SCRIPT_REL,
@@ -168,11 +171,56 @@ describe("SECURITY-08 — designation-scoped archive acceptance", function () {
 
     it("an anchor needs committed evidence", () => {
       const dir = repo();
-      writeFileSync(
-        join(dir, PROVING_AVAILABILITY_REL),
-        readFileSync(join(dir, PROVING_AVAILABILITY_REL), "utf8") + " ",
+      const rel = successorAvailabilityRel(D2);
+      writeFileSync(join(dir, rel), readFileSync(join(dir, rel), "utf8") + " ");
+      expect(() => acceptanceAnchor(dir, D2)).to.throw(/EVIDENCE_NOT_COMMITTED .*not as committed/);
+    });
+
+    it("reads the successor's own availability record, never the first designation's (SECURITY-12)", () => {
+      const dir = repo();
+      const before = acceptanceAnchor(dir, D2);
+      // The first designation's record changed and committed: the successor's anchor does not move.
+      const d1Record = JSON.parse(readFileSync(join(dir, PROVING_AVAILABILITY_REL), "utf8"));
+      for (const m of d1Record.expectedArtifacts.members) if (m.file === "groth16_vk.bin") m.bytes = 1;
+      writeFileSync(join(dir, PROVING_AVAILABILITY_REL), `${JSON.stringify(d1Record, null, 2)}\n`);
+      commit(dir, "the first designation's record changed");
+      expect(acceptanceAnchor(dir, D2)).to.deep.equal(before);
+      expect(successorAnchor(dir, D2)).to.deep.equal(before);
+      // The successor's own record, naming another designation as well: refused.
+      const rel = successorAvailabilityRel(D2);
+      const own = JSON.parse(readFileSync(join(dir, rel), "utf8"));
+      own.designations = [D1, D2];
+      writeFileSync(join(dir, rel), `${JSON.stringify(own, null, 2)}\n`);
+      commit(dir, "the successor's record names another designation");
+      expect(() => acceptanceAnchor(dir, D2)).to.throw(/RECORD_INVALID \(ANCHOR_UNAVAILABLE\)/);
+    });
+
+    it("an installation of the successor takes its accepted record, and nothing else", () => {
+      const { dir } = accepted();
+      const record = successorAuthoritativeRecord(dir, D2, join(dir, acceptanceRecordRel(D2)));
+      expect(record.subject.designation).to.equal(D2);
+      expect(record.subject.programVKey).to.equal(successorAnchor(dir, D2).programVKey);
+      // A copy of the same record elsewhere is not the acceptance record.
+      const elsewhere = join(dir, "evidence", "copy.json");
+      writeFileSync(elsewhere, readFileSync(join(dir, acceptanceRecordRel(D2))));
+      expect(() => successorAuthoritativeRecord(dir, D2, elsewhere)).to.throw(
+        /RECORD_NOT_AUTHORITATIVE \(NOT_THE_ACCEPTANCE_RECORD\)/,
       );
-      expect(() => acceptanceAnchor(dir, D2)).to.throw(/not as committed/);
+      // Without an acceptance there is nothing to install from.
+      const bare = repo();
+      expect(() => successorAuthoritativeRecord(bare, D2, join(bare, acceptanceRecordRel(D2)))).to.throw(
+        /RECORD_NOT_AUTHORITATIVE \(ABSENT\)/,
+      );
+      // An edited record at the right path is not accepted.
+      const rec = JSON.parse(readFileSync(join(dir, acceptanceRecordRel(D2)), "utf8"));
+      rec.archive.bytes += 1;
+      writeFileSync(join(dir, acceptanceRecordRel(D2)), serializeJson(rec));
+      commit(dir, "the record edited");
+      expect(() => successorAuthoritativeRecord(dir, D2, join(dir, acceptanceRecordRel(D2)))).to.throw(
+        /RECORD_NOT_AUTHORITATIVE \(NOT_ACCEPTED\)/,
+      );
+      // The first designation is never installed through the successor path.
+      expect(() => successorAnchor(dir, D1)).to.throw(/RECORD_INVALID \(FIRST_DESIGNATION\)/);
     });
 
     it("does not widen the gate: the production anchor still refuses the successor", () => {

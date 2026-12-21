@@ -383,6 +383,58 @@ same-user or root process can rewrite the copy just as well, and the gnark conta
 The read-only root lock is the low-complexity part that holds against every other user; closing the race against the
 owner and root needs an OS-level sandbox, a different lane.
 
+## A successor designation (SECURITY-12)
+
+Everything above is the first designation's, judged against the production anchor; once a successor designation holds
+`HEAD` it is history, replayed where it was true (`docs/SP1_Implementation_Pin_Designation_Registry.md`, "History under
+a successor designation"). A successor has its own tooling contract and installer path, from its own evidence
+(`scripts/lib/sp1-successor-circuit.ts`):
+
+- **Its anchor**: its designation and the verifying key's length from its OWN proving-availability record
+  (`evidence/zk/sp1-impl/successors/<designation>/proving-availability.json`), which must name it alone and be
+  committed. The archive acceptance is measured against the same anchor (`acceptanceAnchor`).
+- **Its upstream observation**: the pinned crates of the exact host lockfile `HEAD` holds, measured by
+  `scripts/measure-sp1-successor-circuit-upstream.ts` (`npm run sp1:measure-successor-circuit-upstream`), with the
+  gate's coverage of every variable they read.
+- **Its contract** (`successors/<designation>/circuit-tooling.json`): the anchor, the availability record, the upstream
+  observation, the self-test over the synthetic fixtures with this anchor refusing every fixture, the census of the
+  upstream archive (designation-independent: it describes the archive's bytes), its own archive state, and the prove
+  gate's refusal. `npm run sp1:successor` derives it; `npm run validate:sp1-successor` re-derives it byte for byte.
+  Its state is `TOOLING_READY_NO_ARTIFACT` until its own acceptance is `ACCEPTED`, then
+  `ARCHIVED_VERIFIED_UNEXERCISED`; there is no exercised state, because no lane exercises a successor.
+- **The installer**: `npm run sp1:circuit-install -- --designation <id> --archive <file> --record
+  evidence/zk/sp1-impl/archive-acceptances/<id>/archive-record.json --destination-root <dir>` installs from that
+  committed, `ACCEPTED` record only, against the successor's anchor, with every archive, entry and destination rule of
+  the first designation's installation (the same installer library). It refuses another path
+  (`NOT_THE_ACCEPTANCE_RECORD`), an absent or unaccepted record (`ABSENT`, `NOT_ACCEPTED`), the first designation
+  (`FIRST_DESIGNATION`) and uncommitted anchor evidence. Without `--designation` it is the first designation's
+  installer, unchanged.
+- **The prove gate is not extended**: it reads the production anchor, which serves no successor. Extending it is an
+  owner-reviewed gate change, and real proving stays blocked by the advisory assessment's
+  `MUST_FIX_BEFORE_REAL_PROVING` finding.
+
+For `mldsa65-withdrawal-d2` the contract is `TOOLING_READY_NO_ARTIFACT`: no archive is accepted for it, so its installer
+has nothing to install from.
+
+**The archive the availability record reports missing, reconciled (read-only, SECURITY-12).** d2's availability record
+says `OWNER_DOWNLOAD_REQUIRED` because it measured the developer workstation's Windows host, which holds no circuit.
+The SP1-PA3B proving environment on the same machine (WSL2 `Ubuntu-24.04`, user `prover`, `/home/prover/pa3b`, native
+`docker.io` 29.1.3) was inspected read-only on 2026-12-20 (listing, sha256 of every file, `docker image ls` and
+`docker image inspect`; no sudo, no pull, no write):
+
+| Item | Found | Against the committed PA2B record |
+| --- | --- | --- |
+| `archive/v6.1.0-groth16.tar.gz` | 6,211,807,514 bytes, sha256 `18beebb6…7810` | identical |
+| `circuit-root/v6.1.0/` | the 7 members, read-only (444, directory 555) | every size and sha256 identical; `groth16_vk.bin` `4388a21c…e696` is d2's `VERIFIER_HASH` too |
+| gnark image in the native daemon | `ghcr.io/succinctlabs/sp1-gnark@sha256:e1a1cd62…8c4d`, linux/amd64 | the pinned digest |
+| vendor build image | `ghcr.io/succinctlabs/sp1@sha256:0942a27d…3400` | d2's designated procedure image |
+| `bin/mldsa65-host` | sha256 `fc8eff69…bf1b` | the FIRST designation's canonical host binary, not d2's (`69ebefbf…19db`) |
+
+So the bytes d2 would need are on that host already (circuit v6.1.0 is shared by both designations), and a d2
+acquisition could read them instead of downloading. That is availability, not acceptance: nothing here was measured
+against d2's anchor, mirrored or recorded, and d2's acceptance still needs its own two-host acquisition and two mirrors.
+The host binary there is d1's; a d2 exercise would need d2's own canonical host binary.
+
 ## SP1-PA2B: the real archive acquired, measured, recorded
 
 SP1-PA2A was the tooling and the closed archive policy; SP1-PA2B is the owner-authorized acquisition of the real

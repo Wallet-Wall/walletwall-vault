@@ -24,6 +24,7 @@ import { deployPinnedSp1Verifier, v610Runtime } from "./helpers/sp1PinnedVerifie
 import { registryFromProfiles } from "./helpers/registryHelpers";
 import { skipWhenInstrumented } from "./helpers/instrumented";
 import { identityOf, readDesignations, type ProgramDesignation } from "../scripts/lib/sp1-designation";
+import { operationalAuthorization, type OperationalAuthorization } from "../scripts/lib/sp1-operational";
 import { readWrapperBuilds, type WrapperBuild } from "../scripts/lib/sp1-wrapper-build";
 import { patchPairingToEmptyAccount } from "../scripts/lib/sp1-chain-execution";
 import { readRegistry } from "../scripts/lib/sp1-registry";
@@ -40,20 +41,27 @@ import {
 const SEPOLIA = 11155111n;
 const LOCAL = 31337n;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+/**
+ * A fixture's own authorization: every designation of its set, as a successor would be once its own evidence
+ * authorized it. Test-only; the repository's authorization is operationalAuthorization's.
+ */
+const authorizeEvery = (set: readonly ProgramDesignation[]): OperationalAuthorization => ({
+  recognized: set.map((d) => d.id),
+  standings: set.map((d) => ({ designation: d.id, authorized: true, basis: ["the test fixture's own"], refusals: [] })),
+});
 
 describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only from a designation", function () {
   let deployer: any, haltPrincipal: any, stranger: any;
   let designations: ProgramDesignation[];
-  let repositoryDesignations: ProgramDesignation[];
+  let authorization: OperationalAuthorization;
   let builds: WrapperBuild[];
   let d1: ProgramDesignation;
 
   before(async function () {
     [deployer, haltPrincipal, stranger] = await ethers.getSigners();
-    // The tooling is exercised over one accepted designation, the first. The repository may hold successors too;
-    // with more than one accepted, the choice must be explicit, which the repository's own set shows below.
-    repositoryDesignations = readDesignations(".");
-    designations = repositoryDesignations.filter((d) => d.predecessor === null);
+    // Every recognized designation, and, separately, which of them operational tooling may act on.
+    designations = readDesignations(".");
+    authorization = operationalAuthorization(".");
     builds = readWrapperBuilds(".");
     d1 = designations[0];
   });
@@ -64,6 +72,9 @@ describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only f
     deployer: deployer.address,
     localHaltPrincipal: haltPrincipal.address,
     designations,
+    // A fixture's own designation set carries the authorization a caller that judges no successor evidence may
+    // assume; the repository's carries the repository's.
+    authorization: overrides.designations ? authorizeEvery(overrides.designations) : authorization,
     builds,
     currentBuildErrors: [],
     registry: readRegistry("."),
@@ -168,7 +179,13 @@ describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only f
     }
 
     it("chooses the designation only from accepted ones: two compatible designations need an explicit choice", function () {
-      const d2 = { ...clone(d1), id: "mldsa65-withdrawal-d2", sequence: 2, programVKey: ethers.id("d2 vkey") };
+      const d2 = {
+        ...clone(d1),
+        id: "mldsa65-withdrawal-d2",
+        sequence: 2,
+        predecessor: { id: d1.id, identity: d1.identity },
+        programVKey: ethers.id("d2 vkey"),
+      };
       assert.throws(
         () => planWrapperDeployment(input({ designations: [d1, d2] })),
         /choose one with SP1_DESIGNATION_ID/,
@@ -188,23 +205,27 @@ describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only f
       expect(recovered.designation?.id).to.equal("mldsa65-withdrawal-d2");
     });
 
-    it("the repository's own designations: one is planned as it is, more than one only when named, never by default", function () {
-      const plan = () => planWrapperDeployment(input({ designations: repositoryDesignations }));
-      if (repositoryDesignations.length === 1) {
-        expect(plan().designation?.id).to.equal(d1.id);
-        return;
-      }
-      // A committed successor is never deployed by default, and neither is the designation it succeeds.
-      assert.throws(plan, /choose one with SP1_DESIGNATION_ID/);
-      for (const d of repositoryDesignations) {
-        const chosen = planWrapperDeployment(
-          input({
-            designations: repositoryDesignations,
-            env: { HALT_PRINCIPAL_ADDRESS: haltPrincipal.address, SP1_DESIGNATION_ID: d.id },
-          }),
+    it("the repository's own designations: only an authorized one is planned, by default or by name", function () {
+      // Recognition: every committed designation. Authorization: what this tool may deploy. A committed successor
+      // without its own qualifying evidence is recognized and never planned, whether or not it is named.
+      expect(authorization.recognized).to.deep.equal(designations.map((d) => d.id));
+      const authorized = designations.filter(
+        (d) => authorization.standings.find((s) => s.designation === d.id)?.authorized,
+      );
+      expect(authorized.map((d) => d.id)).to.deep.equal([d1.id]);
+      expect(planWrapperDeployment(input()).designation?.id).to.equal(d1.id);
+      const named = (id: string, chainId = SEPOLIA) =>
+        planWrapperDeployment(
+          input({ chainId, env: { HALT_PRINCIPAL_ADDRESS: haltPrincipal.address, SP1_DESIGNATION_ID: id } }),
         );
-        expect(chosen.designation?.id).to.equal(d.id);
-        expect(chosen.programVKey).to.equal(d.programVKey);
+      expect(named(d1.id).programVKey).to.equal(d1.programVKey);
+      for (const d of designations.filter((x) => !authorized.includes(x))) {
+        for (const chainId of [SEPOLIA, LOCAL]) {
+          assert.throws(
+            () => named(d.id, chainId),
+            new RegExp(`designation ${d.id} is recognized but not authorized for operational use: `),
+          );
+        }
       }
     });
 
@@ -450,6 +471,7 @@ describe("SP1 implementation lane — deploy-zk-verifier takes its inputs only f
         targetIdentityRecordedHalted: false,
         scope: readHaltScope(),
         designations: [],
+        unauthorized: [],
         registered: [p],
         registry: registryFromProfiles(SEPOLIA, [p]),
       }).join("\n");

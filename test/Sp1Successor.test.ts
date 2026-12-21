@@ -13,6 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { acceptanceDirRel } from "../scripts/lib/sp1-archive-acceptance";
+import { productionAnchor } from "../scripts/lib/sp1-circuit-tooling";
+import { PROVE_GATE_REFUSAL } from "../scripts/lib/sp1-successor-circuit";
 import { CANONICAL_SUCCESSORS_DIR } from "../scripts/lib/sp1-canonical-successor";
 import { readDesignations, type ProgramDesignation } from "../scripts/lib/sp1-designation";
 import {
@@ -82,7 +84,8 @@ describe("SP1 successor designation — its own evidence, gate by gate", functio
     expect(status.provingPath).to.equal("NOT_ESTABLISHED");
     expect(status.inheritedFromPredecessor).to.equal("NOTHING");
     expect(status.productionAnchor.servesThisDesignation).to.equal(false);
-    expect(status.productionAnchor.refusal).to.match(/do not name one circuit and verifying key/);
+    expect(status.productionAnchor.refusal).to.equal(PROVE_GATE_REFUSAL);
+    assert.throws(() => productionAnchor("."), /do not name one circuit and verifying key/);
     expect(status.designation.id).to.equal(d.id);
     expect(status.designation.programVKey).to.equal(d.programVKey);
     expect(status.designation.predecessor).to.equal(d.predecessor?.id);
@@ -107,7 +110,7 @@ describe("SP1 successor designation — its own evidence, gate by gate", functio
       ADVISORY_ASSESSMENT: "EVIDENCE",
       PROVING_AVAILABILITY: "EVIDENCE",
       ARCHIVE_ACCEPTANCE: "BLOCKED",
-      CIRCUIT_TOOLING: "BLOCKED",
+      CIRCUIT_TOOLING: "EVIDENCE",
       PROOF_EXERCISE: "BLOCKED",
       PA3D_PREREQUISITES: "BLOCKED",
       RECEIPT: "BLOCKED",

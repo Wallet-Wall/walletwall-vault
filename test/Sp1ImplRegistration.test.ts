@@ -17,12 +17,18 @@ import { readWrapperBuilds } from "../scripts/lib/sp1-wrapper-build";
 import { readRegistry, registryErrors, type RegistryDoc, type RegistryFact } from "../scripts/lib/sp1-registry";
 import { haltFact, registrationFact } from "../scripts/lib/sp1-registration";
 import { deployPlannedWrapper, planWrapperDeployment } from "../scripts/lib/zk-verifier-deployment";
+import { authorizedDesignations, operationalAuthorization } from "../scripts/lib/sp1-operational";
+import { registryFromProfiles } from "./helpers/registryHelpers";
+import {
+  checkDeploymentBinding,
+  profileVerifier,
+  readDesignations as acceptedByTheGate,
+  type Designation,
+} from "../scripts/lib/verifier-binding";
 
 describe("SP1 implementation lane — registry facts from chain reads", function () {
   let deployer: any, haltPrincipal: any, stranger: any;
-  // One accepted designation, the first: with a successor committed too, a deployment must name its designation
-  // (test/Sp1ImplDeployTooling.test.ts), and what is registered here is the first designation's wrapper.
-  const designations = () => readDesignations(".").filter((d) => d.predecessor === null);
+  const designations = () => readDesignations(".");
   const builds = () => readWrapperBuilds(".");
 
   /** The transaction that created `address`, found by its receipt among the latest blocks. */
@@ -37,6 +43,26 @@ describe("SP1 implementation lane — registry facts from chain reads", function
     throw new Error(`no deployment of ${address} in the latest blocks`);
   }
 
+  /** A wrapper of the recorded build over the pinned SP1 verifier with `programVKey` (the first designation's plan otherwise). */
+  async function deployWithKey(programVKey: string) {
+    const planned = {
+      ...planWrapperDeployment({
+        chainId: 31337n,
+        env: {},
+        deployer: deployer.address,
+        localHaltPrincipal: haltPrincipal.address,
+        designations: designations(),
+        authorization: operationalAuthorization("."),
+        builds: builds(),
+        currentBuildErrors: [],
+        registry: readRegistry("."),
+      }),
+      programVKey,
+      sp1Verifier: await deployPinnedSp1Verifier(),
+    };
+    return (await deployPlannedWrapper(ethers as any, deployer, planned)).wrapper;
+  }
+
   async function deployDesignated() {
     const planned = {
       ...planWrapperDeployment({
@@ -45,6 +71,7 @@ describe("SP1 implementation lane — registry facts from chain reads", function
         deployer: deployer.address,
         localHaltPrincipal: haltPrincipal.address,
         designations: designations(),
+        authorization: operationalAuthorization("."),
         builds: builds(),
         currentBuildErrors: [],
         registry: readRegistry("."),
@@ -88,6 +115,61 @@ describe("SP1 implementation lane — registry facts from chain reads", function
     expect(registryErrors({ ...registry, facts: [fact] }, builds(), designations())).to.deep.equal([]);
   });
 
+  it("registers a wrapper only of an authorized designation's identity, validating the registry against all", async function () {
+    skipWhenInstrumented(this);
+    const { wrapper, deployment } = await deployDesignated();
+    const input = {
+      wrapper,
+      deploymentTx: deployment,
+      designations: designations(),
+      builds: builds(),
+      registry: readRegistry("."),
+    };
+    const authorized = authorizedDesignations(".", operationalAuthorization("."));
+    // The positive control: the first designation is authorized, and its wrapper is registered.
+    expect(
+      (await registrationFact(ethers.provider, { ...input, authorizedDesignations: authorized })).designation,
+    ).to.equal(designations()[0].id);
+    // The same wrapper, its designation not among the authorized ones: refused before any fact is made.
+    await assert.rejects(
+      registrationFact(ethers.provider, { ...input, authorizedDesignations: [] }),
+      /recognized but not authorized for operational use: it is never registered/,
+    );
+  });
+
+  it("end to end: the deployment binding gate refuses a deployed wrapper of an unauthorized successor, even when named", async function () {
+    skipWhenInstrumented(this);
+    const successor = designations().find((d) => d.predecessor !== null);
+    if (!successor) this.skip();
+    const first = designations()[0];
+    const check = async (wrapper: string, named: Designation[] | undefined) => {
+      const p = await profileVerifier(ethers.provider, wrapper, builds());
+      return checkDeploymentBinding(ethers.provider, "WalletWallVault", wrapper, stranger.address, {
+        allowMockSp1: false,
+        registry: registryFromProfiles(31337n, [p]),
+        ...(named ? { designations: named } : {}),
+      });
+    };
+    // The positive control: a deployed wrapper of the first designation's identity is bound.
+    await check(await deployWithKey(first.programVKey), undefined);
+    // The successor's: refused by default, and refused when a caller lists it among the designations to accept.
+    const wrapper = await deployWithKey(successor!.programVKey);
+    const asGate: Designation = {
+      source: successor!.id,
+      sp1VerifierCodeKeccak: successor!.verifier.runtimeCodeKeccak,
+      sp1VerifierCodeKeccakByChain: {},
+      programVKey: successor!.programVKey,
+    };
+    for (const named of [undefined, [...acceptedByTheGate("."), asGate]]) {
+      await assert.rejects(
+        check(wrapper, named),
+        new RegExp(
+          `identity is designation ${successor!.id}'s, which is recognized but not authorized for operational use`,
+        ),
+      );
+    }
+  });
+
   it("refuses a transaction that did not deploy the wrapper, and a wrapper no designation names", async function () {
     skipWhenInstrumented(this);
     const { wrapper } = await deployDesignated();
@@ -108,6 +190,7 @@ describe("SP1 implementation lane — registry facts from chain reads", function
       deployer: deployer.address,
       localHaltPrincipal: haltPrincipal.address,
       designations: designations(),
+      authorization: operationalAuthorization("."),
       builds: builds(),
       currentBuildErrors: [],
       registry: readRegistry("."),
