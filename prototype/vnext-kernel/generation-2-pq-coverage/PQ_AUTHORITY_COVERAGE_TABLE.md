@@ -7,7 +7,7 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
-Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 1. They are not part of the count above.
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 3. They are not part of the count above.
 
 ## What a kernel can ask, and what answers
 
@@ -189,12 +189,25 @@ These are not kernels and not candidates. They are counted apart from everything
 | `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
 | `spend` | Spend (`execute`) | direct | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "a VALID ML-DSA-65 signature over the same message by a different ML-DSA key: refused"; acceptance: "ECDSA by the credential AND an ML-DSA-65 signature over the whole message: the asset moves, once" |
 
+### Post-quantum credential closure (`VaultPqCredentialClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol`; SHA-256 of the LF-normalised text `1cd8eac1c94d6d9d2c6cd0cfcac7da986be792e21c3715a9adbdb836fd9303cc`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: none: prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts has its own isolated build and no CI job runs it.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `rotateCredential` | Credential rotation | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "both ECDSA signatures valid and NO outgoing ML-DSA-65 signature: refused by the outgoing post-quantum check"; acceptance: "signed by both factors of the outgoing credential and both of the incoming one: the credential is replaced, the generation advances, and the new one spends" |
+| `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
 ## What this table does not establish
 
 - That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.
 - That a path with no call to the verifier is unenforced. A missing call is not proof: the path is reported as classical only where an executed test carried it out on classical signatures, and otherwise as not settled.
 - Anything about a pinned subject beyond its source at the named commit. Those two kernels are not in this tree and nothing here executes them.
-- That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and no CI job runs that test.
+- That an experimental closure meets any requirement. EXPERIMENTAL_PQ_CHECK_UNREVIEWED says a real post-quantum verification runs on that path and an executed test shows it refusing and accepting; the verifier is unreviewed, its keys are unchecked on chain, and a passing run of that test, in CI or out of it, is regression coverage and not review.
 - That a path is safe. A row reading PQ_SIGNATURE_VERIFIED would say only that the structure allows a sound check, and no row reads so.
 - Verifier correctness, protocol assurance, an independent assessment or production readiness (requirement section 7).
 - Any Quantum Lab result as assurance of this repository's code: research conformance is recorded apart, in this folder's README.

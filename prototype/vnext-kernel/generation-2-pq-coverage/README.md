@@ -66,8 +66,10 @@ Three facts decide every row, and all three are read from source:
 
 ## Experimental closures, counted apart
 
-One path outside every kernel now carries an actual post-quantum check: the `spend` of
-[`../generation-2-pq-spend-closure/`](../generation-2-pq-spend-closure/). The matrix has a section for such
+Three paths outside every kernel now carry an actual post-quantum check: the `spend` of
+[`../generation-2-pq-spend-closure/`](../generation-2-pq-spend-closure/), and the `spend` and `rotateCredential` of
+[`../generation-2-pq-credential-closure/`](../generation-2-pq-credential-closure/), the first authority-changing path
+so gated. The matrix has a section for such
 closures and a value for them, `EXPERIMENTAL_PQ_CHECK_UNREVIEWED`: every condition that is code holds, a real
 ML-DSA-65 verification answers, and an executed test shows the path refusing classical-only authorization and
 accepting a valid one. The verifier class is named in `EXPERIMENTAL_POST_QUANTUM_CLASSES`, which is not the sound
@@ -76,13 +78,17 @@ register: that one stays empty.
 | What the matrix distinguishes | Where it stands |
 | --- | --- |
 | Verified by a sound, reviewed post-quantum class (`PQ_SIGNATURE_VERIFIED`) | no path anywhere |
-| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 1 path: the closure's `spend` |
+| Implemented and executed, by an unreviewed post-quantum class (`EXPERIMENTAL_PQ_CHECK_UNREVIEWED`) | 3 paths: `spend` in both closures, and `rotateCredential` |
 | A verifier reached that is a classical attestation | every reached verifier in the four kernels |
 | No verifier reached, and classical completion executed | five paths on each kernel in this tree |
 | No verifier reached, not settled by the source, not executed | the rest |
 
-The closure is not a kernel and not a candidate. Its path is never added to the kernels' count, and its suite is run
-by no CI job, which its matrix entry states.
+The closures are not kernels and not candidates. Their paths are never added to the kernels' count. Each has its own
+isolated build, so the prototype suite does not run it; [`run-closure-suites.ts`](run-closure-suites.ts) runs them
+all, after the verifier spike they call. Whether a CI job runs them is **read from the workflow file** into each
+matrix entry (`ciCoverage`), so the receipt cannot say one thing while the workflow does another. A green run of a
+closure suite, in CI or out of it, is regression coverage of an experimental prototype. It is not review, not
+assurance, and no admission row reads it.
 
 ## How it is derived
 
@@ -244,6 +250,12 @@ npx hardhat --config prototype/vnext-kernel/hardhat.config.ts test prototype/vne
 
 ```bash
 npx tsx prototype/vnext-kernel/generation-2-pq-coverage/coverage.ts --check
+```
+
+The experimental closures' isolated suites, and the verifier spike's:
+
+```bash
+npx tsx prototype/vnext-kernel/generation-2-pq-coverage/run-closure-suites.ts
 ```
 
 To recompute the two pinned kernels, fetch their commits first:

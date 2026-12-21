@@ -1,0 +1,20 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-credential-closure/measurements.v1",
+  "rotateCredential": {
+    "mlDsa65VerificationsPerCall": 2,
+    "gasUsed": 3671646,
+    "leastGasLimitThatCompletes": 3671646,
+    "calldataBytes": 7364
+  },
+  "spend": {
+    "mlDsa65VerificationsPerCall": 1,
+    "gasUsed": 1863504
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCapForARotation": 13105570,
+    "closureRuntimeBytes": 7254,
+    "eip170CodeSizeLimit": 24576
+  }
+}
