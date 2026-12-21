@@ -20,9 +20,11 @@
  *
  * The status record (`successors/<designation>/status.json`) is derived, never typed, and a check re-derives it byte
  * for byte. It grants nothing: REAL_PROVING is BLOCKED in every status this module can derive, the archive-only prove
- * gate and the installer still refuse the designation (the production anchor does not name it). Committing a
- * designation is the owner's decision and has consequences this record states but does not make: the deployment
- * tooling plans a committed designation when it is named, and the verifier-binding gate admits its identity. Research prototype. Not audited. Testnet/local only. Do not use real funds.
+ * gate refuses the designation (the production anchor does not name it), and the installer installs its circuit only
+ * from an accepted archive of its own. Operational tooling (the wrapper deployment, the registration and the
+ * verifier-binding gate) reads this status through scripts/lib/sp1-operational.ts and refuses the designation until
+ * every gate here has evidence of its own and no blocker. Research prototype. Not audited. Testnet/local only. Do not
+ * use real funds.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -55,11 +57,19 @@ import {
   type ProvingAvailabilityRecord,
 } from "./sp1-proving-availability";
 import {
+  SUCCESSOR_GATES,
+  type SuccessorGate,
   SUCCESSOR_ARTIFACTS_SCRIPT_REL,
   successorAvailabilityScope,
   successorExercisesDirRel,
   successorStatusRel,
 } from "./sp1-successor-scope";
+import {
+  PROVE_GATE_REFUSAL,
+  successorToolingBindingErrors,
+  successorToolingRel,
+  successorUpstreamObservationRel,
+} from "./sp1-successor-circuit";
 
 export const SUCCESSOR_STATUS_SCHEMA = "walletwall.sp1-successor-status.v1";
 const TD1_RECEIPT_REL = "evidence/zk/sp1-td1/decision-receipt.json";
@@ -189,17 +199,7 @@ export function successorAvailabilityErrors(repoRoot: string, id: string): strin
 // The status, gate by gate
 // ---------------------------------------------------------------------------------------------------------------
 
-export const SUCCESSOR_GATES = [
-  "CANONICAL_BUILD_AND_PROGRAM_IDENTITY",
-  "ADVISORY_ASSESSMENT",
-  "PROVING_AVAILABILITY",
-  "ARCHIVE_ACCEPTANCE",
-  "CIRCUIT_TOOLING",
-  "PROOF_EXERCISE",
-  "PA3D_PREREQUISITES",
-  "RECEIPT",
-] as const;
-export type SuccessorGate = (typeof SUCCESSOR_GATES)[number];
+export { SUCCESSOR_GATES, type SuccessorGate };
 
 /**
  * EVIDENCE: the designation's own committed evidence for the gate derives and validates (its blockers, if any, are
@@ -419,17 +419,38 @@ export function deriveSuccessorStatus(repoRoot: string, id: string): SuccessorSt
     anchorRefusal = messageOf(error);
   }
   const exercises = successorExerciseFiles(repoRoot, id);
-  gate({
-    gate: "CIRCUIT_TOOLING",
-    state: "BLOCKED",
-    established: [],
-    evidence: [],
-    blockers: [
-      "the circuit-tooling contract (evidence/zk/sp1-impl/circuit-tooling.json) is derived for the first designation's anchor and its own upstream observation; no derivation of it is scoped to a successor designation",
-      `the archive-only prove gate and the installer read the production anchor, which does not serve ${id}${anchorRefusal === null ? "" : ` (${anchorRefusal})`}: wiring a successor into them is an owner-reviewed gate change`,
-    ],
-    needs: ["OWNER_DECISION"],
-  });
+  {
+    // The successor's own tooling contract (scripts/lib/sp1-successor-circuit.ts): its bindings are checked here; its
+    // full re-derivation, self-test included, is `npm run validate:sp1-successor`'s (asynchronous).
+    const invalid = successorToolingBindingErrors(repoRoot, id);
+    const rel = successorToolingRel(id);
+    const contract =
+      invalid.length === 0 ? (JSON.parse(readFileSync(resolve(repoRoot, rel), "utf8")) as Record<string, any>) : null;
+    gate({
+      gate: "CIRCUIT_TOOLING",
+      state: contract === null ? "INVALID" : "EVIDENCE",
+      established:
+        contract === null
+          ? []
+          : [
+              `${rel} is ${id}'s own tooling contract: ${String(contract.state)}, its anchor from its own availability record, its own upstream observation of the pinned crates (${String(contract.upstream?.crates)} crates, every circuit, prover and gnark variable frozen or refused by the gate), and the self-test with this anchor refusing every synthetic fixture`,
+              `the installer installs ${id}'s circuit only from its committed, accepted acceptance record (${acceptanceRecordRel(id)}), and refuses everything else`,
+            ],
+      evidence: contract === null ? [] : [rel, successorUpstreamObservationRel(id)].map((r) => digestOf(repoRoot, r)),
+      blockers:
+        contract === null
+          ? invalid
+          : [
+              ...(contract.state === "TOOLING_READY_NO_ARTIFACT"
+                ? [
+                    `no archive is accepted for ${id}, so the installer refuses to install its circuit (RECORD_NOT_AUTHORITATIVE)`,
+                  ]
+                : []),
+              `${PROVE_GATE_REFUSAL}; extending it to a successor is an owner-reviewed gate change`,
+            ],
+      needs: contract === null ? [] : ["OWNER_DECISION", "EXTERNAL_RESOURCE"],
+    });
+  }
   gate({
     gate: "PROOF_EXERCISE",
     state: exercises.length > 0 ? "INVALID" : "BLOCKED",
@@ -491,13 +512,16 @@ export function deriveSuccessorStatus(repoRoot: string, id: string): SuccessorSt
     inheritedFromPredecessor: "NOTHING",
     provingPath: "NOT_ESTABLISHED",
     realProving: "BLOCKED",
-    productionAnchor: { servesThisDesignation: anchorRefusal === null, refusal: anchorRefusal },
+    productionAnchor: {
+      servesThisDesignation: anchorRefusal === null,
+      refusal: anchorRefusal === null ? null : PROVE_GATE_REFUSAL,
+    },
     gates,
     counts,
     ownerDecisions: [
-      `whether to merge ${id}: a committed designation is the one HEAD is held to, the deployment tooling plans it when it is named (SP1_DESIGNATION_ID) and the verifier-binding gate admits its identity. None of that proves anything, and real proving stays blocked`,
+      `whether to merge ${id}: a committed designation is the one HEAD is held to and is recognized by every validator; operational tooling (the wrapper deployment, the registration and the verifier-binding gate) still refuses it, even when it is named, until its own evidence authorizes it, and real proving stays blocked`,
       "whether to authorize the circuit archive acquisition for this designation (two hosts, two mirrors), and on which hosts",
-      "whether to scope the circuit-tooling contract, the prove gate and the installer to a successor designation (a gate change)",
+      "whether to extend the archive-only prove gate to a successor designation (a gate change); its tooling contract and installer path exist, and install only from an accepted archive of its own",
       "what to do about the MUST_FIX_BEFORE_REAL_PROVING finding that has no compatible fix: wait for an upstream release, or decide otherwise; nothing here accepts it",
       "whether and when to authorize one real proof of this designation, after the gates above",
     ],

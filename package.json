@@ -74,6 +74,7 @@
     "validate:sp1-archive-acceptance": "tsx scripts/generate-sp1-archive-acceptance.ts --validate",
     "validate:sp1-canonical-successor": "tsx scripts/validate-sp1-canonical-successor.ts",
     "sp1:successor": "tsx scripts/generate-sp1-successor.ts",
+    "sp1:measure-successor-circuit-upstream": "tsx scripts/measure-sp1-successor-circuit-upstream.ts",
     "validate:sp1-successor": "tsx scripts/generate-sp1-successor.ts --validate",
     "validate:sp1-history": "tsx scripts/validate-sp1-history.ts",
     "sp1:measure-proof-exercise": "tsx scripts/measure-sp1-proof-exercise.ts",

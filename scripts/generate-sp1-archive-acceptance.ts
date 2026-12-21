@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   acceptanceAnchor,
+  acceptanceGnarkImage,
   acceptanceDesignationError,
   acceptanceExpectations,
   acceptanceRecordRel,
@@ -26,7 +27,6 @@ import {
 import { acquisitionErrors, deriveArchiveRecord, serializeJson } from "./lib/sp1-circuit-acquisition";
 import { ACQUISITION_HOSTS, MIRROR_OBSERVATION_PREFIX } from "./lib/sp1-circuit-acquisition";
 import { archiveRecordErrors } from "./lib/sp1-circuit-archive";
-import { pinnedGnarkImage } from "./lib/sp1-circuit-tooling";
 import { latestDesignation, readDesignations } from "./lib/sp1-designation";
 import { runScript } from "./lib/run-script";
 import { createEvidenceOutputDirectory, writeNewFiles } from "./lib/write-once";
@@ -52,7 +52,7 @@ runScript(async () => {
   const unsupported = acceptanceDesignationError(set, designation);
   if (unsupported !== null) throw new Error(unsupported);
   const anchor = acceptanceAnchor(REPO, designation);
-  const input = { anchor, gnarkImage: pinnedGnarkImage(REPO) };
+  const input = { anchor, gnarkImage: acceptanceGnarkImage(REPO, designation) };
 
   if (process.argv.includes("--validate")) {
     const e = archiveAcceptanceEvidence(REPO, designation, input);

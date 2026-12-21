@@ -46,6 +46,7 @@ import { exerciseEvidenceState, productionExerciseEvidence } from "./sp1-proof-e
 import { committedProductionAnchor } from "./sp1-circuit-tooling";
 import { provingAvailabilityErrors } from "./sp1-proving-availability";
 import { deriveSuccessorStatus, successorStatusErrors, successorSummary } from "./sp1-successor";
+import { successorToolingErrors } from "./sp1-successor-circuit";
 import { SUCCESSORS_DIR } from "./sp1-successor-scope";
 import { TD1_RECEIPT_REL, readDecisionContext, validateCommittedDecisionReceipt } from "./sp1-td1-decision";
 
@@ -240,7 +241,11 @@ export async function supersededGateReport(
       );
     }
   }
-  const successorErrors = successorStatusErrors(repoRoot, s.latest.id);
+  // The circuit-tooling check (which CI runs) also re-derives the successor's own tooling contract, self-test included.
+  const successorErrors = [
+    ...successorStatusErrors(repoRoot, s.latest.id),
+    ...(gate === "circuit-tooling" ? await successorToolingErrors(repoRoot, s.latest.id) : []),
+  ];
   errors.push(...successorErrors.map((e) => `${s.latest.id}: ${e}`));
   if (successorErrors.length === 0) lines.push(...successorSummary(deriveSuccessorStatus(repoRoot, s.latest.id)));
   return { supersession: s, errors, lines };

@@ -23,9 +23,10 @@
  * What it establishes: this designation's anchor was measured against the archive on two hosts and two mirrors, and
  * the derivation accepted the result. What it does not: it grants no proving authority. The archive-only prove gate,
  * the installer and the availability record still read the production anchor and the PA2B record only, and refuse a
- * successor (productionAnchor requires proving-availability.json to name the latest designation). Wiring a successor
- * into any of them is a separate, owner-reviewed gate change, and real proving also stays blocked by the advisory
- * decision. Research prototype. Not audited. Testnet/local only. Do not use real funds.
+ * successor (productionAnchor requires proving-availability.json to name the latest designation). SECURITY-12 gave a
+ * successor its own tooling contract and installer path (scripts/lib/sp1-successor-circuit.ts), which install from this
+ * record only once it is ACCEPTED; the prove gate and the availability record are unchanged, and real proving also
+ * stays blocked by the advisory decision. Research prototype. Not audited. Testnet/local only. Do not use real funds.
  */
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
@@ -43,9 +44,9 @@ import {
   serializeJson,
   type AcquisitionExpectations,
 } from "./sp1-circuit-acquisition";
-import { VK_FILE, archiveRecordErrors, type ArchiveAnchor, type ArchiveRecord } from "./sp1-circuit-archive";
+import { VK_FILE, archiveRecordErrors, refuse, type ArchiveAnchor, type ArchiveRecord } from "./sp1-circuit-archive";
 import { DESIGNATIONS_DIR, designationSetErrors, readDesignations, type ProgramDesignation } from "./sp1-designation";
-import { PROVING_AVAILABILITY_REL } from "./sp1-proving-availability";
+import { successorAvailabilityRel } from "./sp1-successor-scope";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 
@@ -78,30 +79,56 @@ export function acceptanceDesignationError(set: readonly ProgramDesignation[], d
 }
 
 /**
- * The anchor an acceptance for `designationId` is measured and judged against: the designation's own circuit,
- * PROGRAM_VKEY, verifier and VERIFIER_HASH, and the verifying key's length from the committed availability record's
- * member for the same key. Unlike the production anchor it does not require the availability record to name the
- * designation (that is the gate's, and stays refused); it requires everything else, committed.
+ * The anchor an acceptance (and an installation, scripts/lib/sp1-successor-circuit.ts) for `designationId` is measured
+ * and judged against: the designation's own circuit, PROGRAM_VKEY, verifier and VERIFIER_HASH, and the verifying key's
+ * length from the designation's OWN proving-availability record (successors/<designation>/proving-availability.json),
+ * which must name it alone and agree on the circuit and the key (SECURITY-12: nothing is read from the first
+ * designation's records). It does not touch the production anchor, which stays the first designation's and refuses a
+ * successor. Everything it reads must be committed; every refusal is a coded CircuitToolingError.
  */
 export function acceptanceAnchor(repoRoot: string, designationId: string): ArchiveAnchor {
-  const bad = uncommittedEvidenceError([DESIGNATIONS_DIR, PROVING_AVAILABILITY_REL], repoRoot);
-  if (bad !== null) throw new Error(`the anchor's evidence is not as committed: ${bad}`);
   const set = readDesignations(repoRoot);
   const malformed = designationSetErrors(set);
-  if (malformed.length > 0) throw new Error(`the designations are not a valid set: ${malformed.join("; ")}`);
+  if (malformed.length > 0) {
+    throw refuse(
+      "RECORD_INVALID",
+      "DESIGNATIONS_INVALID",
+      `the designations are not a valid set: ${malformed.join("; ")}`,
+    );
+  }
   const refused = acceptanceDesignationError(set, designationId);
-  if (refused !== null) throw new Error(refused);
+  if (refused !== null) throw refuse("RECORD_INVALID", "NOT_A_SUCCESSOR", refused);
+  const availability = successorAvailabilityRel(designationId);
+  const bad = uncommittedEvidenceError([DESIGNATIONS_DIR, availability], repoRoot);
+  if (bad !== null) {
+    throw refuse("EVIDENCE_NOT_COMMITTED", bad.split(" ")[0], `the anchor's evidence is not as committed: ${bad}`);
+  }
   const d = set.find((x) => x.id === designationId) as ProgramDesignation;
-  const pa = JSON.parse(readFileSync(resolve(repoRoot, PROVING_AVAILABILITY_REL), "utf8"));
+  const pa = JSON.parse(readFileSync(resolve(repoRoot, availability), "utf8"));
   const vk = (pa?.expectedArtifacts?.members ?? []).find((m: { file?: string }) => m?.file === VK_FILE);
   if (
+    JSON.stringify(pa?.designations) !== JSON.stringify([designationId]) ||
     pa?.expectedArtifacts?.circuitVersion !== d.verifier.version ||
     vk?.sha256 !== d.verifier.verifierHash ||
     !Number.isSafeInteger(vk?.bytes)
   ) {
-    throw new Error(`${PROVING_AVAILABILITY_REL} and ${designationId} do not name one circuit and verifying key`);
+    throw refuse(
+      "RECORD_INVALID",
+      "ANCHOR_UNAVAILABLE",
+      `${availability} and ${designationId} do not name one designation, circuit and verifying key`,
+    );
   }
   return anchorFromDesignation(d, vk.bytes);
+}
+
+/** The gnark image `designationId`'s own availability record names (repository:tag, as the pinned prover defaults). */
+export function acceptanceGnarkImage(repoRoot: string, designationId: string): string {
+  const pa = JSON.parse(readFileSync(resolve(repoRoot, successorAvailabilityRel(designationId)), "utf8"));
+  const image = pa?.expectedArtifacts?.gnark?.image;
+  if (typeof image !== "string" || image.length === 0) {
+    throw refuse("RECORD_INVALID", "NO_GNARK_IMAGE", `${successorAvailabilityRel(designationId)} names no gnark image`);
+  }
+  return image;
 }
 
 /** The acquisition expectations for `anchor`, with the observations bound to this lane's scripts as committed. */

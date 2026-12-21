@@ -58,7 +58,13 @@ export async function registrationFact(
   input: {
     wrapper: string;
     deploymentTx: string;
+    /** Every recognized designation: the registry, the new fact included, is validated against these. */
     designations: readonly ProgramDesignation[];
+    /**
+     * The designations operational use may register (scripts/lib/sp1-operational.ts). Absent: every recognized one,
+     * for callers that only measure; the registration script always passes it.
+     */
+    authorizedDesignations?: readonly ProgramDesignation[];
     builds: readonly WrapperBuild[];
     registry: RegistryDoc;
     replaces?: string | null;
@@ -94,6 +100,11 @@ export async function registrationFact(
   }
   const designation = input.designations.find((d) => d.identity === p.identity);
   if (!designation) throw new Error(`no designation has ${wrapper}'s identity ${p.identity}`);
+  if (input.authorizedDesignations && !input.authorizedDesignations.some((d) => d.id === designation.id)) {
+    throw new Error(
+      `${wrapper}'s identity is designation ${designation.id}'s, which is recognized but not authorized for operational use: it is never registered`,
+    );
+  }
   const chainId = (await provider.getNetwork()).chainId.toString();
   return checked(
     input.registry,

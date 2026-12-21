@@ -1,8 +1,9 @@
 /**
  * A successor designation's own availability record and gate status (SECURITY-11; scripts/lib/sp1-successor.ts).
  *
- *   npm run sp1:successor                 # (re)derive successors/<latest designation>/proving-availability.json and
- *                                         # status.json from that designation's committed measurements
+ *   npm run sp1:successor                 # (re)derive successors/<latest designation>/proving-availability.json,
+ *                                         # circuit-tooling.json and status.json from that designation's committed
+ *                                         # measurements
  *   npm run validate:sp1-successor        # both must be what the evidence derives, and no gate may be INVALID;
  *                                         # passes with nothing to check while the first designation is the latest
  *
@@ -25,6 +26,12 @@ import {
 } from "./lib/sp1-successor";
 import { serializeProvingAvailability } from "./lib/sp1-proving-availability";
 import { successorAvailabilityRel, successorStatusRel } from "./lib/sp1-successor-scope";
+import {
+  serializeSuccessorTooling,
+  successorToolingErrors,
+  successorToolingRecord,
+  successorToolingRel,
+} from "./lib/sp1-successor-circuit";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 
@@ -35,7 +42,8 @@ runScript(async () => {
     return;
   }
   if (process.argv.includes("--validate")) {
-    const errors = successorStatusErrors(REPO, d.id);
+    // The status (synchronous), and the full re-derivation of the tooling contract, self-test included.
+    const errors = [...successorStatusErrors(REPO, d.id), ...(await successorToolingErrors(REPO, d.id))];
     if (errors.length > 0) throw new Error(`${d.id}'s evidence does not stand:\n - ${errors.join("\n - ")}`);
     console.log(
       [
@@ -52,6 +60,10 @@ runScript(async () => {
   const availability = successorAvailabilityFromRepo(REPO, d.id);
   write(successorAvailabilityRel(d.id), serializeProvingAvailability(availability));
   console.log(`${successorAvailabilityRel(d.id)}: ${availability.status}`);
+  // The tooling contract needs the availability record above (its anchor reads it), and the status needs both.
+  const tooling = await successorToolingRecord(REPO, d.id);
+  write(successorToolingRel(d.id), serializeSuccessorTooling(tooling));
+  console.log(`${successorToolingRel(d.id)}: ${String(tooling.state)}`);
   const status = deriveSuccessorStatus(REPO, d.id);
   write(successorStatusRel(d.id), serializeSuccessorStatus(status));
   console.log([`${successorStatusRel(d.id)} written.`, ...successorSummary(status)].join("\n"));

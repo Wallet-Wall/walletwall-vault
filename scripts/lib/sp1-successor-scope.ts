@@ -7,10 +7,26 @@
  * scoped by designation: its canonical rebuild (scripts/lib/sp1-canonical-successor.ts) and its archive acceptance
  * (scripts/lib/sp1-archive-acceptance.ts).
  *
- * Paths only: no reading, no judgment. Research prototype. Not audited. Testnet/local only.
+ * Paths and names only: no reading, no judgment, and no import of a module that reads (the operational authorization
+ * module reads this one, and the binding gate reads that one). Research prototype. Not audited. Testnet/local only.
  */
-import { acceptanceDirRel } from "./sp1-archive-acceptance";
 import type { AvailabilityScope } from "./sp1-proving-availability";
+
+/** The gates a successor designation answers for, in order (scripts/lib/sp1-successor.ts derives each one). */
+export const SUCCESSOR_GATES = [
+  "CANONICAL_BUILD_AND_PROGRAM_IDENTITY",
+  "ADVISORY_ASSESSMENT",
+  "PROVING_AVAILABILITY",
+  "ARCHIVE_ACCEPTANCE",
+  "CIRCUIT_TOOLING",
+  "PROOF_EXERCISE",
+  "PA3D_PREREQUISITES",
+  "RECEIPT",
+] as const;
+export type SuccessorGate = (typeof SUCCESSOR_GATES)[number];
+
+/** Where a designation-scoped archive acceptance lives (scripts/lib/sp1-archive-acceptance.ts, ACCEPTANCES_DIR). */
+export const SUCCESSOR_ACCEPTANCES_DIR = "evidence/zk/sp1-impl/archive-acceptances";
 
 export const SUCCESSORS_DIR = "evidence/zk/sp1-impl/successors";
 /** A successor's own proving-artifacts measurement: the first designation's script is pinned by its observation. */
@@ -35,7 +51,7 @@ export function successorAvailabilityScope(designationId: string): AvailabilityS
     recordRel: successorAvailabilityRel(designationId),
     observationRel: successorArtifactsObservationRel(designationId),
     measureScriptRel: SUCCESSOR_ARTIFACTS_SCRIPT_REL,
-    archivesDir: acceptanceDirRel(designationId),
+    archivesDir: `${SUCCESSOR_ACCEPTANCES_DIR}/${designationId}`,
     exercisesDir: successorExercisesDirRel(designationId),
   };
 }
