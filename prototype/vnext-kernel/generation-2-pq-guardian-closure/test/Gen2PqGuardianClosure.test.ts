@@ -22,6 +22,7 @@
 import { expect } from "chai";
 import fs from "node:fs";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import type { Interface, SigningKey } from "ethers";
 
 import { compileVendoredVerifier } from "../../pq-verifier-spike/lib/compile.js";
 import {
@@ -60,7 +61,7 @@ const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
 /** One party as it holds its keys: both secret keys, and the handle its ML-DSA-65 key is published under. */
 interface Holder {
   name: string;
-  ecdsa: ethers.SigningKey;
+  ecdsa: SigningKey;
   address: string;
   pqSecret: Uint8Array;
   handle: string;
@@ -128,7 +129,7 @@ describe("Generation-2 post-quantum guardian closure — recovery and roster rep
   }
 
   /** The error a refused call died with, or null when it settled. */
-  async function outcome(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: ethers.Interface): Promise<string | null> {
+  async function outcome(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: Interface): Promise<string | null> {
     try {
       await (await send()).wait();
       return null;
@@ -744,6 +745,55 @@ describe("Generation-2 post-quantum guardian closure — recovery and roster rep
         if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
       }
       expect(fs.readFileSync(MEASUREMENTS_PATH, "utf8").split("\r\n").join("\n"), "the committed record").to.equal(text);
+    });
+  });
+
+  // The convention the README states for T-A5 of the WalletWall Quantum Lab's stateful conformance studies, read here
+  // from the revert data: until this test, no test in this suite read an error's argument. Placed after the measured
+  // test on purpose: these deployments must not move the addresses that record depends on.
+  describe("error arguments, as the conventions state them", function () {
+    /** The error a refused call died with AND its arguments, decoded from the revert data: "Name(1)". Null when it settled. */
+    async function refusal(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: Interface): Promise<string | null> {
+      try {
+        await (await send()).wait();
+        return null;
+      } catch (e) {
+        const data = (e as { data?: unknown }).data;
+        if (typeof data !== "string" || !/^0x[0-9a-fA-F]{8,}$/.test(data)) return "NO REVERT DATA";
+        const parsed = iface.parseError(data);
+        return parsed ? `${parsed.name}(${[...parsed.args].map(String).join(",")})` : "UNKNOWN:" + data;
+      }
+    }
+
+    it("T-A5: a guardian's refusal carries its roster seat; an incoming seat's refusal carries that seat in a roster replacement, and the incoming credential's carries a constant 0", async function () {
+      // A recovery approved by seats 1 and 2, so that a seat is told apart from a position in the call.
+      const v = await deployVault();
+      let before_ = await snapshot(v);
+      const recovering = (s: RecoverySigs) => refusal(() => v.recover(...recoveryCall(N, 0n, s), { gasLimit: PROBE_GAS }), v.interface);
+      const recovery = await recoverySigs(v, G, [1, 2], N, 0n);
+      expect(await recovering(withApproval(recovery, 0, { ecdsa: "0x" })), "the first approval, of seat 1").to.equal("BadGuardianSignature(1)");
+      expect(await recovering(withApproval(recovery, 1, { ecdsa: "0x" })), "the second approval, of seat 2").to.equal("BadGuardianSignature(2)");
+      expect(await recovering(withApproval(recovery, 0, { pq: "0x" }))).to.equal("GuardianPqRejected(1)");
+      expect(await recovering(withApproval(recovery, 1, { pq: "0x" }))).to.equal("GuardianPqRejected(2)");
+      // The incoming credential has no seat: a constant 0.
+      expect(await recovering({ ...recovery, incoming: { ...recovery.incoming, ecdsa: "0x" } })).to.equal("BadIncomingSignature(0)");
+      expect(await recovering({ ...recovery, incoming: { ...recovery.incoming, pq: "0x" } })).to.equal("IncomingPqRejected(0)");
+      expect(await snapshot(v), "every refusal left the vault as it was").to.deep.equal(before_);
+      expect(await recovering(recovery), "control: the same signatures, whole").to.equal(null);
+
+      // In a roster replacement the same two errors carry the INCOMING seat, and a guardian's still its own.
+      const w = await deployVault();
+      before_ = await snapshot(w);
+      const rotating = (s: RosterSigs) => refusal(() => w.rotateGuardians(...rosterCall(H, 0n, s), { gasLimit: PROBE_GAS }), w.interface);
+      const roster = await rosterSigs(w, G, [1, 2], H, 0n);
+      expect(await rotating(withApproval(roster, 1, { pq: "0x" })), "an approving seat").to.equal("GuardianPqRejected(2)");
+      for (const seat of [0, 1, 2]) {
+        expect(await rotating(withProof(roster, seat, { ecdsa: "0x" })), `incoming seat ${seat}, no ECDSA signature`).to.equal(`BadIncomingSignature(${seat})`);
+        expect(await rotating(withProof(roster, seat, { pq: "0x" })), `incoming seat ${seat}, no ML-DSA-65 signature`).to.equal(`IncomingPqRejected(${seat})`);
+      }
+      expect(await snapshot(w), "every refusal left the vault as it was").to.deep.equal(before_);
+      // So a 0 names incoming seat 0 when rotateGuardians answers, and the incoming credential when recover does.
+      expect(await rotating(roster), "control: the same signatures, whole").to.equal(null);
     });
   });
 });

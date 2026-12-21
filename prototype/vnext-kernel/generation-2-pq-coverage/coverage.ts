@@ -987,7 +987,7 @@ export const CLOSURES: readonly ClosureSpec[] = [
     verifierClass: "ZKNOX_dilithium65",
     verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
     verifierRoot:
-      "the vault itself: an executed recovery can replace the verifier, with one whose runtime code hash is one of two fixed at construction (eligibleVerifierCodeHash0, eligibleVerifierCodeHash1), only while the verifier in place fails a known answer committed at construction, and only if the incoming one accepts that answer and refuses it damaged. Eligibility is a code hash named at an unsigned genesis and two known answers are a sanity check: neither is a finding that the code is sound",
+      "the vault itself: an executed recovery can replace the verifier, with one whose runtime code hash is one of two fixed at construction (eligibleVerifierCodeHash0, eligibleVerifierCodeHash1), only on a request that was opened while the verifier in place failed a known answer committed at construction, and only if the incoming one then accepted that answer and refused it damaged. Neither is tested again when the request executes. Eligibility is a code hash named at an unsigned genesis and two known answers are a sanity check: neither is a finding that the code is sound",
     functions: {
       constructor: "GENESIS",
       spend: "SPEND",
