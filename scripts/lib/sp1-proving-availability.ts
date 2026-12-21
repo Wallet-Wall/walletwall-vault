@@ -64,6 +64,20 @@ export const HOST_LOCK_REL = "zkvm/host/Cargo.lock";
 export const MEASURE_SCRIPT_REL = "scripts/measure-sp1-proving-artifacts.ts";
 export const GNARK_TREE_COMMAND = "cargo tree --offline --locked -e features -i sp1-recursion-gnark-ffi";
 const TD1_RECEIPT_REL = "evidence/zk/sp1-td1/decision-receipt.json";
+
+/**
+ * Where one designation's availability evidence lives. The first designation's is at the paths below (its record, its
+ * observation and the PA2B and proof-exercise directories), and is never moved. A successor designation has its own
+ * record, its own observation by its own measurement script, and its own archive and exercise directories
+ * (scripts/lib/sp1-successor.ts): nothing measured for one designation is read for another.
+ */
+export interface AvailabilityScope {
+  recordRel: string;
+  observationRel: string;
+  measureScriptRel: string;
+  archivesDir: string;
+  exercisesDir: string;
+}
 const VK_MEMBER = "vk-artifacts/groth16_vk.bin";
 
 /** The members read from each crate the host lockfile pins. */
@@ -388,17 +402,19 @@ export function provingArtifactsObservationErrors(
   obs: ProvingArtifactsObservation,
   designations: readonly ProgramDesignation[],
   repoRoot = ".",
+  /** The script the observation must name as its tool: the first designation's, unless a scope names its own. */
+  measureScriptRel: string = MEASURE_SCRIPT_REL,
 ): string[] {
   const errors: string[] = [];
   if (obs?.schema !== PROVING_ARTIFACTS_SCHEMA)
     errors.push(`the observation's schema must be ${PROVING_ARTIFACTS_SCHEMA}`);
-  const script = resolve(repoRoot, MEASURE_SCRIPT_REL);
+  const script = resolve(repoRoot, measureScriptRel);
   if (
-    obs?.tool?.script !== MEASURE_SCRIPT_REL ||
+    obs?.tool?.script !== measureScriptRel ||
     !existsSync(script) ||
     obs.tool.scriptSha256 !== sha256(readFileSync(script))
   ) {
-    errors.push(`the observation was not made by ${MEASURE_SCRIPT_REL} as committed: re-measure`);
+    errors.push(`the observation was not made by ${measureScriptRel} as committed: re-measure`);
   }
   const lockBytes = readFileSync(resolve(repoRoot, HOST_LOCK_REL));
   // The lockfile it measured, or the one a recorded host revision revised: each crate it read is still checked below
@@ -693,7 +709,11 @@ export function deriveProvingAvailability(input: {
   /** The judged proof-exercise evidence (scripts/lib/sp1-proof-exercise.ts), its history included; null only for a
    * repository without a designation. */
   exercise: ExerciseEvidence | null;
+  /** Where this designation's evidence lives; absent: the first designation's paths. */
+  scope?: AvailabilityScope;
 }): ProvingAvailabilityRecord {
+  const archivesDir = input.scope?.archivesDir ?? PROVING_ARCHIVES_DIR;
+  const exercisesDir = input.scope?.exercisesDir ?? PROOF_EXERCISES_DIR;
   const obs = input.observation;
   const s = obs.source;
   const v = s.circuitVersion;
@@ -759,7 +779,7 @@ export function deriveProvingAvailability(input: {
         ? `a copy is present on ${obs.host} at ${obs.local.groth16Dir}, but WalletWall has neither archived nor verified it`
         : `the circuit ${v} Groth16 artifacts are absent on ${obs.host}: ${obs.local.groth16Dir} does not exist${obs.local.circuitsRootPresent ? "" : `, nor does ${obs.local.circuitsRoot}`}`,
       ...(record === null
-        ? [`no WalletWall archive of them is recorded (${PROVING_ARCHIVES_DIR} holds no record)`]
+        ? [`no WalletWall archive of them is recorded (${archivesDir} holds no record)`]
         : [
             `WalletWall archived ${record.archive.file}: ${record.archive.bytes} bytes, sha256 ${record.archive.sha256}, acquired independently on ${record.acquisitions.map((a) => a.host).join(" and ")} (both measured the same bytes), inspected member by member by the SP1-PA2A tooling (${record.members.length} members; ${record.metadata.length} AppleDouble entries ignored), mirrored at ${record.mirrors.length} WalletWall-controlled locations each recorded with that sha256, with the gnark image pinned by digest ${record.gnark.digest}; the record is ${input.archiveRecords[0]}, derived from the committed acquisition observations`,
             ...(exercised.length === 0
@@ -837,9 +857,9 @@ export function deriveProvingAvailability(input: {
     local: { host: obs.host, ...obs.local, gnarkImages: obs.gnark.localImages },
     archives:
       record === null
-        ? { dir: PROVING_ARCHIVES_DIR, records: input.archiveRecords.length }
+        ? { dir: archivesDir, records: input.archiveRecords.length }
         : {
-            dir: PROVING_ARCHIVES_DIR,
+            dir: archivesDir,
             records: input.archiveRecords.length,
             accepted: {
               record: input.archiveRecords[0],
@@ -853,9 +873,9 @@ export function deriveProvingAvailability(input: {
           },
     exercises:
       exercised.length === 0
-        ? { dir: PROOF_EXERCISES_DIR, records: input.exerciseRecords.length }
+        ? { dir: exercisesDir, records: input.exerciseRecords.length }
         : {
-            dir: PROOF_EXERCISES_DIR,
+            dir: exercisesDir,
             records: input.exerciseRecords.length,
             accepted: exercised.map(availabilityExerciseOf),
           },
@@ -916,7 +936,10 @@ export function deriveProvingAvailability(input: {
                 : []),
               `the Groth16 trusted setup behind the ${v} key: an upstream assumption the designated verifier inherits, which archiving does not change; the verifying-key equality is integrity and compatibility, never soundness`,
             ],
-    observation: { path: PROVING_ARTIFACTS_OBSERVATION_REL, sha256: input.observationSha256 },
+    observation: {
+      path: input.scope?.observationRel ?? PROVING_ARTIFACTS_OBSERVATION_REL,
+      sha256: input.observationSha256,
+    },
   };
 }
 

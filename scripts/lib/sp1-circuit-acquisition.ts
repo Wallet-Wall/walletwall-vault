@@ -464,6 +464,12 @@ export interface AcquisitionExpectations {
   census: CensusFacts;
   /** sha256 of the committed measurement scripts (null when a script is absent: then nothing binds). */
   scripts: { acquisition: string | null; mirror: string | null };
+  /**
+   * The repository paths the observations must name as their tool. Absent: the PA2B scripts, which d1's committed
+   * observations are bound to byte for byte and which therefore never change. A designation-scoped acceptance names
+   * its own scripts (scripts/lib/sp1-archive-acceptance.ts).
+   */
+  scriptRels?: { acquisition: string; mirror: string };
 }
 
 const EXPECTED_DIRECTORIES: readonly string[] = [];
@@ -544,15 +550,18 @@ export function acquisitionObservationErrors(
   if (o.schema !== ACQUISITION_SCHEMA) no("OBSERVATION_SCHEMA", `${where} must be ${ACQUISITION_SCHEMA}`);
   if (!HOST_LABEL.test(String(o.host))) no("OBSERVATION_HOST", `${where}.host is not a host label`);
   if (!UTC.test(String(o.measuredAtUtc))) no("OBSERVATION_FIELD", `${where}.measuredAtUtc`);
+  const acquisitionScript = expect.scriptRels?.acquisition ?? ACQUISITION_SCRIPT_REL;
   if (
     !exactly(o.tool, OBSERVATION_FIELDS.tool, `${where}.tool`, "OBSERVATION_SHAPE", no) ||
-    o.tool.script !== ACQUISITION_SCRIPT_REL ||
+    o.tool.script !== acquisitionScript ||
     expect.scripts.acquisition === null ||
     o.tool.scriptSha256 !== expect.scripts.acquisition
   ) {
-    no("TOOL_NOT_BOUND", `${where} was not made by ${ACQUISITION_SCRIPT_REL} as committed: re-measure`);
+    no("TOOL_NOT_BOUND", `${where} was not made by ${acquisitionScript} as committed: re-measure`);
   }
-  if (!same(o.anchor, expect.anchor)) no("ANCHOR_MISMATCH", `${where} measured against another anchor than d1's`);
+  if (!same(o.anchor, expect.anchor)) {
+    no("ANCHOR_MISMATCH", `${where} measured against another anchor than ${expect.anchor.designation}'s`);
+  }
   const a = o.archive;
   if (
     !exactly(a, OBSERVATION_FIELDS.archive, `${where}.archive`, "OBSERVATION_SHAPE", no) ||
@@ -733,6 +742,7 @@ export function mirrorObservationErrors(
   i: number,
   archive: { bytes: number; sha256: string; upstreamHost: string },
   scriptSha256: string | null,
+  scriptRel: string = MIRROR_SCRIPT_REL,
 ): { reason: string; detail: string }[] {
   const out: { reason: string; detail: string }[] = [];
   const no = (reason: string, detail: string) => out.push({ reason, detail });
@@ -744,11 +754,11 @@ export function mirrorObservationErrors(
   if (!UTC.test(String(m.measuredAtUtc))) no("MIRROR_FIELD", `${where}.measuredAtUtc`);
   if (
     !exactly(m.tool, OBSERVATION_FIELDS.tool, `${where}.tool`, "MIRROR_SHAPE", no) ||
-    m.tool.script !== MIRROR_SCRIPT_REL ||
+    m.tool.script !== scriptRel ||
     scriptSha256 === null ||
     m.tool.scriptSha256 !== scriptSha256
   ) {
-    no("TOOL_NOT_BOUND", `${where} was not made by ${MIRROR_SCRIPT_REL} as committed: re-measure`);
+    no("TOOL_NOT_BOUND", `${where} was not made by ${scriptRel} as committed: re-measure`);
   }
   const identity = isText(m.location) ? mirrorIdentity(m.location) : null;
   if (identity === null) {
@@ -952,7 +962,9 @@ export function acquisitionErrors(
       `${mirrors.length} mirror observation(s); at least ${MIN_MIRRORS} WalletWall-controlled locations are required`,
     );
   }
-  mirrors.forEach((m, i) => out.push(...mirrorObservationErrors(m, i, archive, expect.scripts.mirror)));
+  mirrors.forEach((m, i) =>
+    out.push(...mirrorObservationErrors(m, i, archive, expect.scripts.mirror, expect.scriptRels?.mirror)),
+  );
   // Distinct objects, not distinct spellings: the canonical identity of each location (its re-read was held to the
   // same identity above), so one object under two addressing styles, spellings or versions is one mirror.
   const seen = new Map<string, number>();

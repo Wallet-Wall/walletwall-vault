@@ -47,6 +47,7 @@ import { MAIN_RULESET_OBSERVATION_REL } from "../scripts/lib/main-ruleset";
 import type { Provider } from "ethers";
 import { planWrapperDeployment } from "../scripts/lib/zk-verifier-deployment";
 import { skipWhenInstrumented } from "./helpers/instrumented";
+import { LEGACY_ROOT } from "./helpers/sp1History";
 
 describe("SP1 implementation lane — the implementation receipt", function () {
   this.timeout(300_000);
@@ -56,7 +57,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
   before(async function () {
     // What the validator derives the committed receipt from: its historical base, judged where its lane wrote it,
     // with this tree bound to the receipt's integrated subject (never HEAD's history, which now holds the merge).
-    inputs = await readBoundReceiptInputs(".");
+    inputs = await readBoundReceiptInputs(LEGACY_ROOT);
   });
 
   const perturbed = (change: (i: ImplReceiptInputs) => void) => {
@@ -67,7 +68,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
 
   it("the committed receipt is exactly what the repository derives; an edited value is refused", async function () {
     skipWhenInstrumented(this);
-    expect(await implReceiptErrors(".")).to.deep.equal([]);
+    expect(await implReceiptErrors(LEGACY_ROOT)).to.deep.equal([]);
     const derived = deriveImplReceipt(inputs);
     const edited = structuredClone(derived);
     edited.statuses.PROVING_AVAILABILITY.value = "ESTABLISHED";
@@ -88,7 +89,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
 
   it("derives the values the evidence supports", function () {
     skipWhenInstrumented(this);
-    const d1 = readDesignations(".")[0];
+    const d1 = readDesignations(LEGACY_ROOT)[0];
     const s = deriveImplReceipt(inputs).statuses;
     expect(s.SP1_DIRECT_VERIFIER_PIN.value).to.equal("CONSTRUCTOR_CODE_HASH_PIN");
     expect(s.SP1_VERIFIER_RUNTIME_HASH.value).to.equal(d1.verifier.runtimeCodeKeccak);
@@ -153,7 +154,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
   });
 
   it("reads the pin and F-1 from the compiler's AST: another stored target, or a narrowed block.chainid, is seen", function () {
-    const { abi, contract } = compiledWrapper(".");
+    const { abi, contract } = compiledWrapper(LEGACY_ROOT);
     const plain = wrapperAstFacts(contract, abi);
     expect([plain.constructorPinsCodehash, plain.chainIdNarrowings]).to.deep.equal([true, 0]);
     // The constructor still checks the target's code hash, but stores another value as SP1_VERIFIER.
@@ -401,8 +402,8 @@ describe("SP1 implementation lane — the implementation receipt", function () {
   });
 
   it("the probes run the lane's own decision functions, each refusal paired with its positive control", function () {
-    const ds = readDesignations(".");
-    const builds = readWrapperBuilds(".");
+    const ds = readDesignations(LEGACY_ROOT);
+    const builds = readWrapperBuilds(LEGACY_ROOT);
     const overrides = probeOverrides(planWrapperDeployment, ds, builds);
     expect(overrides).to.have.length(3 * SUPPORTED_DEPLOYMENT_CHAINS.length);
     for (const p of overrides) expect(p, p.probe).to.deep.include({ controlAccepted: true, attackRefused: true });
@@ -448,7 +449,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
   });
 
   it("reads the same facts from an instrumented AST: coverage probes are discounted, a look-alike call is not", function () {
-    const { abi, contract } = compiledWrapper(".");
+    const { abi, contract } = compiledWrapper(LEGACY_ROOT);
     const plain = wrapperAstFacts(contract, abi);
     const probe = (base = "__NomicFoundationCoverage") => ({
       nodeType: "ExpressionStatement",
@@ -498,7 +499,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
       r.stopConditions.filter((c) => c.triggered).map((c) => c.id);
 
     it("the committed binding names #219's merge commit, the head it merged and the receipt's historical base, kept apart", function () {
-      const { errors, record } = receiptIntegrationErrors(".", IMPL_RECEIPT_REL);
+      const { errors, record } = receiptIntegrationErrors(LEGACY_ROOT, IMPL_RECEIPT_REL);
       expect(errors).to.deep.equal([]);
       expect(record).to.deep.include({
         historicalReceipt: {
@@ -550,7 +551,7 @@ describe("SP1 implementation lane — the implementation receipt", function () {
       for (const base of [MERGE, mergeBase]) {
         let refusal = "";
         try {
-          await readImplReceiptInputs(".", base);
+          await readImplReceiptInputs(LEGACY_ROOT, base);
         } catch (error) {
           refusal = (error as Error).message;
         }

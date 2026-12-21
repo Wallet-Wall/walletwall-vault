@@ -116,6 +116,7 @@ import {
   type WrapperBuild,
 } from "./sp1-wrapper-build";
 import { planWrapperDeployment, type PlanInput } from "./zk-verifier-deployment";
+import { firstDesignationAuthorization } from "./sp1-operational";
 
 export const IMPL_RECEIPT_REL = "evidence/zk/sp1-impl/implementation-receipt.json";
 export const IMPL_RECEIPT_SCHEMA = "walletwall.sp1-impl-receipt.v1";
@@ -563,6 +564,8 @@ const planInput = (
   env: { HALT_PRINCIPAL_ADDRESS: PROBE.haltPrincipal, ...env },
   deployer: PROBE.deployer,
   designations,
+  // The probes exercise the planner over the set they are given; a successor among it is refused as it is live.
+  authorization: firstDesignationAuthorization(designations),
   builds,
   currentBuildErrors: [],
   registry,

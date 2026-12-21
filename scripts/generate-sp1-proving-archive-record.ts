@@ -28,11 +28,19 @@ import { archiveRecordErrors } from "./lib/sp1-circuit-archive";
 import { committedProductionAnchor } from "./lib/sp1-circuit-tooling";
 import { PROVING_ARTIFACTS_OBSERVATION_REL } from "./lib/sp1-proving-availability";
 import { runScript } from "./lib/run-script";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 import { createEvidenceOutputDirectory, writeNewFiles } from "./lib/write-once";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 
 runScript(async () => {
+  // Under a successor designation the PA2B record is history: replayed where it was true, never the successor's
+  // (a successor is accepted by its own record: npm run validate:sp1-archive-acceptance).
+  if (process.argv.includes("--validate")) {
+    if (await checkSupersededGate(REPO, "archive-record", "the PA2B production archive record")) return;
+  } else {
+    refuseGenerationUnderSuccessor(REPO, "the PA2B production archive record");
+  }
   const anchor = committedProductionAnchor(REPO);
   const artifacts = JSON.parse(readFileSync(resolve(REPO, PROVING_ARTIFACTS_OBSERVATION_REL), "utf8"));
   const input = { anchor, gnarkImage: String(artifacts?.source?.gnarkImage) };

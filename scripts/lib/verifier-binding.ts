@@ -18,9 +18,10 @@
  *      identities), at any wrapper in the WalletWall registry for the chain (state read live), or anywhere the
  *      registry records a halt of it, on ANY chain. On any chain where the local override does not apply it must
  *      also be registered, be the only ACTIVE registered wrapper of its identity (so one halt call reaches every
- *      consumer), match a designation (evidence/zk/sp1/designations/: the first, or a successor), and, off a local
- *      chain, its SP1 verifier must run the very code its build pins (a wrapper whose constructor pin was bypassed
- *      is never bound).
+ *      consumer), match a designation authorized for operational use (scripts/lib/sp1-operational.ts: the first, or
+ *      a successor whose own evidence qualifies it), and, off a local chain, its SP1 verifier must run the very code
+ *      its build pins (a wrapper whose constructor pin was bypassed is never bound). An identity that is a recognized
+ *      designation without that authorization is refused on every chain, the local test override included.
  *
  * The registry (evidence/zk/sp1-td2/wrapper-registry.json, a v2 fact log) must agree with the chain: a registered
  * wrapper must run the build its registration records (R2-3: judged against its own build, never today's), a halt
@@ -44,7 +45,14 @@ import { resolve } from "node:path";
 import { AbiCoder, getAddress, id, keccak256, type Provider } from "ethers";
 
 import { isExecutionFailure } from "./rpc-answer";
-import { readDesignations as readProgramDesignations } from "./sp1-designation";
+import { readDesignations as readProgramDesignations, type ProgramDesignation } from "./sp1-designation";
+import {
+  isAuthorized,
+  judgedOperationalAuthorization,
+  operationalAuthorization,
+  standingOf,
+  type OperationalAuthorization,
+} from "./sp1-operational";
 import {
   REGISTRY_REL,
   REGISTRY_SCHEMA,
@@ -136,6 +144,12 @@ export interface BindingRequest {
   targetIdentityRecordedHalted: boolean;
   scope: HaltScope;
   designations: Designation[];
+  /**
+   * Recognized designations that are not authorized for operational use, each with why: an identity of one of them is
+   * refused on every chain, the local test override included. Required: the override admits undesignated identities,
+   * so without this list nothing would stop a refused designation's identity there.
+   */
+  unauthorized: UnauthorizedDesignation[];
   /** Every WalletWall wrapper registered for this chain, profiled live. */
   registered: VerifierProfile[];
   /** The WalletWall registry's facts, every chain's: registrations, their builds, and the recorded halts. */
@@ -167,17 +181,41 @@ export function readHaltScope(repoRoot = "."): HaltScope {
   return effectiveHaltScope(scope, admitted);
 }
 
+/** A recognized designation the binding gate never accepts, and why. */
+export interface UnauthorizedDesignation extends Designation {
+  refusals: string[];
+}
+
+const asDesignation = (d: ProgramDesignation): Designation => ({
+  source: d.id,
+  sp1VerifierCodeKeccak: d.verifier.runtimeCodeKeccak,
+  sp1VerifierCodeKeccakByChain: Object.fromEntries(d.verifier.measuredChains.map((c) => [c.chainId, c.codeKeccak])),
+  programVKey: d.programVKey,
+});
+
 /**
- * The designations (evidence/zk/sp1/designations/, generated from evidence): each one's SP1 verifier runtime code
- * hash (and per measured chain) and PROGRAM_VKEY. The first is SP1-TD1's; successors follow.
+ * The designations the binding gate accepts: each committed designation (evidence/zk/sp1/designations/, generated
+ * from evidence) that is authorized for operational use (scripts/lib/sp1-operational.ts), with its SP1 verifier
+ * runtime code hash (and per measured chain) and PROGRAM_VKEY. The first is SP1-TD1's; a successor follows only once
+ * its own evidence authorizes it. Being committed is recognition, never acceptance here.
  */
-export function readDesignations(repoRoot = "."): Designation[] {
-  return readProgramDesignations(repoRoot).map((d) => ({
-    source: d.id,
-    sp1VerifierCodeKeccak: d.verifier.runtimeCodeKeccak,
-    sp1VerifierCodeKeccakByChain: Object.fromEntries(d.verifier.measuredChains.map((c) => [c.chainId, c.codeKeccak])),
-    programVKey: d.programVKey,
-  }));
+export function readDesignations(
+  repoRoot = ".",
+  a: OperationalAuthorization = operationalAuthorization(repoRoot),
+): Designation[] {
+  return readProgramDesignations(repoRoot)
+    .filter((d) => isAuthorized(a, d.id))
+    .map(asDesignation);
+}
+
+/** The committed designations the binding gate never accepts, each with why (recognized, not authorized). */
+export function readUnauthorizedDesignations(
+  repoRoot = ".",
+  a: OperationalAuthorization = operationalAuthorization(repoRoot),
+): UnauthorizedDesignation[] {
+  return readProgramDesignations(repoRoot)
+    .filter((d) => !isAuthorized(a, d.id))
+    .map((d) => ({ ...asDesignation(d), refusals: standingOf(a, d.id).refusals }));
 }
 
 /** Problems with a wrapper registry document by its own rules; empty means well formed. */
@@ -409,6 +447,18 @@ export function bindingRefusals(req: BindingRequest): string[] {
     }
   }
 
+  // A recognized designation without operational authorization is never a target, on any chain: the local test
+  // override below admits mock and undesignated identities, never one the designation process has refused.
+  const sameIdentity = (d: Designation) =>
+    (d.sp1VerifierCodeKeccakByChain[req.chainId.toString()] ?? d.sp1VerifierCodeKeccak) === t.sp1VerifierCodeKeccak &&
+    d.programVKey === t.programVKey;
+  for (const d of req.unauthorized.filter(sameIdentity)) {
+    refusals.push(
+      `${t.address}'s identity is designation ${d.source}'s, which is recognized but not authorized for operational use ` +
+        `(${d.refusals.join("; ")}): it is never a deployment or recovery target`,
+    );
+  }
+
   // Registration and designation: no override off a local chain.
   if (req.allowMockSp1 && local) return refusals;
   if (!req.registered.some((r) => r.address === t.address)) {
@@ -423,12 +473,8 @@ export function bindingRefusals(req: BindingRequest): string[] {
         `one halt call must reach every consumer`,
     );
   }
-  const designated = req.designations.some(
-    (d) =>
-      (d.sp1VerifierCodeKeccakByChain[req.chainId.toString()] ?? d.sp1VerifierCodeKeccak) === t.sp1VerifierCodeKeccak &&
-      d.programVKey === t.programVKey,
-  );
-  if (!designated) {
+  const designated = req.designations.some(sameIdentity);
+  if (!designated && !req.unauthorized.some(sameIdentity)) {
     refusals.push(
       `${t.address}'s identity (SP1 verifier code ${String(t.sp1VerifierCodeKeccak)}, PROGRAM_VKEY ${String(t.programVKey)}) ` +
         `matches no designation (${req.designations.map((d) => d.source).join(", ")}): a recovery identity needs a ` +
@@ -466,10 +512,31 @@ export function assertBindable(req: BindingRequest): void {
 export interface GateOptions {
   allowMockSp1: boolean;
   repoRoot?: string;
-  /** Designations to accept; the committed ones by default. A successor designation is the designation process's. */
+  /**
+   * Designations to accept; by default the committed ones authorized for operational use. A successor designation is
+   * the designation process's, and its authorization is its own evidence's.
+   */
   designations?: Designation[];
+  /** Recognized designations never to accept; by default the committed ones without operational authorization. */
+  unauthorized?: UnauthorizedDesignation[];
+  /**
+   * The operational authorization the defaults above are read with; by default the repository's, each successor's
+   * claim judged with judgeSuccessor (scripts/lib/sp1-successor-judge.ts).
+   */
+  authorization?: OperationalAuthorization;
   /** The registry's facts; the committed registry by default. */
   registry?: RegistryDoc;
+}
+
+/**
+ * The authorization the gate reads with: the caller's, or the repository's, each successor's claim judged against its
+ * evidence. The judge is loaded at call time: it imports the evidence modules, which a static import from this module
+ * would turn into an import cycle.
+ */
+async function authorizationOf(options: GateOptions): Promise<OperationalAuthorization> {
+  if (options.authorization) return options.authorization;
+  const { judgeSuccessor } = await import("./sp1-successor-judge");
+  return judgedOperationalAuthorization(options.repoRoot ?? ".", judgeSuccessor);
 }
 
 async function context(provider: Provider, options: GateOptions) {
@@ -482,6 +549,7 @@ async function context(provider: Provider, options: GateOptions) {
   if (malformed.length > 0) throw new Error(`malformed ${WRAPPER_REGISTRY_REL}:\n - ${malformed.join("\n - ")}`);
   const addresses = registryState(registry).registeredOn(chainId.toString());
   const registered = await Promise.all(addresses.map((a) => profileVerifier(provider, a, builds, blockTag)));
+  const authorization = await authorizationOf(options);
   return {
     chainId,
     blockTag,
@@ -489,7 +557,8 @@ async function context(provider: Provider, options: GateOptions) {
     registry,
     registered,
     scope: readHaltScope(options.repoRoot),
-    designations: options.designations ?? readDesignations(options.repoRoot),
+    designations: options.designations ?? readDesignations(options.repoRoot, authorization),
+    unauthorized: options.unauthorized ?? readUnauthorizedDesignations(options.repoRoot, authorization),
   };
 }
 
@@ -514,6 +583,7 @@ export async function checkDeploymentBinding(
     targetIdentityRecordedHalted: false,
     scope: ctx.scope,
     designations: ctx.designations,
+    unauthorized: ctx.unauthorized,
     registered: ctx.registered,
     registry: ctx.registry,
   });
@@ -574,6 +644,7 @@ export async function checkRotationBinding(
     targetIdentityRecordedHalted: recorded,
     scope: ctx.scope,
     designations: ctx.designations,
+    unauthorized: ctx.unauthorized,
     registered: ctx.registered,
     registry: ctx.registry,
   });

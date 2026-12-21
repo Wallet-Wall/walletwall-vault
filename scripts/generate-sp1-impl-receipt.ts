@@ -44,13 +44,17 @@ import {
   gitObjects,
   serializeReceiptIntegration,
 } from "./lib/sp1-impl-receipt-integration";
+import { checkSupersededGate, refuseGenerationUnderSuccessor } from "./lib/sp1-history-replay";
 
 async function main() {
   if (process.argv.includes("--validate")) {
+    // Under a successor designation the receipt is history: replayed where it was true, never the successor's.
+    if (await checkSupersededGate(".", "impl-receipt", IMPL_RECEIPT_REL)) return;
     const errors = await implReceiptErrors(".");
     if (errors.length > 0) throw new Error(`the implementation receipt is invalid:\n - ${errors.join("\n - ")}`);
     console.log(`OK: ${IMPL_RECEIPT_REL} is what the repository derives, bound to its integrated subject.`);
   } else if (process.argv.includes("--supersession")) {
+    refuseGenerationUnderSuccessor(".", IMPL_SUPERSESSION_REL);
     const arg = (name: string) => {
       const i = process.argv.indexOf(name);
       const v = i === -1 ? undefined : process.argv[i + 1];
@@ -77,6 +81,7 @@ async function main() {
       `${IMPL_SUPERSESSION_REL}: the receipt is superseded at ${supersession.historicalSubject} for ${supersession.supersedes.join(", ")}`,
     );
   } else if (process.argv.includes("--integration")) {
+    refuseGenerationUnderSuccessor(".", IMPL_RECEIPT_INTEGRATION_REL);
     const binding = deriveReceiptIntegration(".", IMPL_RECEIPT_REL);
     rewriteEvidenceFile(resolve(IMPL_RECEIPT_INTEGRATION_REL), serializeReceiptIntegration(binding), process.cwd());
     console.log(
@@ -84,6 +89,7 @@ async function main() {
         `${binding.integratedSubject.commit}, historical lane base ${binding.historicalReceipt.historicalLaneBase}`,
     );
   } else {
+    refuseGenerationUnderSuccessor(".", IMPL_RECEIPT_REL);
     const at = process.argv.indexOf("--base");
     const base =
       at !== -1 ? String(process.argv[at + 1]) : gitObjects(".", ["merge-base", "HEAD", MAIN_REF]).toString().trim();

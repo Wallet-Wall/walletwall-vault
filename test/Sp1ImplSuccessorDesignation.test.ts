@@ -24,12 +24,13 @@ import {
   designationSetErrors,
   identityOf,
   readDesignations,
+  readDesignationBundles,
   serializeDesignation,
   type DesignationEvidenceBundle,
   type ProgramDesignation,
 } from "../scripts/lib/sp1-designation";
 import { designatedSourceManifest } from "../scripts/lib/sp1-host-revision";
-import { sourceManifestDigest } from "../scripts/lib/sp1-p1-stop-receipt";
+import { sourceManifestDigest, workingTreeSourceManifest } from "../scripts/lib/sp1-p1-stop-receipt";
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const word = (byte: string) => "0x" + byte.repeat(32);
@@ -79,8 +80,28 @@ describe("SP1 implementation lane — successor designations", function () {
   let d1: ProgramDesignation;
 
   before(function () {
-    set = readDesignations(".");
-    d1 = set[0];
+    // The synthetic d1 -> d2 cases start from the original predecessor.
+    d1 = readDesignations(".")[0];
+    set = [d1];
+  });
+
+  it("binds the committed successor to the two-host rebuild, its recomputed key and the original verifier", function () {
+    const actual = readDesignations(".");
+    const bundles = readDesignationBundles(".", actual);
+    expect(designationSetErrors(actual)).to.deep.equal([]);
+    expect(successorDriftErrors(actual, bundles)).to.deep.equal([]);
+    const d2 = actual[1];
+    expect(d2.id).to.equal("mldsa65-withdrawal-d2");
+    expect(d2.predecessor).to.deep.equal({ id: d1.id, identity: d1.identity });
+    expect(d2.verifier).to.deep.equal(d1.verifier);
+    expect(d2.elf.sha256).to.equal("7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a");
+    expect(d2.programVKey).to.equal("0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7");
+    expect(d2.hosts).to.deep.equal(["github-ubuntu-22.04", "github-ubuntu-24.04"]);
+    expect(d2.vkeyRecomputed.agreeing).to.equal(2);
+    expect(d2.subject.sourceManifestSha256).to.equal(sourceManifestDigest(workingTreeSourceManifest(".")));
+    expect(() => deriveSuccessorDesignation(bundles[d2.id]!, actual)).to.throw(
+      /already designated by mldsa65-withdrawal-d2/,
+    );
   });
 
   it("a genuinely new identity is designated next, naming its predecessor and why, and earlier files are untouched", function () {
