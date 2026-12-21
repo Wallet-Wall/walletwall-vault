@@ -3715,7 +3715,7 @@
       "source": "prototype/vnext-kernel/generation-2-pq-spend-closure/contracts/VaultPqSpendClosurePrototype.sol",
       "sourceSha256": "02213f8324aa4967029c3e0176deb66820e0cf8a84b7d178825c6cc53375a79e",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
-      "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts has its own isolated build and no CI job runs it",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-spend-closure/test/Gen2PqSpendClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
       "verifierClass": "ZKNOX_dilithium65",
       "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
       "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
@@ -3765,7 +3765,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -3782,7 +3782,9 @@
         "postQuantumSignatureVerified": [],
         "noVerifierReached": [
           "constructor"
-        ]
+        ],
+        "refusalsUnderUnreviewedCheck": [],
+        "classicalRefusals": []
       }
     },
     {
@@ -3792,7 +3794,7 @@
       "source": "prototype/vnext-kernel/generation-2-pq-credential-closure/contracts/VaultPqCredentialClosurePrototype.sol",
       "sourceSha256": "1cd8eac1c94d6d9d2c6cd0cfcac7da986be792e21c3715a9adbdb836fd9303cc",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
-      "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts has its own isolated build and no CI job runs it",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-credential-closure/test/Gen2PqCredentialClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
       "verifierClass": "ZKNOX_dilithium65",
       "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
       "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
@@ -3842,7 +3844,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -3869,7 +3871,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -3887,7 +3889,9 @@
         "postQuantumSignatureVerified": [],
         "noVerifierReached": [
           "constructor"
-        ]
+        ],
+        "refusalsUnderUnreviewedCheck": [],
+        "classicalRefusals": []
       }
     },
     {
@@ -3897,7 +3901,7 @@
       "source": "prototype/vnext-kernel/generation-2-pq-guardian-closure/contracts/VaultPqGuardianClosurePrototype.sol",
       "sourceSha256": "16be780594ccba8246db929a59cd2b1443427b5b8d7ec471b787b911fe58885a",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
-      "ciCoverage": "none: prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts has its own isolated build and no CI job runs it",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-guardian-closure/test/Gen2PqGuardianClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
       "verifierClass": "ZKNOX_dilithium65",
       "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
       "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
@@ -3948,7 +3952,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -3977,7 +3981,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -4004,7 +4008,7 @@
           ],
           "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
           "reasons": [
-            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: its verify reaches nothing"
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
           ],
           "enforcement": "IMPLEMENTED_AND_EXECUTED",
           "executed": {
@@ -4023,6 +4027,241 @@
         "postQuantumSignatureVerified": [],
         "noVerifierReached": [
           "constructor"
+        ],
+        "refusalsUnderUnreviewedCheck": [],
+        "classicalRefusals": []
+      }
+    },
+    {
+      "id": "gen2-pq-recovery-closure",
+      "title": "Post-quantum delayed recovery closure",
+      "contract": "VaultPqDelayedRecoveryClosurePrototype",
+      "source": "prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol",
+      "sourceSha256": "e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245",
+      "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
+      "verifierClass": "ZKNOX_dilithium65",
+      "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+      "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
+      "rows": [
+        {
+          "function": "cancelRecovery",
+          "signature": "cancelRecovery(uint256,uint64,bytes)",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "cancelNonce",
+            "challengesUsed",
+            "classicalCancellationSecondsUsed",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "cancelRecoveryByQuorum",
+          "signature": "cancelRecoveryByQuorum(uint256,uint64,uint8[2],bytes[4])",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianNonce",
+            "recovery"
+          ],
+          "coverage": "REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two seats with both factors each withdraw the request, and it costs the credential none of its count"
+          }
+        },
+        {
+          "function": "constructor",
+          "signature": "constructor(address,address,address,bytes,address[3],bytes[3],uint64,uint64,uint32)",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [],
+          "stateEffects": [
+            "asset",
+            "challengeLimit",
+            "credential",
+            "guardians",
+            "pqVerifier",
+            "pqVerifierCodeHash",
+            "recoveryDelay",
+            "recoveryExpiry"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "executeRecovery",
+          "signature": "executeRecovery(bytes,bytes)",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "challengesUsed",
+            "classicalCancellationSecondsUsed",
+            "credential",
+            "credentialGeneration",
+            "recovery"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the incoming post-quantum check",
+            "validAccepted": "after the delay, on the incoming credential's proof of possession with both factors: the credential is replaced, its generation advances, and the recovered credential spends"
+          }
+        },
+        {
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(address,bytes,uint256,uint64,uint8[2],bytes[4])",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianNonce",
+            "recovery"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two guardian seats with both factors each record a request: nobody's authority changes, and it is executable only after the delay"
+          }
+        },
+        {
+          "function": "rotateGuardians",
+          "signature": "rotateGuardians(address[3],bytes[3],uint256,uint64,uint8[2],bytes[10])",
+          "pathClass": "ROSTER_REPLACEMENT",
+          "kind": "SUFFICIENT",
+          "section2": "Guardian roster replacement",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianGeneration",
+            "guardianNonce",
+            "guardians"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "rotateGuardians: every ECDSA signature valid and NO approving ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, and the superseded roster can neither initiate nor withdraw"
+          }
+        },
+        {
+          "function": "spend",
+          "signature": "spend(address,uint256,uint256,uint64,bytes,bytes)",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqBy"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "spendNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+            "validAccepted": "spend: both factors of the credential over the whole message move the asset"
+          }
+        }
+      ],
+      "summary": {
+        "authorityPaths": 7,
+        "experimentalPostQuantumCheckUnreviewed": [
+          "spend",
+          "initiateRecovery",
+          "executeRecovery",
+          "rotateGuardians"
+        ],
+        "postQuantumSignatureVerified": [],
+        "noVerifierReached": [
+          "constructor",
+          "cancelRecovery"
+        ],
+        "refusalsUnderUnreviewedCheck": [
+          "cancelRecoveryByQuorum"
+        ],
+        "classicalRefusals": [
+          {
+            "function": "cancelRecovery",
+            "bound": "counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected"
+          }
         ]
       }
     }
@@ -4031,7 +4270,7 @@
     "subjects": 4,
     "authorityPaths": 59,
     "postQuantumSignatureVerified": 0,
-    "experimentalClosurePathsWithUnreviewedCheck": 6
+    "experimentalClosurePathsWithUnreviewedCheck": 10
   },
   "doesNotEstablish": [
     "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",

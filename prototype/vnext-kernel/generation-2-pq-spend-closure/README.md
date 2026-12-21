@@ -158,5 +158,7 @@ In the order the matrix gives, asset-moving first:
 npx hardhat --config prototype/vnext-kernel/generation-2-pq-spend-closure/hardhat.config.ts test
 ```
 
-This suite has its own isolated build and is **not run by any CI job**, like the verifier spike it depends on. It
-needs solc 0.8.30 for the vendored verifier and solc 0.8.24 for the closure.
+This suite has its own isolated build. The "Experimental PQ Closures" job of the vNext Kernel workflow runs it,
+with the verifier spike it depends on, through `generation-2-pq-coverage/run-closure-suites.ts`. That is regression
+coverage of an experimental prototype: not review, not assurance, and no admission row reads it. It needs solc
+0.8.30 for the vendored verifier and solc 0.8.24 for the closure.

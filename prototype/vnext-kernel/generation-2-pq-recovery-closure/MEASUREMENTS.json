@@ -1,0 +1,48 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-recovery-closure/measurements.v1",
+  "experimentalParameters": {
+    "_WARNING": "Constructor arguments of this deployment, read from the admission candidate's source for a like-for-like comparison. Not admitted parameters, and not the requirement's cumulative bound, which no decision has selected.",
+    "recoveryDelaySeconds": 604800,
+    "recoveryExpirySeconds": 1209600,
+    "challengeLimit": 2,
+    "derivedClassicalCancellationSecondsBound": 3628800
+  },
+  "roster": {
+    "seats": 3,
+    "threshold": 2
+  },
+  "initiateRecovery": {
+    "mlDsa65VerificationsPerCall": 2,
+    "gasUsed": 3931179,
+    "leastGasLimitThatCompletes": 3931179,
+    "calldataBytes": 7428
+  },
+  "executeRecovery": {
+    "mlDsa65VerificationsPerCall": 1,
+    "gasUsed": 1880339,
+    "leastGasLimitThatCompletes": 1923539,
+    "calldataBytes": 3556
+  },
+  "cancelRecovery": {
+    "mlDsa65VerificationsPerCall": 0,
+    "gasUsed": 98045,
+    "calldataBytes": 228
+  },
+  "cancelRecoveryByQuorum": {
+    "mlDsa65VerificationsPerCall": 2,
+    "gasUsed": 3623089,
+    "calldataBytes": 7268
+  },
+  "rotateGuardians": {
+    "mlDsa65VerificationsPerCall": 5,
+    "gasUsed": 9520230,
+    "calldataBytes": 18436
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCapForTheLargestAct": 7256986,
+    "closureRuntimeBytes": 16037,
+    "eip170CodeSizeLimit": 24576
+  }
+}
