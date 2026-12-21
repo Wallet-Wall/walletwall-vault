@@ -84,6 +84,7 @@ import {
   serializeProvingAvailability,
 } from "../scripts/lib/sp1-proving-availability";
 import { refusalOf, symlinkOrSkip, tempDirs } from "./helpers/circuit-tooling";
+import { LEGACY_ROOT, SUPERSEDED } from "./helpers/sp1History";
 
 const sha256 = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -182,9 +183,9 @@ const srcOf =
   };
 
 /** Whether the committed repository holds an archive record (SP1-PA2B admitted): the state the suites must hold to. */
-const archived = () => archiveRecordsIn(".").length > 0;
+const archived = () => archiveRecordsIn(LEGACY_ROOT).length > 0;
 /** Whether it also holds a proof-exercise record (SP1-PA3B exercised the path): the third state. */
-const exercised = () => exerciseRecordsIn(".").length > 0;
+const exercised = () => exerciseRecordsIn(LEGACY_ROOT).length > 0;
 /** The tooling state the committed evidence derives, and the proving availability that goes with it. */
 const committedState = () =>
   exercised()
@@ -194,6 +195,14 @@ const committedState = () =>
       : "TOOLING_READY_NO_ARTIFACT";
 const committedAvailability = () =>
   exercised() ? "SELF_HOSTED_PATH_EXERCISED" : archived() ? "ARCHIVED_VERIFIED_UNEXERCISED" : "OWNER_DOWNLOAD_REQUIRED";
+
+/**
+ * How the live inspection CLI refuses the synthetic archive. It reads the production anchor of the checkout it lives
+ * in: the first designation's refuses the synthetic key (VK_MISMATCH). Once a successor designation holds the checkout
+ * the production anchor serves no designation at all (the availability record does not name the latest one), so the
+ * CLI refuses before it reads the archive, as the installer and the prove gate do.
+ */
+const INSPECT_REFUSAL = SUPERSEDED ? "do not name one circuit and verifying key" : "VK_MISMATCH";
 
 describe("SP1-PA2A circuit tooling contract", function () {
   const dirs = tempDirs();
@@ -206,7 +215,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
   function copyAsRepo(): string {
     const repo = dirs.make();
     for (const p of ["evidence", "scripts", "test/fixtures", "zkvm/host/Cargo.lock", "zkvm/fixtures", "package.json"]) {
-      cpSync(resolve(p), join(repo, p), { recursive: true });
+      cpSync(resolve(LEGACY_ROOT, p), join(repo, p), { recursive: true });
     }
     const git = (...args: string[]): string => {
       const r = spawnSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: repo, encoding: "utf8" });
@@ -217,7 +226,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
     git("config", "user.email", "test@example.invalid");
     git("config", "user.name", "test");
     git("config", "commit.gpgsign", "false");
-    git("fetch", "-q", resolve("."), "HEAD");
+    git("fetch", "-q", resolve(LEGACY_ROOT), "HEAD");
     git("add", "-A");
     // The index already holds the copied tree, so only HEAD moves (no index rewrite, which Windows sometimes refuses).
     const commit = git("commit-tree", git("write-tree"), "-p", git("rev-parse", "FETCH_HEAD"), "-m", "evidence");
@@ -228,7 +237,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
   describe("the committed state", function () {
     it("validates: the state and the proving availability the committed archive evidence derive", async function () {
       this.timeout(120_000);
-      expect(await toolingErrors(".")).to.deep.equal([]);
+      expect(await toolingErrors(LEGACY_ROOT)).to.deep.equal([]);
       const r = JSON.parse(read(TOOLING_REL).toString("utf8"));
       expect(r.schema).to.equal(TOOLING_SCHEMA);
       // Before SP1-PA2B admits a record: TOOLING_READY_NO_ARTIFACT and OWNER_DOWNLOAD_REQUIRED; after: the archived
@@ -263,7 +272,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       expect(r.acquisition.state).to.equal(r.state === "TOOLING_READY_NO_ARTIFACT" ? "NO_RECORD" : "ACCEPTED");
       expect(r.exercise.state).to.equal(exercised() ? "ACCEPTED" : "NO_RECORD");
       expect(r.exercise.records.map((x: { record: string }) => x.record)).to.deep.equal(
-        exercised() ? exerciseRecordsIn(".") : [],
+        exercised() ? exerciseRecordsIn(LEGACY_ROOT) : [],
       );
       expect(r.exercise).to.not.have.property("record");
       expect(r.exercise.authoritativeDir).to.equal("evidence/zk/sp1-impl/proof-exercises");
@@ -271,17 +280,19 @@ describe("SP1-PA2A circuit tooling contract", function () {
     });
 
     it("leaves proving availability exactly as its own validator derives it, counting exactly the archive records", function () {
-      expect(provingAvailabilityErrors(".")).to.deep.equal([]);
+      expect(provingAvailabilityErrors(LEGACY_ROOT)).to.deep.equal([]);
       const pa = JSON.parse(read(PROVING_AVAILABILITY_REL).toString("utf8"));
       expect(pa.status).to.equal(committedAvailability());
-      expect(pa.archives.records).to.equal(archiveRecordsIn(".").length);
-      expect(pa.exercises.records).to.equal(exerciseRecordsIn(".").length);
+      expect(pa.archives.records).to.equal(archiveRecordsIn(LEGACY_ROOT).length);
+      expect(pa.exercises.records).to.equal(exerciseRecordsIn(LEGACY_ROOT).length);
       expect(pa.selfHostedPath.exercised).to.equal(exercised());
-      if (archived()) expect(pa.archives.accepted.record).to.equal(archiveRecordsIn(".")[0]);
+      if (archived()) expect(pa.archives.accepted.record).to.equal(archiveRecordsIn(LEGACY_ROOT)[0]);
       else expect(pa.archives).to.not.have.property("accepted");
       if (exercised()) {
-        expect(pa.selfHostedPath.witnesses).to.deep.equal(exerciseRecordsIn("."));
-        expect(pa.exercises.accepted.map((a: { record: string }) => a.record)).to.deep.equal(exerciseRecordsIn("."));
+        expect(pa.selfHostedPath.witnesses).to.deep.equal(exerciseRecordsIn(LEGACY_ROOT));
+        expect(pa.exercises.accepted.map((a: { record: string }) => a.record)).to.deep.equal(
+          exerciseRecordsIn(LEGACY_ROOT),
+        );
       } else {
         expect(pa.selfHostedPath).to.not.have.property("witnesses");
         expect(pa.exercises).to.not.have.property("accepted");
@@ -303,7 +314,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       this.timeout(120_000);
       const repo = dirs.make();
       for (const p of ["evidence", "scripts", "test/fixtures", "zkvm/host/Cargo.lock"]) {
-        cpSync(resolve(p), join(repo, p), { recursive: true });
+        cpSync(resolve(LEGACY_ROOT, p), join(repo, p), { recursive: true });
       }
       const pa = JSON.parse(read(PROVING_AVAILABILITY_REL).toString("utf8"));
       // An archived status without an accepted record is a stale or inflated record, never a state.
@@ -448,7 +459,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       this.timeout(120_000);
       const repo = dirs.make();
       for (const p of ["evidence", "scripts", "test/fixtures", "zkvm/host/Cargo.lock"]) {
-        cpSync(resolve(p), join(repo, p), { recursive: true });
+        cpSync(resolve(LEGACY_ROOT, p), join(repo, p), { recursive: true });
       }
       const other = JSON.parse(read(CENSUS_OBSERVATIONS_REL[1]).toString("utf8"));
       other.tar.entries += 1;
@@ -484,7 +495,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
   describe("the production anchor", function () {
     it("is designation d1's circuit, verifier and verifying key", function () {
       const d1 = JSON.parse(read("evidence/zk/sp1/designations/mldsa65-withdrawal-d1.json").toString("utf8"));
-      expect(productionAnchor(".")).to.deep.equal({
+      expect(productionAnchor(LEGACY_ROOT)).to.deep.equal({
         designation: "mldsa65-withdrawal-d1",
         circuitVersion: "v6.1.0",
         programVKey: d1.programVKey,
@@ -525,7 +536,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
 
   describe("no synthetic fixture can become availability evidence", function () {
     it("the production anchor refuses the fixture record, and any record made for the synthetic anchor", function () {
-      const anchor = productionAnchor(".");
+      const anchor = productionAnchor(LEGACY_ROOT);
       const fixture = JSON.parse(read(SAFE_RECORD_REL).toString("utf8"));
       const why = archiveRecordErrors(fixture, anchor).map((e) => e.reason);
       expect(why).to.include("SUBJECT_MISMATCH");
@@ -548,7 +559,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       expect(PROVING_ARCHIVES_DIR.startsWith("evidence/")).to.equal(true);
       for (const rel of [SAFE_ARCHIVE_REL, SAFE_RECORD_REL, SYNTHETIC_ANCHOR_REL]) {
         expect(rel.startsWith(`${FIXTURES_DIR}/`), rel).to.equal(true);
-        expect(authoritativeRecordError(rel, "."), rel).to.equal("OUTSIDE_PROVING_ARCHIVES");
+        expect(authoritativeRecordError(rel, LEGACY_ROOT), rel).to.equal("OUTSIDE_PROVING_ARCHIVES");
       }
     });
 
@@ -559,7 +570,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       const anchorFile = JSON.parse(read(SYNTHETIC_ANCHOR_REL).toString("utf8"));
       expect(anchorFile.synthetic).to.equal(true);
       expect(anchorFile.anchor).to.deep.equal(SYNTHETIC_ANCHOR);
-      expect(SYNTHETIC_ANCHOR.verifyingKey.sha256).to.not.equal(productionAnchor(".").verifyingKey.sha256);
+      expect(SYNTHETIC_ANCHOR.verifyingKey.sha256).to.not.equal(productionAnchor(LEGACY_ROOT).verifyingKey.sha256);
     });
   });
 
@@ -601,7 +612,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
 
   describe("the upstream observation", function () {
     it("is bound to the host lockfile and its script, and measures exactly the pinned sp1/slop crates", function () {
-      expect(upstreamObservationErrors(committedObservation(), ".")).to.deep.equal([]);
+      expect(upstreamObservationErrors(committedObservation(), LEGACY_ROOT)).to.deep.equal([]);
       const edits: [string, (o: any) => void, RegExp][] = [
         ["schema", (o) => (o.schema = "x"), /schema must be/],
         ["script", (o) => (o.tool.scriptSha256 = "0".repeat(64)), /not made by/],
@@ -620,7 +631,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       for (const [what, edit, want] of edits) {
         const o = clone(committedObservation());
         edit(o);
-        expect(upstreamObservationErrors(o, ".").join("; "), what).to.match(want);
+        expect(upstreamObservationErrors(o, LEGACY_ROOT).join("; "), what).to.match(want);
       }
     });
 
@@ -799,7 +810,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
   });
 
   describe("the gate covers what the pinned SP1 reads", function () {
-    const anchor = () => productionAnchor(".");
+    const anchor = () => productionAnchor(LEGACY_ROOT);
     it("classifies variables as the gate treats them", function () {
       expect(envClass("SP1_GROTH16_CIRCUIT_PATH")).to.equal("FROZEN");
       expect(envClass("sp1_gnark_image")).to.equal("FROZEN");
@@ -870,7 +881,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
 
     it("holds on both committed observations, which are one census", function () {
       expect(read(CENSUS_OBSERVATIONS_REL[0]).equals(read(CENSUS_OBSERVATIONS_REL[1]))).to.equal(true);
-      expect(censusObservationErrors(".")).to.deep.equal([]);
+      expect(censusObservationErrors(LEGACY_ROOT)).to.deep.equal([]);
       const c = census();
       expect(c.archive.sha256).to.equal("18beebb6cd0cc9b4d4a240ee4f49511da6c2a7e51724bad4232de538a9147810");
       expect(c.appleDouble).to.have.length(8);
@@ -1019,7 +1030,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       expect(prove.stderr).to.include("RECORD_NOT_AUTHORITATIVE (OUTSIDE_PROVING_ARCHIVES)");
       const inspect = tsx("scripts/sp1-circuit-archive-inspect.ts", ["--archive", SAFE_ARCHIVE_REL]);
       expect(inspect.status).to.equal(1);
-      expect(inspect.stderr).to.include("VK_MISMATCH");
+      expect(inspect.stderr).to.include(INSPECT_REFUSAL);
       const withRecord = tsx("scripts/sp1-circuit-archive-inspect.ts", [
         "--archive",
         SAFE_ARCHIVE_REL,
@@ -1027,7 +1038,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
         SAFE_RECORD_REL,
       ]);
       expect(withRecord.status).to.equal(1);
-      expect(withRecord.stderr).to.include("RECORD_INVALID (SUBJECT_MISMATCH)");
+      expect(withRecord.stderr).to.include(SUPERSEDED ? INSPECT_REFUSAL : "RECORD_INVALID (SUBJECT_MISMATCH)");
     });
     it("the upstream measurement writes only the developer-workstation observation", function () {
       this.timeout(120_000);
@@ -1088,7 +1099,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
         { cwd: fake, encoding: "utf8", timeout: 120_000 },
       );
       expect(inspect.status).to.equal(1);
-      expect(inspect.stderr).to.include("VK_MISMATCH");
+      expect(inspect.stderr).to.include(INSPECT_REFUSAL);
     });
   });
 
@@ -1147,7 +1158,7 @@ describe("SP1-PA2A circuit tooling contract", function () {
       expect(await refusalOf(() => committedProductionAnchor(dirs.make()))).to.equal(
         "EVIDENCE_NOT_COMMITTED (NOT_A_GIT_CHECKOUT)",
       );
-      expect(committedProductionAnchor(resolve("."))).to.deep.equal(productionAnchor("."));
+      expect(committedProductionAnchor(resolve(LEGACY_ROOT))).to.deep.equal(productionAnchor(LEGACY_ROOT));
       const fake = dirs.make();
       cpSync(resolve("evidence/zk/sp1/designations"), join(fake, "evidence/zk/sp1/designations"), { recursive: true });
       cpSync(resolve(PROVING_AVAILABILITY_REL), join(fake, PROVING_AVAILABILITY_REL));

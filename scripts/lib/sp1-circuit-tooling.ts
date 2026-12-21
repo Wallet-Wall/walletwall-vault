@@ -432,17 +432,24 @@ export function measureUpstream(input: {
   };
 }
 
-/** Every reason a committed upstream observation is not bound to this repository's host lockfile and script. */
-export function upstreamObservationErrors(obs: UpstreamObservation, repoRoot = "."): string[] {
+/**
+ * Every reason a committed upstream observation is not bound to this repository's host lockfile and script: the first
+ * designation's script, unless a successor's own measurement names its own (scripts/lib/sp1-successor-circuit.ts).
+ */
+export function upstreamObservationErrors(
+  obs: UpstreamObservation,
+  repoRoot = ".",
+  scriptRel: string = UPSTREAM_SCRIPT_REL,
+): string[] {
   const errors: string[] = [];
   if (obs?.schema !== UPSTREAM_SCHEMA) errors.push(`the upstream observation's schema must be ${UPSTREAM_SCHEMA}`);
-  const script = resolve(repoRoot, UPSTREAM_SCRIPT_REL);
+  const script = resolve(repoRoot, scriptRel);
   if (
-    obs?.tool?.script !== UPSTREAM_SCRIPT_REL ||
+    obs?.tool?.script !== scriptRel ||
     !existsSync(script) ||
     obs.tool.scriptSha256 !== sha256(readFileSync(script))
   ) {
-    errors.push(`the upstream observation was not made by ${UPSTREAM_SCRIPT_REL} as committed: re-measure`);
+    errors.push(`the upstream observation was not made by ${scriptRel} as committed: re-measure`);
   }
   const lock = readFileSync(resolve(repoRoot, HOST_LOCK_REL));
   // The lockfile it measured, or the one a recorded host revision revised: the pinned sp1/slop crates must still be
@@ -631,8 +638,11 @@ export function makeWritable(dir: string): void {
   }
 }
 
-/** The tooling's self-test over the committed synthetic fixtures. Throws on the first expectation it does not meet. */
-export async function runSelfTest(repoRoot = "."): Promise<SelfTest> {
+/**
+ * The tooling's self-test over the committed synthetic fixtures. Throws on the first expectation it does not meet. The
+ * anchor that must refuse every fixture is the production anchor, unless a successor's own anchor is given.
+ */
+export async function runSelfTest(repoRoot = ".", designationAnchor?: ArchiveAnchor): Promise<SelfTest> {
   const read = (rel: string) => readFileSync(resolve(repoRoot, rel));
   const archive = read(SAFE_ARCHIVE_REL);
   const recordBytes = read(SAFE_RECORD_REL);
@@ -769,9 +779,13 @@ export async function runSelfTest(repoRoot = "."): Promise<SelfTest> {
       prepareArchiveOnlyProve(input({}), present),
     );
 
-    const production = archiveRecordErrors(record, productionAnchor(repoRoot)).map((e) => e.reason);
+    const production = archiveRecordErrors(record, designationAnchor ?? productionAnchor(repoRoot)).map(
+      (e) => e.reason,
+    );
     if (!production.includes("SUBJECT_MISMATCH") || !production.includes("VK_MISMATCH")) {
-      fail(`the production anchor does not refuse the synthetic record (${production.join(", ")})`);
+      fail(
+        `the ${designationAnchor ? `${designationAnchor.designation} anchor` : "production anchor"} does not refuse the synthetic record (${production.join(", ")})`,
+      );
     }
     return {
       fixtures: [SYNTHETIC_ANCHOR_REL, SAFE_ARCHIVE_REL, SAFE_RECORD_REL].map((p) => ({

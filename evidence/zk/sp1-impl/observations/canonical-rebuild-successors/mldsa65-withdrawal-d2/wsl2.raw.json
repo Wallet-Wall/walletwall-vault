@@ -1,0 +1,126 @@
+{
+  "schema": "walletwall.sp1-canonical-build.v2",
+  "measuredAtUtc": "2026-12-19T17:27:46Z",
+  "designation": "mldsa65-withdrawal-d2",
+  "tools": {
+    "driver": {
+      "script": "scripts/sp1-canonical/canonical-build.sh",
+      "scriptSha256": "a2ce54031514d2a0417148463b38cb1ffd176bf4944e6f8f99cdb754554c3d11"
+    },
+    "checker": [
+      {
+        "script": "scripts/check-sp1-canonical-build.ts",
+        "scriptSha256": "2d266453d3f64518a239ae588d567dc1cf1b21427b16ea523937a7ba4b5d4462"
+      },
+      {
+        "script": "scripts/lib/sp1-canonical-build.ts",
+        "scriptSha256": "466d0384e53e3e0e1fe4017700bbcc125edecf44101344177ad1caf1cc7fb1b2"
+      }
+    ]
+  },
+  "builds": [
+    {
+      "hostId": "wsl2",
+      "hostIdentity": "host_id=wsl2\nrunner=local runner_os=Linux image_os=unset image_version=unset\nrun=unset.unset sha=unset\nLinux 6.18.33.1-microsoft-standard-WSL2 x86_64\nmodel name\t: AMD Ryzen 7 9800X3D 8-Core Processor",
+      "dockerInfo": "server=29.1.3 kernel=6.18.33.1-microsoft-standard-WSL2 os=Ubuntu 24.04.4 LTS ncpu=16",
+      "driver": {
+        "scriptSha256": "a2ce54031514d2a0417148463b38cb1ffd176bf4944e6f8f99cdb754554c3d11",
+        "designation": "evidence/zk/sp1/designations/mldsa65-withdrawal-d2.json",
+        "startedUtc": "2026-12-19T17:24:35Z",
+        "finishedUtc": "2026-12-19T17:27:46Z"
+      },
+      "image": {
+        "reference": "ghcr.io/succinctlabs/sp1@sha256:0942a27dbe8e38f4b14f3732e779df4027b17bde93e9fbc9e8c773c15eb63400",
+        "id": "sha256:0942a27dbe8e38f4b14f3732e779df4027b17bde93e9fbc9e8c773c15eb63400",
+        "repoDigests": [
+          "ghcr.io/succinctlabs/sp1@sha256:0942a27dbe8e38f4b14f3732e779df4027b17bde93e9fbc9e8c773c15eb63400"
+        ],
+        "platform": "linux/amd64"
+      },
+      "subject": {
+        "head": "f97f06d22dbae55904077fbe8c8a6e8f119e25fb",
+        "zkvmGuestTree": "1a40acb2549ff48c016fe2417e2e78d43b14716a",
+        "zkvmHostTree": "bc82cbebe5a696f1d77d3f6f7867dc38e4f079e5",
+        "guestLockAtHead": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b",
+        "sourceManifest": [
+          {
+            "path": "zkvm/guest/Cargo.lock",
+            "sha256": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b"
+          },
+          {
+            "path": "zkvm/guest/Cargo.toml",
+            "sha256": "e53c6d38fb597c4caa2f20c66433fddc6fb8fec98d458a62b375f76456ba6f3e"
+          },
+          {
+            "path": "zkvm/guest/src/bin/acvp.rs",
+            "sha256": "cbfcb5e980b2bdad724325621fd78deef0a4e65ca8c5f742e5c290fbb8c16c9c"
+          },
+          {
+            "path": "zkvm/guest/src/bin/withdrawal.rs",
+            "sha256": "5ce07f53dc61a23f2cc7d78b58169e95f42f14406dfb5b1b5346b235ecdb3c75"
+          },
+          {
+            "path": "zkvm/host/Cargo.lock",
+            "sha256": "61b0f5a2575dc20d5c1e1bdff6ee6dc41ea081ae066523c13c9c5b320b277707"
+          },
+          {
+            "path": "zkvm/host/Cargo.toml",
+            "sha256": "089135867c60e92702dc25c337f5c166eeadb4df8d43cc6222868e9d4b269189"
+          },
+          {
+            "path": "zkvm/host/build.rs",
+            "sha256": "2e2a657ab94d9ba021af0a19879f74467b32b9041b429bcd9cc86e1e53451094"
+          },
+          {
+            "path": "zkvm/host/src/main.rs",
+            "sha256": "cc33889d7ce20774b9ba1e837014db47094086b75cd4c18646078f7d6b083ccd"
+          }
+        ]
+      },
+      "entrypoint": {
+        "path": "evidence/zk/sp1-td1/canonical-procedure/host-build-in-container.sh",
+        "sha256": "dd0384751156b5e61d59c166ff09a80b3abdfcab576080b9f7be3603ac520f2d"
+      },
+      "containerExit": 0,
+      "buildSeconds": 136,
+      "guestLockBefore": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b",
+      "guestLockAfter": "240904fe29c8fdccaaab07e097f220529fc1ae221fb249f9653cd81d509eef7b",
+      "programs": {
+        "mldsa65-withdrawal": {
+          "elfSha256": "7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a",
+          "elfBytes": 206456,
+          "vkey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7"
+        },
+        "mldsa65-acvp": {
+          "elfSha256": "7a81b857c6800e5e5b27b6c33830484f48e1f456208b3f27458b76561a88002b",
+          "elfBytes": 195560,
+          "vkey": "0x00e5762d9614222790c844121686eaa947aa75cf731e6d3a22a8fe3f8705c241"
+        }
+      },
+      "hostBinarySha256": "69ebefbf27d171a4d9834aae2f6f12bbc5a6bcf7bbe8f358089b8cb5285619db"
+    }
+  ],
+  "vkeyRecompute": {
+    "tool": "cargo-prove sp1 (8252c29 2026-06-25T11:50:01.543258355Z)",
+    "toolSha256": "e21aa7bd13ace2049ca5115ba89236cbf1d3cf716aa6dafc35c10fab6ac7e969",
+    "ranOn": "Linux 6.18.33.1-microsoft-standard-WSL2 x86_64 Ubuntu 24.04.4 LTS AMD Ryzen 7 9800X3D 8-Core Processor",
+    "results": [
+      {
+        "program": "mldsa65-acvp",
+        "elfSha256": "7a81b857c6800e5e5b27b6c33830484f48e1f456208b3f27458b76561a88002b",
+        "vkey": "0x00e5762d9614222790c844121686eaa947aa75cf731e6d3a22a8fe3f8705c241"
+      },
+      {
+        "program": "mldsa65-withdrawal",
+        "elfSha256": "7b6cb4f229517c233b10c025f194b4f1f78a0498f06baf26daeef6f9818d9e7a",
+        "vkey": "0x00c1e35f4d7b068cf31c73c460d7abe99a5ab57b4d64bbda7cd0d2507d7071a7"
+      }
+    ]
+  },
+  "commonMode": [
+    "every host runs the same vendor image (by digest), toolchain, source archive (git archive of one commit) and entrypoint",
+    "every host fetches the same locked crate set from crates.io",
+    "the outside recompute runs Succinct's released cargo-prove: another binary distribution of the same sp1-prover library, not an independent implementation",
+    "hosts agreeing shows the procedure is deterministic on linux/amd64; it cannot show that the image or the prover is right"
+  ]
+}
