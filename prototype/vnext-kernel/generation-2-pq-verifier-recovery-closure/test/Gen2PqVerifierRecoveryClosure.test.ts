@@ -959,4 +959,123 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       expect(fs.readFileSync(MEASUREMENTS_PATH, "utf8").split("\r\n").join("\n"), "the committed record").to.equal(text);
     });
   });
+
+  // Placed after the measured test on purpose: these deployments must not move the addresses that record depends on.
+  describe("recovery availability: what happens, and what is left unresolved", function () {
+    /** A verifier that works while switched on and reverts while off, with one code hash throughout. */
+    async function switchable(): Promise<Verifier & { set: (on: boolean) => Promise<void> }> {
+      const fixture = await ethers.deployContract("VerifierRecoveryClosureSwitchableVerifier", [V1.address], signer);
+      await fixture.deploymentTransaction()!.wait();
+      const address = await fixture.getAddress();
+      return {
+        name: "switchable",
+        address,
+        codeHash: await codeHashOf(address),
+        contract: null,
+        set: async (on: boolean) => {
+          await (await fixture.set(on)).wait();
+        },
+      };
+    }
+
+    it("no eligible replacement is available: a vault whose verifier is dead and whose eligible set holds nothing that works stays shut, whatever is signed", async function () {
+      // Born over dead code, with no alternate: the only eligible code is the dead code itself.
+      const alone = await deployVault(DEAD, ZERO_HASH);
+      // Born over dead code, with other dead code named as the alternate.
+      const both_ = await deployVault(DEAD, BURNER.codeHash);
+      for (const v of [alone, both_]) {
+        const before_ = await snapshot(v);
+        expect(await initiateReplacing(v, N, V1, 0n, await replacingSigs(v, [0, 1], N, V1, 0n)), "a working verifier that was not named").to.equal("VerifierNotEligible");
+        expect(await initiateReplacing(v, N, DEAD2, 0n, await replacingSigs(v, [0, 1], N, DEAD2, 0n)), "eligible, and dead").to.equal("VerifierFailsKnownAnswers");
+        expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "and it cannot spend").to.equal("PqRejected");
+        expect(await initiateOrdinary(v, N, 0n, await ordinarySigs(v, [0, 1], N, 0n)), "nor recover under the dead verifier").to.equal("GuardianPqRejected");
+        expect(await snapshot(v)).to.deep.equal(before_);
+      }
+      expect(await initiateReplacing(both_, N, BURNER, 0n, await replacingSigs(both_, [0, 1], N, BURNER, 0n)), "the named alternate, dead too").to.equal(
+        "VerifierFailsKnownAnswers",
+      );
+      // UNRESOLVED: nothing in this closure gets these vaults out. That is the emergency escape, which is not built.
+    });
+
+    it("the verifier in place decides whether the path exists: while it answers the path is shut, and when it stops the path opens", async function () {
+      const sw = await switchable();
+      await sw.set(true);
+      const v = await deployVault(sw, V1.codeHash);
+      const sigs = await replacingSigs(v, [0, 1], N, V1, 0n);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "it works: the credential spends").to.equal(null);
+      expect(await initiateReplacing(v, N, V1, 0n, sigs), "and cannot be replaced").to.equal("VerifierAvailable");
+      await sw.set(false);
+      expect(await spend(v, AMOUNT, 1n, await spendSigs(v, A, AMOUNT, 1n)), "it stops: the credential cannot spend").to.equal("PqRejected");
+      expect(await initiateReplacing(v, N, V1, 0n, sigs), "and the same approvals now open the path").to.equal(null);
+    });
+
+    it("the verifier answers again while a recovery is pending: the credential spends again, a second replacing initiation is refused, and the guardians can withdraw the request, which they could not while it was dead", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash);
+      await openReplacing(v);
+      const nonce = (await v.guardianNonce()) as bigint;
+      const withdrawal = await quorumCancelSigs(v, [0, 1], nonce);
+      expect(await quorumCancel(v, nonce, withdrawal), "while the verifier is dead").to.equal("GuardianPqRejected");
+      await sw.set(true);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the credential, under the verifier that answers again").to.equal(null);
+      expect(await quorumCancel(v, nonce, withdrawal), "the very same withdrawal, now checkable").to.equal(null);
+      expect(await v.recoveryIsLive()).to.equal(false);
+      const again = (await v.guardianNonce()) as bigint;
+      expect(await initiateReplacing(v, N, V1, again, await replacingSigs(v, [0, 1], N, V1, again)), "the path is shut again").to.equal("VerifierAvailable");
+      expect(await initiateOrdinary(v, N, again, await ordinarySigs(v, [0, 1], N, again)), "and ordinary recovery is open again").to.equal(null);
+    });
+
+    it("BASELINE BEHAVIOUR, AN OWNER DECISION: a replacing request recorded while the verifier was dead still executes after its delay if nobody cancels it, though the verifier answers again; availability is tested at initiation and not again", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash);
+      const r = await openReplacing(v);
+      await sw.set(true);
+      // The credential and the guardians each have a refusal that works now. Here neither uses it.
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+      const after = await snapshot(v);
+      expect(after.verifier, "a verifier that was answering has been replaced").to.equal(V1.address);
+      expect(after.credential.startsWith(N.address)).to.equal(true);
+      expect(await v.retiredVerifier(sw.address)).to.equal(true);
+    });
+
+    it("the same, refused in time: with the verifier answering again, the credential's classical cancellation stops the pending replacement, and it is counted", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash);
+      await openReplacing(v);
+      await sw.set(true);
+      expect(await cancelNow(v)).to.equal(null);
+      expect(String(await v.challengesUsed())).to.equal("1");
+      expect((await snapshot(v)).verifier, "nothing was installed").to.equal(sw.address);
+      const nonce = (await v.guardianNonce()) as bigint;
+      expect(await initiateReplacing(v, N, V1, nonce, await replacingSigs(v, [0, 1], N, V1, nonce))).to.equal("VerifierAvailable");
+    });
+
+    it("authority does not change under a pending request: a second request of either kind is refused while one is live, and the credential that an executed recovery supersedes cannot cancel the next", async function () {
+      const v = await stranded();
+      const r = await openReplacing(v);
+      const nonce = (await v.guardianNonce()) as bigint;
+      const before_ = await snapshot(v);
+      expect(await initiateReplacing(v, X, V2, nonce, await replacingSigs(v, [0, 1], X, V2, nonce)), "another replacing request").to.equal("RecoveryLive");
+      expect(await initiateOrdinary(v, X, nonce, await ordinarySigs(v, [0, 1], X, nonce)), "an ordinary one").to.equal("RecoveryLive");
+      expect(await snapshot(v), "and neither burns a nonce").to.deep.equal(before_);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+      // V1 works, so the next recovery is an ordinary one. The superseded credential has no say in it.
+      const next = (await v.guardianNonce()) as bigint;
+      expect(await initiateOrdinary(v, X, next, await ordinarySigs(v, [0, 1], X, next))).to.equal(null);
+      expect(await cancelNow(v, A), "the superseded credential").to.equal("BadSignature");
+      expect(String(await v.cancelNonce()), "the cancellation nonce is continuous: it was not returned to zero").to.equal("0");
+      expect(await cancelNow(v, N), "the credential in place").to.equal(null);
+    });
+
+    it("a limit of zero: no classical cancellation is accepted, with the verifier dead or not, and the recovery executes after its delay", async function () {
+      const v = await deployVault(DEAD, V1.codeHash, { ...NUMBERS, limit: 0 });
+      const r = await openReplacing(v);
+      expect(await cancelNow(v), "a perfectly signed cancellation").to.equal("ChallengeExhausted");
+      expect(Number(await v.classicalCancellationSecondsBound())).to.equal(0);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+    });
+  });
 });

@@ -113,8 +113,9 @@ cumulative bound. The known answer and the eligible set are named at genesis, wh
 
 ## What the suite shows
 
-[`test/Gen2PqVerifierRecoveryClosure.test.ts`](test/Gen2PqVerifierRecoveryClosure.test.ts), 29 tests. Three
-deployments of the pinned verifier, four stubs and one purpose-built weak verifier; seven parties with real keys.
+[`test/Gen2PqVerifierRecoveryClosure.test.ts`](test/Gen2PqVerifierRecoveryClosure.test.ts), 36 tests. Three
+deployments of the pinned verifier, four stubs, one purpose-built weak verifier and one switchable one; seven parties
+with real keys.
 
 | Area | How it is shown |
 | --- | --- |
@@ -129,6 +130,29 @@ deployments of the pinned verifier, four stubs and one purpose-built weak verifi
 | **With a working verifier** | Ordinary recovery replaces the credential after the delay and leaves the verifier where it was; spending and the guardians' withdrawal are as in the delayed recovery |
 | **A verifier that reverts and one that answers false refuse alike** | At the incoming verifier, for a guardian's signature and for the incoming credential's |
 | **The self-validation assumption, carried out** | The ablation described above, and its control |
+
+## Recovery availability
+
+What happens in each situation, verified by the suite, and what is assumed. The review this belongs to is
+[`../generation-2-pq-coverage/VERIFIER_TRUST_BOUNDARIES.md`](../generation-2-pq-coverage/VERIFIER_TRUST_BOUNDARIES.md).
+This closure's contract is unchanged by it and stands as the baseline.
+
+| Situation | Behaviour |
+| --- | --- |
+| The verifier in place is unavailable | The replacing path opens. Shown above |
+| **No eligible replacement is available** | The vault stays shut, whatever is signed: a working verifier that was not named is not eligible, and eligible code that is dead fails the known answers. Nothing here gets that vault out |
+| A recovery is cancelled or expires | Shown above. With a limit of zero no classical cancellation is accepted, and the recovery executes after its delay |
+| **The verifier answers again while a replacing request is pending** | The credential spends again; the guardians can withdraw the request, which they could not while it was dead; a second replacing initiation is refused as `VerifierAvailable`. **If nobody cancels, the request still executes after its delay and replaces a verifier that is answering.** Availability is tested at initiation and not again. Whether it should be re-tested at execution is an owner decision |
+| Authority changes while a request is pending | It cannot: while a request is live no second request of either kind is accepted, and only an executed recovery changes the credential or the verifier. This closure has no roster replacement |
+
+Conventions, as in the delayed-recovery closure: deadlines are inclusive and expiries exclusive; the cancellation
+nonce is continuous across an executed recovery; a superseded credential holds no authority and can be appointed
+again only by the current quorum on its own fresh proof.
+
+Unresolved availability assumptions: that at least one eligible verifier works; that a verifier answering its known
+answer is a working verifier; that availability at initiation still means something at execution; that `probeGas`
+stays more than a verification costs, which a change in gas costs could undo; and that the guardians can withdraw a
+request, which they can only while the verifier in place answers.
 
 ## Gas and limits, measured
 

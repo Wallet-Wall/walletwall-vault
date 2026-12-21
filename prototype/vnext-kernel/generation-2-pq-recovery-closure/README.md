@@ -100,8 +100,25 @@ second and still uses one of the count: the count, not the seconds, is what runs
 | An expired request blocks nothing and needs no sweeper | a fresh initiation is recorded over it |
 | Possession is proved at execution | the incoming credential's two signatures, in the executing call |
 | The credential's challenge is bounded, and its epoch resets only at execution | `challengeLimit`, one reset |
-| An approved request survives a roster replacement | the request carries the generation that approved it. A quorum cannot veto its own request by rotating. The new roster can still withdraw it, with both factors |
+| An approved request survives a roster replacement | the request carries the generation that approved it. A quorum cannot veto its own request by rotating, nor by seating the request's incoming credential: a roster replacement refuses that while the request is live. The new roster can still withdraw it, with both factors |
 | The credential keeps the vault until a recovery executes | spending is unaffected by a pending request |
+
+## Conventions, stated
+
+Each of these was an open question in the WalletWall Quantum Lab's stateful conformance 02, whose findings are
+answered one by one in [`../generation-2-pq-coverage/QUANTUM_LAB_STATEFUL_02_DISPOSITION.md`](../generation-2-pq-coverage/QUANTUM_LAB_STATEFUL_02_DISPOSITION.md).
+
+| Convention | Statement |
+| --- | --- |
+| Deadlines | **Inclusive.** Every act is accepted in the second of its deadline and refused one second later |
+| Expiry | **Exclusive.** A request is live while `now < expiresAt`, and expires at `expiresAt` |
+| The cancellation nonce | **Continuous.** It only ever rises. An executed recovery returns the count and the seconds to zero and leaves the nonce where it was, so the next credential does not start again at zero |
+| The seconds accounted | For each classically cancelled request, the time **from its initiation to its cancellation**, any time after maturity included. A cancellation in the second of initiation accounts zero and still uses one of the count |
+| The reported bound | **An upper bound, not an attainable figure.** The most one cancellation can account is one second less than `recoveryDelay + recoveryExpiry`, so the attainable maximum is the bound less one second per cancellation |
+| A superseded credential or roster | **Holds no authority.** It can be appointed again only as any party can: by the current quorum, under the current generations, on its own fresh proof of possession. Nothing it signed before applies, and it returns under a new generation |
+| A pending recovery and the roster | A roster replacement may not seat the incoming credential of a live request. After a cancellation or an expiry it may |
+| One expired request | Answers `RecoveryExpired` to an execution and `NoRecovery` to either cancellation. It keeps its fields until another request is recorded over it; an executed one is deleted |
+| What a caller with no key can learn | With the count spent, a classical cancellation is refused before its nonce or signature is read. That reveals the count is spent, which `challengesUsed` and `challengeLimit` already publish |
 
 ## The parameters are experimental
 
@@ -146,7 +163,7 @@ request does not prevent. That is the stated consequence of the direction, not a
 
 ## What the suite shows
 
-[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 32 tests, nine parties with real keys.
+[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 40 tests, nine parties with real keys.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -156,6 +173,9 @@ request does not prevent. That is the stated consequence of the direction, not a
 | Cancellation cannot block a valid recovery indefinitely | Every request cancelled in the last second it can be, `challengeLimit` times; the next cancellation, perfectly signed, is refused; the recovery executes. The seconds discarded come within one per cancellation of the derived bound |
 | Discarded pending time is not the total recovery delay | With each request cancelled ten seconds in and guardians who take five thousand seconds to sign again, almost nothing is discarded and the total still exceeds the bound plus one delay; the total equals its four parts exactly |
 | The count is what runs out | Two cancellations a second after initiation use two seconds of a six-thousand-second bound, and the whole count |
+| A roster change cannot strand a pending recovery | A roster that would seat the live request's incoming credential is refused though fully signed, that credential's own proof included; the recovery then executes. After a cancellation, and at the second of expiry, the same roster is accepted |
+| Superseded parties hold no authority, and reappointment is a new act | The superseded credential cannot spend and the superseded roster cannot initiate; the old roster cannot reappoint the old credential; the current roster can, on that credential's fresh proof, under a new generation |
+| The conventions above | The nonce continuous across an executed recovery; the seconds at one second before maturity, at maturity and in the last live second; a cancellation in the same block as its request; deadlines at the second and one second after; a limit of zero |
 | Nothing classical resets the count | Expiry, a quorum cancellation and a roster replacement leave it exhausted. An executed recovery resets it, and the recovered credential has a count of its own |
 | The limit is the deployment's | At zero, no classical cancellation is accepted; at five, the sixth is refused |
 | ECDSA alone buys only the counted cancellations | With every ECDSA signature valid and no ML-DSA-65 signature: spend, initiation, execution, quorum cancellation and roster replacement are each refused by a post-quantum check |
@@ -177,18 +197,18 @@ a cost claim for any network. Base costs are not measured.**
 
 | Act | ML-DSA-65 verifications | Gas used | Calldata |
 | --- | --- | --- | --- |
-| `initiateRecovery` | 2 | 3,931,179 | 7,428 bytes |
-| `executeRecovery` | 1 | 1,880,339 | 3,556 bytes |
-| `cancelRecovery` | 0 | 98,045 | 228 bytes |
-| `cancelRecoveryByQuorum` | 2 | 3,623,089 | 7,268 bytes |
-| `rotateGuardians` | 5 | 9,520,230 | 18,436 bytes |
+| `initiateRecovery` | 2 | 3,925,937 | 7,428 bytes |
+| `executeRecovery` | 1 | 1,847,094 | 3,556 bytes |
+| `cancelRecovery` | 0 | 98,065 | 228 bytes |
+| `cancelRecoveryByQuorum` | 2 | 3,628,637 | 7,268 bytes |
+| `rotateGuardians` | 5 | 9,532,590 | 18,436 bytes |
 
-The least gas limit the two stages complete under is 3,931,179 for initiation and 1,923,539 for execution; one below
-the latter, sent for real, is refused and changes nothing. The largest act leaves 7,256,986 under the EIP-7825 cap of
-16,777,216. Runtime code is 16,037 bytes, against the 24,576-byte limit.
+The least gas limit the two stages complete under is 3,925,937 for initiation and 1,890,294 for execution; one below
+the latter, sent for real, is refused and changes nothing. The largest act leaves 7,244,626 under the EIP-7825 cap of
+16,777,216. Runtime code is 16,146 bytes, against the 24,576-byte limit.
 
 Compared with the immediate baseline, where one call of 5,548,114 gas recovers: the two stages together cost
-5,811,518, in two transactions of which neither is larger than initiation. **A classical cancellation costs about a
+5,773,031, in two transactions of which neither is larger than initiation. **A classical cancellation costs about a
 fortieth of the initiation it ends.** That asymmetry is the reason the count has to be small and has to be a decision:
 refusing is cheap for whoever holds the credential's ECDSA key, and each refusal costs the guardians a fresh quorum of
 post-quantum signatures.

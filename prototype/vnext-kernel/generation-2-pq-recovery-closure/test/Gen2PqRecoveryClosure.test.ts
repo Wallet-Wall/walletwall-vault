@@ -1085,4 +1085,196 @@ describe("Generation-2 post-quantum delayed recovery closure — two stages, and
       expect(await cancelNow(v)).to.equal("ChallengeExhausted");
     });
   });
+
+  // The applicable findings of the WalletWall Quantum Lab's stateful conformance 02 (T-A1 to T-A9), each either
+  // changed and pinned here or confirmed as intended and pinned here. Placed after the measured test.
+  describe("recovery consistency: the stateful conformance findings", function () {
+    it("T-A7: a roster replacement cannot seat the incoming credential of a pending recovery, so a roster change cannot make that recovery unexecutable; the recovery then executes", async function () {
+      const v = await deployVault();
+      const r = await open(v);
+      const before_ = await snapshot(v);
+      // N is the incoming credential of the live request. This roster seats N, with N's own proof of possession.
+      for (const overlapping of [[N, H[1]!, H[2]!], [H[0]!, H[1]!, N]]) {
+        const nonce = (await v.guardianNonce()) as bigint;
+        expect(await rotate(v, overlapping, nonce, await rosterSigs(v, G, [0, 1], overlapping, nonce)), "fully signed, N included").to.equal("PrincipalReused");
+      }
+      expect(await snapshot(v), "the request and the roster stand").to.deep.equal(before_);
+      // A roster that does not overlap is still accepted while the request is pending, and the request survives it.
+      await replaceRoster(v);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+      expect((await snapshot(v)).credential.startsWith(N.address)).to.equal(true);
+    });
+
+    it("T-A7: the refusal is for a LIVE request only: once the request is cancelled or has expired, its incoming credential may take a seat", async function () {
+      const cancelled = await deployVault();
+      await open(cancelled);
+      expect(await cancelNow(cancelled)).to.equal(null);
+      let roster = [N, H[1]!, H[2]!];
+      let nonce = (await cancelled.guardianNonce()) as bigint;
+      expect(await rotate(cancelled, roster, nonce, await rosterSigs(cancelled, G, [0, 1], roster, nonce)), "after a cancellation").to.equal(null);
+
+      const expired = await deployVault();
+      const r = await open(expired);
+      roster = [H[0]!, N, H[2]!];
+      nonce = (await expired.guardianNonce()) as bigint;
+      const sigs = await rosterSigs(expired, G, [0, 1], roster, nonce);
+      await at(r.expiresAt - 1n);
+      expect(await rotate(expired, roster, nonce, sigs), "in the last second the request is live").to.equal("PrincipalReused");
+      await at(r.expiresAt);
+      expect(await rotate(expired, roster, nonce, sigs), "at the second it expires").to.equal(null);
+    });
+
+    it("T-A8: a superseded credential and a superseded roster hold no authority, and can be appointed again only as anyone can: by a fresh quorum under the current generations and their own fresh proof", async function () {
+      const v = await deployVault();
+      // Signed by A and by the first roster while they held the vault, for after.
+      const staleRoster = await rosterSigs(v, G, [0, 1], H, 2n);
+      let r = await open(v);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null); // A is superseded by N
+      await replaceRoster(v); // G is superseded by H
+      // Neither has any authority now.
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the superseded credential spends").to.equal("BadSignature");
+      expect(await initiate(v, X, 2n, await initiationSigs(v, G, [0, 1], X, 2n)), "the superseded roster initiates").to.equal("BadGuardianSignature");
+      expect(await rotate(v, H, 2n, staleRoster), "what the superseded roster signed before").to.equal("BadGuardianSignature");
+      // Reappointment is a new act: the CURRENT roster approves it, and the returning party proves possession again.
+      const nonce = (await v.guardianNonce()) as bigint;
+      expect(await initiate(v, A, nonce, await initiationSigs(v, G, [0, 1], A, nonce)), "the old roster cannot reappoint the old credential").to.equal("BadGuardianSignature");
+      expect(await initiate(v, A, nonce, await initiationSigs(v, H, [0, 1], A, nonce)), "the current roster can").to.equal(null);
+      r = await request(v);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N)), "and only on the returning credential's own fresh proof").to.equal("BadIncomingSignature");
+      expect(await execute(v, await possession(v, A))).to.equal(null);
+      expect(String(await v.credentialGeneration()), "under a new generation: it is a third credential epoch, not the first restored").to.equal("2");
+      const back = (await v.guardianNonce()) as bigint;
+      expect(await rotate(v, G, back, await rosterSigs(v, H, [0, 1], G, back)), "and a superseded roster likewise, by the current one").to.equal(null);
+      expect(String(await v.guardianGeneration())).to.equal("2");
+    });
+
+    it("T-A1: the cancellation nonce is continuous across epochs: an executed recovery returns the count and the seconds to zero and leaves the nonce where it was", async function () {
+      const v = await deployVault();
+      await open(v);
+      expect(await cancelNow(v)).to.equal(null);
+      const r = await open(v);
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+      expect([String(await v.challengesUsed()), String(await v.classicalCancellationSecondsUsed()), String(await v.cancelNonce())]).to.deep.equal(["0", "0", "1"]);
+      await open(v, X);
+      const stale = await cancelSig(v, N, 0n);
+      expect(await cancel(v, 0n, stale), "the new credential does not start again at nonce zero").to.equal("BadNonce");
+      expect(await cancelNow(v, N)).to.equal(null);
+      expect(String(await v.cancelNonce()), "it only ever rises").to.equal("2");
+    });
+
+    it("T-A2, T-A3: the seconds accounted run from initiation to cancellation, the time after maturity included, and the reported figure is an upper bound that the attainable maximum falls short of by one second per cancellation", async function () {
+      const p: Parameters_ = { delay: 1_000, expiry: 2_000, limit: 3 };
+      const v = await deployVault(p);
+      const used = async (): Promise<number> => Number(await v.classicalCancellationSecondsUsed());
+      const cancelAt = async (offset: (r: Request) => bigint): Promise<number> => {
+        const before = await used();
+        const r = await open(v);
+        const nonce = (await v.cancelNonce()) as bigint;
+        const sig = await cancelSig(v, A, nonce);
+        await at(offset(r));
+        expect(await cancel(v, nonce, sig)).to.equal(null);
+        return (await used()) - before;
+      };
+      expect(await cancelAt((r) => r.executableAt - 1n), "one second before maturity").to.equal(p.delay - 1);
+      expect(await cancelAt((r) => r.executableAt), "at the first executable second: time after maturity counts").to.equal(p.delay);
+      expect(await cancelAt((r) => r.expiresAt - 1n), "in the last live second: the most one cancellation can account").to.equal(p.delay + p.expiry - 1);
+      const bound = Number(await v.classicalCancellationSecondsBound());
+      expect(bound).to.equal(p.limit * (p.delay + p.expiry));
+      expect(await used(), "always under the reported bound").to.be.lessThan(bound);
+      expect(p.limit * (p.delay + p.expiry - 1), "the attainable maximum").to.equal(bound - p.limit);
+    });
+
+    it("timing boundaries: a cancellation is accepted in the very second of its request's initiation and in its last live second, and refused in the second of expiry", async function () {
+      const p: Parameters_ = { delay: 1_000, expiry: 2_000, limit: 2 };
+      const v = await deployVault(p);
+      // On a fresh vault the first request's nonce is zero, so its cancellation can be signed before it exists.
+      const sigs = await initiationSigs(v, G, [0, 1], N, 0n);
+      const cancelSignature = await cancelSig(v, A, 0n);
+      // Both transactions in one block, so in one second.
+      await ethers.provider.send("evm_setAutomine", [false]);
+      let hashes: string[] = [];
+      try {
+        const first = await v.initiateRecovery(...initiationCall(N, 0n, sigs), { gasLimit: PROBE_GAS });
+        const second = await v.cancelRecovery(0n, DEADLINE, cancelSignature, { gasLimit: 1_000_000n });
+        hashes = [first.hash, second.hash];
+        await ethers.provider.send("evm_mine", []);
+      } finally {
+        await ethers.provider.send("evm_setAutomine", [true]);
+      }
+      const receipts = await Promise.all(hashes.map((h) => ethers.provider.getTransactionReceipt(h)));
+      expect(receipts.map((r) => r?.status), "both settle").to.deep.equal([1, 1]);
+      expect(receipts[0]!.blockNumber, "in one block, so in the same second").to.equal(receipts[1]!.blockNumber);
+      expect(String(await v.classicalCancellationSecondsUsed()), "zero seconds discarded").to.equal("0");
+      expect(String(await v.challengesUsed()), "and one of the count").to.equal("1");
+
+      const r = await open(v);
+      const n = (await v.cancelNonce()) as bigint;
+      const sig = await cancelSig(v, A, n);
+      await at(r.expiresAt);
+      expect(await cancel(v, n, sig), "in the second of expiry").to.equal("NoRecovery");
+      const again = await open(v);
+      const sigAgain = await cancelSig(v, A, n);
+      await at(again.expiresAt - 1n);
+      expect(await cancel(v, n, sigAgain), "in the last live second").to.equal(null);
+    });
+
+    it("T-A9: deadlines are inclusive and expiries are exclusive: a spend, an initiation and a cancellation are each accepted in the second of their deadline, and refused one second after it", async function () {
+      const p: Parameters_ = { delay: 1_000, expiry: 2_000, limit: 2 };
+      const incoming = async (v: Contract): Promise<Tuple> => principal(v, N);
+      const spendAt = async (v: Contract, deadline: bigint, when: bigint): Promise<string | null> => {
+        const pair = both(A, (await v.spendMessage(recipient, AMOUNT, 0n, deadline)) as string, CTX.spend);
+        await at(when);
+        return outcome(() => v.spend(recipient, AMOUNT, 0n, deadline, pair.ecdsa, pair.pq, { gasLimit: PROBE_GAS }), v.interface);
+      };
+      const initiateAt = async (v: Contract, deadline: bigint, when: bigint): Promise<string | null> => {
+        const target = await incoming(v);
+        const pairs = [
+          both(G[0]!, (await v.recoveryApprovalMessage(0, target, 0n, deadline)) as string, CTX.recover),
+          both(G[1]!, (await v.recoveryApprovalMessage(1, target, 0n, deadline)) as string, CTX.recover),
+        ];
+        await at(when);
+        return outcome(
+          () => v.initiateRecovery(N.address, N.handle, 0n, deadline, [0, 1], pairs.flatMap((x) => [x.ecdsa, x.pq]), { gasLimit: PROBE_GAS }),
+          v.interface,
+        );
+      };
+      const cancelAt = async (v: Contract, deadline: bigint, when: bigint): Promise<string | null> => {
+        const sig = ecdsaBy(A, (await v.classicalCancelMessage(0n, deadline)) as string);
+        await at(when);
+        return outcome(() => v.cancelRecovery(0n, deadline, sig, { gasLimit: PROBE_GAS }), v.interface);
+      };
+      let t = BigInt((await latest()) + 10_000);
+      const late = await deployVault(p);
+      expect(await spendAt(late, t, t + 1n), "a spend, one second late").to.equal("Expired");
+      t += 100n;
+      expect(await initiateAt(late, t, t + 1n), "an initiation, one second late").to.equal("Expired");
+      t += 100n;
+      const onTime = await deployVault(p);
+      expect(await spendAt(onTime, t, t), "a spend, in the second of its deadline").to.equal(null);
+      t += 100n;
+      expect(await initiateAt(onTime, t, t), "an initiation, in the second of its deadline").to.equal(null);
+      t += 100n;
+      expect(await cancelAt(onTime, t - 1n, t), "a cancellation, one second late").to.equal("Expired");
+      t += 100n;
+      expect(await cancelAt(onTime, t, t), "a cancellation, in the second of its deadline").to.equal(null);
+    });
+
+    it("T-A4, T-A6: what a caller with no key can learn is what the contract already publishes, and one expired request answers by what is asked of it", async function () {
+      const v = await deployVault({ delay: 1_000, expiry: 2_000, limit: 0 });
+      const r = await open(v);
+      // With the count spent (here a limit of zero) a cancellation is refused before its nonce or signature is read.
+      expect(await cancel(v, 99n, "0x"), "no key, a wrong nonce, no signature").to.equal("ChallengeExhausted");
+      expect([Number(await v.challengesUsed()), Number(await v.challengeLimit())], "which says no more than these two public values").to.deep.equal([0, 0]);
+      const proof = await possession(v, N);
+      await at(r.expiresAt);
+      expect(await execute(v, proof), "an execution is told the request expired").to.equal("RecoveryExpired");
+      expect(await cancel(v, 0n, "0x"), "a cancellation is told there is nothing live to cancel").to.equal("NoRecovery");
+      const kept = await request(v);
+      expect([kept.active, kept.nonce], "an expired request keeps its fields until another is recorded over it").to.deep.equal([true, 0n]);
+    });
+  });
 });
