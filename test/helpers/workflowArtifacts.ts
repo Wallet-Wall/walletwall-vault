@@ -852,6 +852,36 @@ export function artifactOperations(files: WorkflowFiles): { operations: Located[
 // ---------------------------------------------------------------------------------------------------------------
 // Where a download puts what was uploaded
 
+/**
+ * Whether `text` matches a pattern whose only special characters are `*` (any run of characters, none included) and
+ * `?` (any one character). Matched character by character: no pattern is turned into a regular expression.
+ */
+function wildcardMatch(pattern: string, text: string): boolean {
+  let p = 0;
+  let t = 0;
+  let star = -1;
+  let resume = 0;
+  while (t < text.length) {
+    if (p < pattern.length && (pattern[p] === "?" || pattern[p] === text[t])) {
+      p += 1;
+      t += 1;
+    } else if (p < pattern.length && pattern[p] === "*") {
+      star = p;
+      p += 1;
+      resume = t;
+    } else if (star !== -1) {
+      // The last `*` takes one more character, and matching resumes after it.
+      p = star + 1;
+      resume += 1;
+      t = resume;
+    } else {
+      return false;
+    }
+  }
+  while (p < pattern.length && pattern[p] === "*") p += 1;
+  return p === pattern.length;
+}
+
 /** The names an upload step gives its artifacts: one per matrix cell when the name reads the matrix. */
 function uploadedNames(operation: ArtifactOperation, job: Job): string[] {
   const template = operation.inputs.name ?? "artifact";
@@ -919,8 +949,7 @@ export function extraction(
   const selects = (artifact: string): boolean => {
     if (name !== undefined) return artifact === name;
     if (pattern === undefined) return true;
-    const escaped = pattern.replace(/[.]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-    return new RegExp(`^${escaped}$`).test(artifact);
+    return wildcardMatch(pattern, artifact);
   };
   const uploads = operations.filter((op) => op.workflow === download.workflow && op.kind === "upload");
   const namesOf = (jobs: (id: string) => boolean) =>

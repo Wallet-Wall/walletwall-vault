@@ -352,6 +352,18 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
       "out-macos": "in/out-macos",
     });
     expect(layout(["pattern: nothing-*", "path: in"]).directories).to.deep.equal({});
+    // `*` is any run of characters, `?` any one, and every other character is itself: a dot is no wildcard.
+    const selected = (pattern: string) => Object.keys(layout([`pattern: "${pattern}"`, "path: in"]).directories);
+    expect(selected("*")).to.deep.equal(["out-linux", "out-macos", "notes"]);
+    expect(selected("*-linux")).to.deep.equal(["out-linux"]);
+    expect(selected("out-*s")).to.deep.equal(["out-macos"]);
+    expect(selected("o*t-*n*")).to.deep.equal(["out-linux"]);
+    expect(selected("**tes")).to.deep.equal(["notes"]);
+    expect(selected("notes")).to.deep.equal(["notes"]);
+    expect(selected("note")).to.deep.equal([]);
+    expect(selected("notes?")).to.deep.equal([]);
+    expect(selected("out.linux")).to.deep.equal([]);
+    expect(selected("out-linu")).to.deep.equal([]);
   });
 
   it("extracts one artifact selected by name into the path itself, and merges when asked", function () {
@@ -380,9 +392,11 @@ describe("Workflow artifact contract — controls: each change is reported", fun
   /** A copy in which a job that moves no artifacts runs one more script line first. */
   const reaching = (line: string) =>
     withFirstStep(VNEXT, "prototype-tests", ["      - name: Reach", `        run: ${line}`]);
-  const step = (name: string) => `step "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`;
+  /** `text` as a pattern that matches exactly it: every character a pattern reads specially, the backslash included. */
+  const quoted = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const step = (name: string) => `step "${quoted(name)}"`;
   const notStated = (file: string, job: string, name: string) =>
-    new RegExp(`STEPS: ${file.replace(/\./g, "\\.")} job ${job} ${step(name)} is not the stated one`);
+    new RegExp(`STEPS: ${quoted(file)} job ${quoted(job)} ${step(name)} is not the stated one`);
 
   const groups: Record<string, Control[]> = {
     "a missing expected artifact": [
