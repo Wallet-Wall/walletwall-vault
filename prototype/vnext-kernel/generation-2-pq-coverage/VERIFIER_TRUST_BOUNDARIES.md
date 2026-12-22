@@ -7,6 +7,10 @@
 Both closures are kept as they were published, as the baseline this review is about. Nothing here changes either
 contract.
 
+Sections 1, 5 and 6 were corrected after the WalletWall Quantum Lab's verifier conformance 02. What was wrong, what
+each now says and the test that pins it is in
+[`QUANTUM_LAB_VERIFIER_02_STATEFUL_03_DISPOSITION.md`](QUANTUM_LAB_VERIFIER_02_STATEFUL_03_DISPOSITION.md).
+
 ## 1. What must be trusted at genesis
 
 Genesis is the deployment call. It is unsigned: nothing on chain checks any of what it names, and whoever makes the
@@ -17,7 +21,7 @@ call names all of it.
 | The credential and, where there is one, the guardian roster | all | That these are the parties who should hold the vault | The wrong parties hold it from birth |
 | The verifier in place | all | That this code verifies ML-DSA-65 correctly | Every post-quantum check in the vault is whatever that code says |
 | The eligible set: two runtime code hashes, the first being the birth verifier's | verifier, verifier-recovery | That every implementation named is correct. The set is two immutables: it cannot grow and it cannot shrink | A bad hash in the set is a downgrade path that exists from birth and cannot be removed. The verifier closure's ablation carries this out |
-| The known answer: a key, by handle and blob code, and the hash of one signature | verifier-recovery | That the signature really is a valid ML-DSA-65 signature by that key over the fixed message | If it is not a valid signature, the verifier in place always "fails" it and the replacing path is open from birth. If the key's blobs were malformed, no verifier passes and the path never opens |
+| The known answer: a key, by handle and blob code, and the hash of one signature | verifier-recovery | That the signature really is a valid ML-DSA-65 signature by that key over the fixed message | If it is not a valid signature, the two checks that use it go opposite ways. A verifier in place that verifies correctly always "fails" it, working or not, so the availability test never refuses: from birth no replacing initiation is stopped as `VerifierAvailable`. But the incoming verifier is put the same answer and must accept it, so one that verifies correctly is refused as `VerifierFailsKnownAnswers`, and a valid signature offered instead is refused as `BadKnownAnswer`, because it is not the one committed. That vault can never move to a verifier that verifies correctly by this path. No other act uses the known answer, so while its own verifier answers the vault works as before; once that verifier stops, it stays shut to every such verifier. What is open from birth, whether the verifier in place works or not, is only the path to eligible code that wrongly accepts that signature and refuses it with one bit changed. If the key's blobs were malformed, the same follows for every verifier that refuses them: it answers true to the known answer in neither role, so the availability test never refuses and the qualification always does. No suite runs that case |
 | `probeGas` | verifier-recovery | That it is more than one verification costs, and stays so | Too low: a working verifier looks unavailable, and the path is open under a healthy verifier. A later change to gas costs could do the same to a value that was right at birth |
 | `recoveryDelay`, `recoveryExpiry`, `challengeLimit` | recovery closures | That they suit the vault | They are experimental inputs. None is proposed |
 | The asset | all | That it is the token meant, and that it reports transfers honestly | Not examined by any suite |
@@ -103,9 +107,10 @@ Verified, by the suites named:
 | --- | --- | --- |
 | The verifier in place is unavailable | The vault cannot spend, recover or replace under it. The replacing path opens; a request is recorded; after the delay the credential and the verifier are installed together | verifier-recovery |
 | No eligible replacement is available | The vault stays shut, whatever is signed. Nothing is installed | verifier-recovery |
-| A recovery is cancelled | By the credential, classically, with the verifier dead or not, counted. By the guardians, only while the verifier in place answers | both recovery closures |
+| A recovery is cancelled | By the credential, classically, with the verifier dead or not, at most `challengeLimit` times in an epoch: with that count spent, or a limit of zero, its cancellation is refused as `ChallengeExhausted`. By the guardians, only while the verifier in place answers | both recovery closures |
 | A recovery expires | It is refused at the second its window closes, installs nothing and blocks nothing | both |
-| The verifier answers again while a replacing request is pending | The credential spends again; the guardians can withdraw the request; a second replacing initiation is refused. **If nobody cancels, the request still executes after its delay and replaces a verifier that is answering** | verifier-recovery |
+| The verifier answers again while a replacing request is pending | The credential spends again, and the guardians can withdraw the request. While the request is live, a second initiation of either kind is refused as `RecoveryLive`, whether the verifier answers or not: an initiation checks its own deadline first and a live request second. Once it has been withdrawn or cancelled, or has expired, an otherwise valid replacing initiation is refused as `VerifierAvailable` while the verifier in place passes its known answer. The credential can cancel the request only while its count is not spent. **Unless the guardians withdraw it, or the credential cancels it with a cancellation it still has, the request can be executed after its delay, on the incoming credential's proof, and that replaces a verifier that is answering** | verifier-recovery |
+| The known answer committed at birth is not a valid signature | A replacing initiation to a verifier that works is refused as `VerifierFailsKnownAnswers`, under a verifier in place that works and under one that is dead: that vault cannot be moved to a working verifier. An initiation to the suite's weak fixture, eligible code that accepts that signature and every forgery, is accepted on ECDSA signatures alone, under a verifier in place that works and under one that is dead | verifier-recovery |
 | Guardian authority changes while a recovery is pending | A roster replacement is accepted unless it would seat the request's incoming credential; the request survives it and executes | delayed recovery |
 | Credential authority changes while a recovery is pending | Only an executed recovery changes the credential. While a request is live, no second request of either kind is accepted | both |
 
@@ -115,22 +120,30 @@ Unresolved availability assumptions, each stated because nothing here discharges
    and the requirement keeps the generation blocked without one.
 2. **A verifier that answers its known answer is a working verifier.** One that answers it and refuses everything else
    is "available" and strands the vault.
-3. **Availability at initiation still means something at execution.** It is tested once. A request recorded during an
-   outage executes after the delay even if the verifier has recovered. The credential and the guardians each have a
-   refusal that works by then, and nothing makes either use it.
+3. **Availability at initiation still means something at execution.** It is tested once: executing a replacing request
+   asks nothing of the verifier in place. A request recorded during an outage can be executed after the delay even if
+   the verifier has recovered. By then the guardians' withdrawal works again, because the verifier that checks it
+   answers. The credential's cancellation works only while its count for the epoch is not spent: with the count spent,
+   or a limit of zero, it is refused as `ChallengeExhausted`, and the guardians' withdrawal is the one refusal left.
+   Nothing makes either party use a refusal it has.
 4. **`probeGas` stays more than a verification costs.** A repricing of the opcodes the verifier uses could make a
    working verifier fail the probe.
 5. **A dead verifier stays dead in the way it was probed.** A verifier's code is pinned by hash, so its behaviour can
    change only through state it reads. The pinned verifier reads its helper and the key blobs.
 6. **The guardians can withdraw a request.** Only while the verifier in place answers. Under a dead verifier a request
-   they regret can only be cancelled by the credential, a counted number of times, or left to expire.
+   they regret can only be cancelled by the credential, a counted number of times. Otherwise a replacing request
+   stands: it can be executed after its delay on the incoming credential's proof, which the incoming verifier checks,
+   and expires if nobody executes it.
 7. **Block time is honest enough.** The delay and the window are read from the chain's clock.
+8. **The known answer committed at birth is a valid signature.** Nothing on chain checks it. If it is not, no verifier
+   that verifies correctly can be installed by the replacing path, so a vault whose verifier stops answering cannot be
+   given a working one, and the availability test refuses nothing from birth (section 1).
 
 ## 6. Decisions that are the owner's
 
 | # | Decision | The baseline today | Why it is a decision and not a fix |
 | --- | --- | --- | --- |
-| 1 | Should a replacing request be re-tested for availability at execution, and refused if the verifier in place answers again? | Tested at initiation only | Re-testing is stricter against downgrade and gives a verifier that can answer one question a way to block its own replacement for ever |
+| 1 | Should a replacing request be re-tested for availability at execution, and refused if the verifier in place answers again? | Tested at initiation only. After that a request can be refused by the guardians' withdrawal, or by the credential's cancellation while its count is not spent | Re-testing is stricter against downgrade and gives a verifier that can answer one question a way to block its own replacement for ever |
 | 2 | How is the eligible set governed after birth? | Not at all | Section 3 |
 | 3 | May a superseded credential or roster be appointed again? | Yes, by the current quorum on fresh proof | Forbidding it needs a permanent record of every retired key, and takes away a quorum's way back to a credential that was replaced by mistake |
 | 4 | Should the guardians be able to withdraw a request while the verifier in place is dead? | No | It would need their signatures checked by a verifier other than the one in place, which is the self-validation question again |

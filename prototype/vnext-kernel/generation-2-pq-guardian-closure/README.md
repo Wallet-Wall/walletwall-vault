@@ -59,7 +59,7 @@ Each of these is a decision that is not this prototype's to take, so it is left 
 
 ## What the suite shows
 
-[`test/Gen2PqGuardianClosure.test.ts`](test/Gen2PqGuardianClosure.test.ts), 31 tests, nine parties with real keys.
+[`test/Gen2PqGuardianClosure.test.ts`](test/Gen2PqGuardianClosure.test.ts), 32 tests, nine parties with real keys.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -80,6 +80,7 @@ Each of these is a decision that is not this prototype's to take, so it is left 
 | The source states the length its encoder produces | Every message is measured: one 340-byte head under all five, and no other length is stated |
 | The refusals are the ML-DSA check's | The same contract over a verifier that answers true to everything recovers and replaces its roster on ECDSA signatures alone |
 | Refusals change nothing | After every refusal: credential, roster, both generations, both nonces, balance and verifier are unchanged |
+| The error arguments are as the conventions below state | Read from the revert data: a guardian's seat in a recovery approved by seats 1 and 2, each incoming seat in a roster replacement, and a constant 0 for the incoming credential |
 
 ## Gas and limits, measured
 

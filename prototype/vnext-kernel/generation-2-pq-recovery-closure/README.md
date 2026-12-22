@@ -119,6 +119,7 @@ answered one by one in [`../generation-2-pq-coverage/QUANTUM_LAB_STATEFUL_02_DIS
 | A pending recovery and the roster | A roster replacement may not seat the incoming credential of a live request. After a cancellation or an expiry it may |
 | One expired request | Answers `RecoveryExpired` to an execution and `NoRecovery` to either cancellation. It keeps its fields until another request is recorded over it; an executed one is deleted |
 | What a caller with no key can learn | With the count spent, a classical cancellation is refused before its nonce or signature is read. That reveals the count is spent, which `challengesUsed` and `challengeLimit` already publish |
+| Error arguments | `BadGuardianSignature` and `GuardianPqRejected` carry the roster seat of the approving guardian, not its position in the call. `BadIncomingSignature` and `IncomingPqRejected` carry the incoming seat in a roster replacement, and a constant 0 for the incoming credential at execution, which has no seat. So a 0 names incoming seat 0 when `rotateGuardians` answers, and the incoming credential when `executeRecovery` does |
 
 ## The parameters are experimental
 
@@ -163,7 +164,7 @@ request does not prevent. That is the stated consequence of the direction, not a
 
 ## What the suite shows
 
-[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 40 tests, nine parties with real keys.
+[`test/Gen2PqRecoveryClosure.test.ts`](test/Gen2PqRecoveryClosure.test.ts), 41 tests, nine parties with real keys.
 
 | Claim | How it is shown |
 | --- | --- |
@@ -175,7 +176,7 @@ request does not prevent. That is the stated consequence of the direction, not a
 | The count is what runs out | Two cancellations a second after initiation use two seconds of a six-thousand-second bound, and the whole count |
 | A roster change cannot strand a pending recovery | A roster that would seat the live request's incoming credential is refused though fully signed, that credential's own proof included; the recovery then executes. After a cancellation, and at the second of expiry, the same roster is accepted |
 | Superseded parties hold no authority, and reappointment is a new act | The superseded credential cannot spend and the superseded roster cannot initiate; the old roster cannot reappoint the old credential; the current roster can, on that credential's fresh proof, under a new generation |
-| The conventions above | The nonce continuous across an executed recovery; the seconds at one second before maturity, at maturity and in the last live second; a cancellation in the same block as its request; deadlines at the second and one second after; a limit of zero |
+| The conventions above | The nonce continuous across an executed recovery; the seconds at one second before maturity, at maturity and in the last live second; a cancellation in the same block as its request; deadlines at the second and one second after; a limit of zero; and the error arguments, read from the revert data: a guardian's seat at an initiation approved by seats 1 and 2, each incoming seat in a roster replacement, and 0 for the incoming credential at execution |
 | Nothing classical resets the count | Expiry, a quorum cancellation and a roster replacement leave it exhausted. An executed recovery resets it, and the recovered credential has a count of its own |
 | The limit is the deployment's | At zero, no classical cancellation is accepted; at five, the sixth is refused |
 | ECDSA alone buys only the counted cancellations | With every ECDSA signature valid and no ML-DSA-65 signature: spend, initiation, execution, quorum cancellation and roster replacement are each refused by a post-quantum check |

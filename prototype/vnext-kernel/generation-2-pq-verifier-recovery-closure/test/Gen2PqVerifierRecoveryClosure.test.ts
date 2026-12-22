@@ -9,13 +9,14 @@
  *   - a vault whose verifier is unavailable can neither spend nor recover under it, and CAN recover through
  *     `initiateVerifierRecovery`: two guardian seats with both factors each, checked by the incoming verifier, then
  *     the delay, then the incoming credential's proof installs the credential and the verifier in one call;
- *   - unauthorized replacements are refused: a working verifier cannot be replaced by this path; a caller cannot
- *     starve the probe; an ineligible verifier is refused whatever is signed; accept-everything code is refused
- *     even where its hash was named at birth;
+ *   - unauthorized replacements are refused: while the verifier in place answers its known answer no replacing
+ *     request can be opened; the probe is not starved at any gas limit tried; an ineligible verifier is refused
+ *     whatever is signed; accept-everything code is refused even where its hash was named at birth;
  *   - approvals bind the incoming credential, the verifier's address and code hash, and the generations, and stale
  *     ones are refused;
- *   - cancellation is as in the delayed recovery, and the classical one works with a dead verifier; a request the
- *     guardians cannot withdraw expires; a failed execution installs nothing.
+ *   - cancellation is as in the delayed recovery, and the classical one works with a dead verifier while its count
+ *     is unspent; a request the guardians cannot withdraw expires if nobody executes it; a failed execution installs
+ *     nothing.
  *
  * THE TRUST ASSUMPTION, CARRIED OUT. With the verifier in place dead, only the incoming verifier can check the
  * guardians, so it validates its own installation. An ablation builds a verifier that passes both known answers and
@@ -29,6 +30,7 @@
 import { expect } from "chai";
 import fs from "node:fs";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import type { Interface, SigningKey } from "ethers";
 
 import { compileVendoredVerifier } from "../../pq-verifier-spike/lib/compile.js";
 import {
@@ -102,7 +104,7 @@ const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 interface Holder {
   name: string;
-  ecdsa: ethers.SigningKey;
+  ecdsa: SigningKey;
   address: string;
   pqSecret: Uint8Array;
   handle: string;
@@ -206,7 +208,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
   const healthy = (): Promise<Contract> => deployVault(V1, ALT.codeHash);
 
   /** The error a refused call died with, or null when it settled. */
-  async function outcome(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: ethers.Interface): Promise<string | null> {
+  async function outcome(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: Interface): Promise<string | null> {
     try {
       await (await send()).wait();
       return null;
@@ -504,7 +506,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
   });
 
   describe("unauthorized replacements", function () {
-    it("a working verifier cannot be replaced by this path, whatever the guardians sign", async function () {
+    it("while the verifier in place answers its known answer a replacing request cannot be opened, whatever the guardians sign", async function () {
       const v = await healthy();
       const before_ = await snapshot(v);
       // Fully signed by a real quorum, to a genuine, eligible verifier.
@@ -512,7 +514,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       expect(await snapshot(v)).to.deep.equal(before_);
     });
 
-    it("a caller cannot make a working verifier look unavailable by starving the probe: at every gas limit the call is refused and nothing changes", async function () {
+    it("a caller cannot make a working verifier look unavailable by starving the probe: at every gas limit tried the call is refused and nothing changes", async function () {
       const v = await healthy();
       const before_ = await snapshot(v);
       const sigs = await replacingSigs(v, [0, 1], N, ALT, 0n);
@@ -590,7 +592,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       // and it passed two known answers. The closure checks the first and the third. Nothing checks the second.
     });
 
-    it("the same weak verifier, named the same way, cannot be reached while the verifier in place works", async function () {
+    it("a request to the same weak verifier, named the same way, cannot be opened while the verifier in place answers its known answer", async function () {
       const v = await deployVault(V1, WEAK.codeHash);
       const before_ = await snapshot(v);
       const signed = await replacingSigs(v, [0, 1], X, WEAK, 0n);
@@ -703,7 +705,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       expect((await snapshot(v)).verifier).to.equal(V1.address);
     });
 
-    it("the guardians cannot withdraw a request while the verifier in place is dead, so it expires: it is refused at the second its window closes, and blocks nothing", async function () {
+    it("the guardians cannot withdraw a request while the verifier in place is dead; left unexecuted, it expires: it is refused at the second its window closes, and blocks nothing", async function () {
       const v = await stranded();
       const r = await openReplacing(v);
       const nonce = (await v.guardianNonce()) as bigint;
@@ -997,19 +999,19 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       // UNRESOLVED: nothing in this closure gets these vaults out. That is the emergency escape, which is not built.
     });
 
-    it("the verifier in place decides whether the path exists: while it answers the path is shut, and when it stops the path opens", async function () {
+    it("the verifier in place decides whether a replacing request can be opened: while it answers none can, and when it stops one can", async function () {
       const sw = await switchable();
       await sw.set(true);
       const v = await deployVault(sw, V1.codeHash);
       const sigs = await replacingSigs(v, [0, 1], N, V1, 0n);
       expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "it works: the credential spends").to.equal(null);
-      expect(await initiateReplacing(v, N, V1, 0n, sigs), "and cannot be replaced").to.equal("VerifierAvailable");
+      expect(await initiateReplacing(v, N, V1, 0n, sigs), "and no replacing request can be opened").to.equal("VerifierAvailable");
       await sw.set(false);
       expect(await spend(v, AMOUNT, 1n, await spendSigs(v, A, AMOUNT, 1n)), "it stops: the credential cannot spend").to.equal("PqRejected");
       expect(await initiateReplacing(v, N, V1, 0n, sigs), "and the same approvals now open the path").to.equal(null);
     });
 
-    it("the verifier answers again while a recovery is pending: the credential spends again, a second replacing initiation is refused, and the guardians can withdraw the request, which they could not while it was dead", async function () {
+    it("the verifier answers again while a recovery is pending: the credential spends again, and the guardians can withdraw the request, which they could not while it was dead; after that withdrawal a replacing initiation is refused as VerifierAvailable", async function () {
       const sw = await switchable();
       const v = await deployVault(sw, V1.codeHash);
       await openReplacing(v);
@@ -1030,7 +1032,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       const v = await deployVault(sw, V1.codeHash);
       const r = await openReplacing(v);
       await sw.set(true);
-      // The credential and the guardians each have a refusal that works now. Here neither uses it.
+      // The guardians, and the credential, whose count is unspent here, each have a refusal that works now. Here neither uses it.
       await at(r.executableAt);
       expect(await execute(v, await possession(v, N))).to.equal(null);
       const after = await snapshot(v);
@@ -1039,7 +1041,7 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       expect(await v.retiredVerifier(sw.address)).to.equal(true);
     });
 
-    it("the same, refused in time: with the verifier answering again, the credential's classical cancellation stops the pending replacement, and it is counted", async function () {
+    it("the same, refused in time: with the verifier answering again, the credential's classical cancellation stops the pending replacement while its count is unspent, and it is counted", async function () {
       const sw = await switchable();
       const v = await deployVault(sw, V1.codeHash);
       await openReplacing(v);
@@ -1069,13 +1071,234 @@ describe("Generation-2 post-quantum verifier-independent recovery closure — a 
       expect(await cancelNow(v, N), "the credential in place").to.equal(null);
     });
 
-    it("a limit of zero: no classical cancellation is accepted, with the verifier dead or not, and the recovery executes after its delay", async function () {
+    it("a limit of zero: no classical cancellation is accepted while the verifier is dead, and the recovery executes after its delay", async function () {
       const v = await deployVault(DEAD, V1.codeHash, { ...NUMBERS, limit: 0 });
       const r = await openReplacing(v);
       expect(await cancelNow(v), "a perfectly signed cancellation").to.equal("ChallengeExhausted");
       expect(Number(await v.classicalCancellationSecondsBound())).to.equal(0);
       await at(r.executableAt);
       expect(await execute(v, await possession(v, N))).to.equal(null);
+    });
+
+    // The WalletWall Quantum Lab's verifier conformance 02, findings V-A1, V-C13 and V-A2, each pinned against the
+    // unchanged contract. The first two turn on which refusal answers when. The third turns on what a known answer
+    // that is not a valid signature does to each of the two checks that use it.
+    it("V-A1: a second initiation while a replacing request is live is refused as RecoveryLive, whether the verifier answers or not; once the request is withdrawn or has expired and the verifier answers, a replacing initiation is refused as VerifierAvailable", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash);
+      await openReplacing(v);
+      let nonce = (await v.guardianNonce()) as bigint;
+      const replacing = await replacingSigs(v, [0, 1], X, V2, nonce);
+      const ordinary = await ordinarySigs(v, [0, 1], X, nonce);
+
+      // SEQUENCE 1: the request is live. The live request answers first, whatever the verifier in place is doing.
+      expect(await initiateReplacing(v, X, V2, nonce, replacing), "pending, the verifier not answering").to.equal("RecoveryLive");
+      expect(await initiateOrdinary(v, X, nonce, ordinary), "an ordinary one, in the same state").to.equal("RecoveryLive");
+      await sw.set(true);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the verifier answers again: the credential spends").to.equal(null);
+      const pending = await snapshot(v);
+      expect(await initiateReplacing(v, X, V2, nonce, replacing), "pending, the verifier answering again").to.equal("RecoveryLive");
+      expect(await initiateOrdinary(v, X, nonce, ordinary), "an ordinary one, in the same state").to.equal("RecoveryLive");
+      expect(await snapshot(v), "the request stands and no nonce is burnt").to.deep.equal(pending);
+
+      // SEQUENCE 2: the guardians withdraw it. With no request live, it is the availability of the verifier that answers.
+      expect(await quorumCancel(v, nonce, await quorumCancelSigs(v, [0, 1], nonce)), "the guardians' withdrawal").to.equal(null);
+      nonce = (await v.guardianNonce()) as bigint;
+      expect(await initiateReplacing(v, X, V2, nonce, await replacingSigs(v, [0, 1], X, V2, nonce)), "after the withdrawal").to.equal("VerifierAvailable");
+
+      // The same at an expiry: RecoveryLive in the request's last live second, VerifierAvailable in the second it expires.
+      await sw.set(false);
+      const r = await openReplacing(v);
+      await sw.set(true);
+      nonce = (await v.guardianNonce()) as bigint;
+      const later = await replacingSigs(v, [0, 1], X, V2, nonce);
+      await at(r.expiresAt - 1n);
+      expect(await initiateReplacing(v, X, V2, nonce, later), "in the request's last live second").to.equal("RecoveryLive");
+      await at(r.expiresAt);
+      expect(await initiateReplacing(v, X, V2, nonce, later), "in the second it expires").to.equal("VerifierAvailable");
+    });
+
+    it("V-C13: with the verifier answering again and the credential's count spent, its cancellation is refused as ChallengeExhausted; the guardians' withdrawal is still accepted; and when they do not use it the request is executed in the block after the verifier in place answered a spend at maturity, and replaces that verifier", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash);
+      // The count is spent while the verifier is out: challengeLimit requests, each cancelled classically.
+      for (let i = 0; i < NUMBERS.limit; i += 1) {
+        await openReplacing(v);
+        expect(await cancelNow(v), `cancellation ${i + 1}`).to.equal(null);
+      }
+      expect([Number(await v.challengesUsed()), Number(await v.challengeLimit())], "the count is spent").to.deep.equal([NUMBERS.limit, NUMBERS.limit]);
+
+      await openReplacing(v);
+      await sw.set(true);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the verifier answers again: the credential spends").to.equal(null);
+      const pending = await snapshot(v);
+      expect(await cancelNow(v), "a perfectly signed cancellation by the credential in place").to.equal("ChallengeExhausted");
+      expect(await snapshot(v), "the request stands").to.deep.equal(pending);
+      // The guardians' withdrawal is the one refusal left, and in this state it is accepted.
+      const nonce = (await v.guardianNonce()) as bigint;
+      expect(await quorumCancel(v, nonce, await quorumCancelSigs(v, [0, 1], nonce)), "the guardians' withdrawal").to.equal(null);
+      expect(await v.recoveryIsLive()).to.equal(false);
+      expect(Number(await v.challengesUsed()), "which refunds the credential nothing").to.equal(NUMBERS.limit);
+
+      // The same state again, and this time the guardians do not withdraw.
+      await sw.set(false);
+      const r = await openReplacing(v);
+      await sw.set(true);
+      expect(await cancelNow(v), "the credential still has no refusal").to.equal("ChallengeExhausted");
+      await at(r.executableAt);
+      expect(await spend(v, AMOUNT, 1n, await spendSigs(v, A, AMOUNT, 1n)), "at maturity the verifier in place answers a spend").to.equal(null);
+      // NO RE-TEST AT EXECUTION. The next block's call replaces that verifier, and asks the verifier in place nothing.
+      expect(await execute(v, await possession(v, N)), "and the request executes").to.equal(null);
+      const after = await snapshot(v);
+      expect(after.verifier, "a verifier that was answering has been replaced").to.equal(V1.address);
+      expect(after.credential.startsWith(N.address)).to.equal(true);
+      expect(await v.retiredVerifier(sw.address)).to.equal(true);
+      expect(after.challengesUsed, "the epoch's one reset").to.equal("0");
+    });
+
+    it("V-C13: with a limit of zero the credential never has a refusal: the verifier answering again, its cancellation is refused and the request executes", async function () {
+      const sw = await switchable();
+      const v = await deployVault(sw, V1.codeHash, { ...NUMBERS, limit: 0 });
+      const r = await openReplacing(v);
+      await sw.set(true);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the verifier answers again: the credential spends").to.equal(null);
+      expect(await cancelNow(v), "a perfectly signed cancellation").to.equal("ChallengeExhausted");
+      await at(r.executableAt);
+      expect(await execute(v, await possession(v, N))).to.equal(null);
+      expect((await snapshot(v)).verifier, "a verifier that was answering has been replaced").to.equal(V1.address);
+    });
+
+    /** A vault born committing to `answer` as its known answer, whatever that signature is worth. Genesis checks nothing. */
+    async function bornCommittingTo(birth: Verifier, alternate: string, answer: string): Promise<Contract> {
+      const v = await ethers.deployContract(CONTRACT, deployArgs(birth, alternate, NUMBERS, ethers.keccak256(answer)), signer);
+      await v.deploymentTransaction()!.wait();
+      await (await asset.mint(await v.getAddress(), MINT)).wait();
+      return v as unknown as Contract;
+    }
+    /** A real ML-DSA-65 signature by the known-answer key over ANOTHER text: well formed, and not valid for the known answer's. */
+    const invalidAnswer = (): string => pqBy(K, ethers.hexlify(utf8("not the text of the known answer")), CTX.knownAnswer);
+
+    it("V-A2: a known answer that is not a valid signature fails the availability probe of a verifier that works, and does not qualify an incoming verifier that works either: a replacing initiation is refused as VerifierFailsKnownAnswers", async function () {
+      const INVALID = invalidAnswer();
+      const message = ethers.hexlify(utf8(KNOWN_ANSWER_MESSAGE));
+      for (const verifier of [V1, ALT])
+        expect(await verifier.contract!["verify(bytes,bytes,bytes,bytes)"].staticCall(K.handle, message, INVALID, utf8(CTX.knownAnswer)), `${verifier.name} does not accept it`).to.equal(false);
+
+      const v = await bornCommittingTo(V1, ALT.codeHash, INVALID);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the verifier in place works: the credential spends").to.equal(null);
+      const before_ = await snapshot(v);
+      const sigs = await replacingSigs(v, [0, 1], N, ALT, 0n);
+      // The probe of the verifier in place fails, so the call is NOT refused as VerifierAvailable. The same answer is then
+      // put to the incoming verifier, which verifies correctly and therefore does not accept it.
+      expect(await initiateReplacing(v, N, ALT, 0n, sigs, INVALID), "fully approved, to a working eligible verifier, with the answer committed").to.equal("VerifierFailsKnownAnswers");
+      expect(await initiateReplacing(v, N, ALT, 0n, sigs, KNOWN_ANSWER), "the valid signature is not the one committed").to.equal("BadKnownAnswer");
+      expect(await snapshot(v), "nothing is recorded").to.deep.equal(before_);
+
+      // CONTROL: the same two working verifiers in a vault whose known answer is valid. There it is the probe that refuses.
+      const control = await healthy();
+      expect(await initiateReplacing(control, N, ALT, 0n, await replacingSigs(control, [0, 1], N, ALT, 0n)), "with a valid known answer").to.equal("VerifierAvailable");
+    });
+
+    it("V-A2: the availability consequence: a vault born over such a known answer can never move to a verifier that works, so when its own verifier does not answer it stays shut to every verifier that works", async function () {
+      const INVALID = invalidAnswer();
+      // The verifier in place is dead from birth and working code is named as eligible: the case this path exists for.
+      const v = await bornCommittingTo(DEAD, V1.codeHash, INVALID);
+      const before_ = await snapshot(v);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "it cannot spend").to.equal("PqRejected");
+      expect(await initiateOrdinary(v, N, 0n, await ordinarySigs(v, [0, 1], N, 0n)), "nor recover under the dead verifier").to.equal("GuardianPqRejected");
+      for (const to of [V1, V2])
+        expect(await initiateReplacing(v, N, to, 0n, await replacingSigs(v, [0, 1], N, to, 0n), INVALID), `to ${to.name}, working and eligible`).to.equal("VerifierFailsKnownAnswers");
+      expect(await initiateReplacing(v, N, V1, 0n, await replacingSigs(v, [0, 1], N, V1, 0n), KNOWN_ANSWER), "the valid signature is not the one committed").to.equal("BadKnownAnswer");
+      expect(await snapshot(v), "whatever is signed, nothing is recorded").to.deep.equal(before_);
+
+      // CONTROL: the same vault born with a valid known answer accepts this very call.
+      const control = await stranded();
+      expect(await initiateReplacing(control, N, V1, 0n, await replacingSigs(control, [0, 1], N, V1, 0n)), "with a valid known answer").to.equal(null);
+    });
+
+    it("V-A2: what such a known answer does leave open from birth, whether the verifier in place works or not: the path to the weak fixture, eligible code that wrongly accepts that signature, on ECDSA signatures alone", async function () {
+      const INVALID = invalidAnswer();
+      const damaged = ethers.getBytes(INVALID);
+      damaged[damaged.length >> 1] = damaged[damaged.length >> 1]! ^ 0x01;
+      // The weak fixture, built to refuse this answer's damaged form: it accepts the invalid answer and every forgery.
+      const fixture = await ethers.deployContract("VerifierRecoveryClosureWeakVerifier", [ethers.keccak256(damaged)], signer);
+      await fixture.deploymentTransaction()!.wait();
+      const weak: Verifier = { name: "weak, for the invalid answer", address: await fixture.getAddress(), codeHash: await codeHashOf(await fixture.getAddress()), contract: null };
+
+      const v = await bornCommittingTo(V1, weak.codeHash, INVALID);
+      expect(await spend(v, AMOUNT, 0n, await spendSigs(v, A, AMOUNT, 0n)), "the verifier in place works: the credential spends").to.equal(null);
+      const signed = await replacingSigs(v, [0, 1], X, weak, 0n);
+      expect(await initiateReplacing(v, X, weak, 0n, { ...signed, approvals: signed.approvals.map(classicalOnly) }, INVALID), "no ML-DSA-65 signature of anybody's").to.equal(null);
+      const r = await request(v);
+      expect([r.replacesVerifier, r.verifier, r.active], "a replacing request is recorded under a verifier that answers").to.deep.equal([true, weak.address, true]);
+
+      // The same under a verifier that does not answer, where the guardians cannot withdraw what is recorded.
+      const dead = await bornCommittingTo(DEAD, weak.codeHash, INVALID);
+      const forgedDead = await replacingSigs(dead, [0, 1], X, weak, 0n);
+      expect(await initiateReplacing(dead, X, weak, 0n, { ...forgedDead, approvals: forgedDead.approvals.map(classicalOnly) }, INVALID), "under a dead verifier").to.equal(null);
+      const nonce = (await dead.guardianNonce()) as bigint;
+      expect(await quorumCancel(dead, nonce, await quorumCancelSigs(dead, [0, 1], nonce)), "the guardians' fully signed withdrawal").to.equal("GuardianPqRejected");
+
+      // CONTROL: with a valid known answer, no request to weak code named the same way can be opened while the verifier answers.
+      const control = await deployVault(V1, WEAK.codeHash);
+      const forged = await replacingSigs(control, [0, 1], X, WEAK, 0n);
+      expect(await initiateReplacing(control, X, WEAK, 0n, { ...forged, approvals: forged.approvals.map(classicalOnly) }), "with a valid known answer").to.equal("VerifierAvailable");
+    });
+  });
+
+  // The convention for T-A5 of the WalletWall Quantum Lab's stateful conformance studies, as this closure has it,
+  // read from the revert data: until this test, no test in this suite read an error's argument.
+  describe("error arguments, as the conventions state them", function () {
+    /** The error a refused call died with AND its arguments, decoded from the revert data: "Name(1)". Null when it settled. */
+    async function refusal(send: () => Promise<{ wait: () => Promise<unknown> }>, iface: Interface): Promise<string | null> {
+      try {
+        await (await send()).wait();
+        return null;
+      } catch (e) {
+        const data = (e as { data?: unknown }).data;
+        if (typeof data !== "string" || !/^0x[0-9a-fA-F]{8,}$/.test(data)) return "NO REVERT DATA";
+        const parsed = iface.parseError(data);
+        return parsed ? `${parsed.name}(${[...parsed.args].map(String).join(",")})` : "UNKNOWN:" + data;
+      }
+    }
+
+    it("T-A5: a guardian's refusal carries its roster seat, at an initiation and at a withdrawal; in this closure the incoming credential's two refusals are declared with no argument and carry none", async function () {
+      const patched = (pairs: Pair[], index: number, patch: Partial<Pair>): Pair[] => pairs.map((p, i) => (i === index ? { ...p, ...patch } : p));
+      const v = await stranded();
+      let before_ = await snapshot(v);
+      const initiating = (s: QuorumSigs) => refusal(() => v.initiateVerifierRecovery(...replacingCall(N, V1, 0n, s), { gasLimit: PROBE_GAS }), v.interface);
+      // Approved by seats 1 and 2, so that a seat is told apart from a position in the call.
+      const approved = await replacingSigs(v, [1, 2], N, V1, 0n);
+      expect(await initiating({ ...approved, approvals: patched(approved.approvals, 0, { ecdsa: "0x" }) }), "the first approval, of seat 1").to.equal("BadGuardianSignature(1)");
+      expect(await initiating({ ...approved, approvals: patched(approved.approvals, 1, { ecdsa: "0x" }) }), "the second approval, of seat 2").to.equal("BadGuardianSignature(2)");
+      expect(await initiating({ ...approved, approvals: patched(approved.approvals, 0, { pq: "0x" }) })).to.equal("GuardianPqRejected(1)");
+      expect(await initiating({ ...approved, approvals: patched(approved.approvals, 1, { pq: "0x" }) })).to.equal("GuardianPqRejected(2)");
+      expect(await snapshot(v), "every refusal left the vault as it was").to.deep.equal(before_);
+      expect(await initiating(approved), "control: the same approvals, whole").to.equal(null);
+
+      // A withdrawal by seats 1 and 2, checked by the verifier in place, which is dead here.
+      const nonce = (await v.guardianNonce()) as bigint;
+      const withdrawal = await quorumCancelSigs(v, [1, 2], nonce);
+      const withdrawing = (s: QuorumSigs) => refusal(() => v.cancelRecoveryByQuorum(nonce, DEADLINE, ...quorumArgs(s), { gasLimit: PROBE_GAS }), v.interface);
+      before_ = await snapshot(v);
+      expect(await withdrawing({ ...withdrawal, approvals: patched(withdrawal.approvals, 0, { ecdsa: "0x" }) })).to.equal("BadGuardianSignature(1)");
+      expect(await withdrawing(withdrawal), "fully signed: the dead verifier refuses the first approving seat").to.equal("GuardianPqRejected(1)");
+
+      // At execution the incoming credential's two errors are declared with no argument, and carry none.
+      const r = await request(v);
+      await at(r.executableAt);
+      await ethers.provider.send("evm_mine", []);
+      const proof = await possession(v, N);
+      const executing = (p: Pair) => refusal(() => v.executeRecovery(p.ecdsa, p.pq, { gasLimit: PROBE_GAS }), v.interface);
+      expect(await executing({ ecdsa: "0x", pq: proof.pq })).to.equal("BadIncomingSignature()");
+      expect(await executing({ ecdsa: proof.ecdsa, pq: "0x" })).to.equal("IncomingPqRejected()");
+      expect(await snapshot(v), "every refusal left the vault as it was").to.deep.equal(before_);
+      const inputs = (name: string): string[] => v.interface.getError(name)!.inputs.map((i: { type: string; name: string }) => `${i.type} ${i.name}`);
+      expect(
+        [inputs("BadGuardianSignature"), inputs("GuardianPqRejected"), inputs("BadIncomingSignature"), inputs("IncomingPqRejected")],
+        "as declared",
+      ).to.deep.equal([["uint256 seat"], ["uint256 seat"], [], []]);
+      expect(await executing(proof), "control: the same proof, whole").to.equal(null);
     });
   });
 });
