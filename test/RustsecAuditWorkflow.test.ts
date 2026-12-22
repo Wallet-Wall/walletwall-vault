@@ -15,6 +15,7 @@ import {
   preciseProbeCommand,
   updateProbeCommand,
 } from "../scripts/lib/sp1-host-advisories";
+import { UPLOAD_ARTIFACT, pinned } from "./helpers/workflowArtifacts";
 
 const WORKFLOW = ".github/workflows/rustsec-audit.yml";
 const stripComments = (text: string) =>
@@ -86,7 +87,13 @@ describe("RustSec drift workflow — triggers, token and actions", function () {
   it("uses only GitHub's own actions (no third-party action)", function () {
     const uses = [...code.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]);
     expect(uses.length).to.be.greaterThan(0);
-    for (const u of uses) expect(u, u).to.match(/^actions\/(checkout|setup-node|upload-artifact)@v\d+$/);
+    // The artifact upload is held to one commit of GitHub's own action, the release named beside it
+    // (test/helpers/workflowArtifacts.ts); the other two stay on GitHub's own release tags.
+    const uploads = uses.filter((u) => u.startsWith("actions/upload-artifact@"));
+    expect(uploads).to.deep.equal([pinned(UPLOAD_ARTIFACT)]);
+    for (const u of uses.filter((u) => !uploads.includes(u))) {
+      expect(u, u).to.match(/^actions\/(checkout|setup-node)@v\d+$/);
+    }
   });
 
   it("has one plain job: no matrix, no job-level if, no continue-on-error", function () {

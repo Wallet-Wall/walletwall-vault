@@ -24,6 +24,11 @@ name: SP1 canonical build
 # every pull request in ci.yml through npm run validate:sp1-designation. Common mode, by construction: one image, one
 # toolchain, one source archive, one entrypoint, one crate set, one operator; the recompute is the same upstream
 # prover library in another binary distribution.
+# The builds and the recompute records move between jobs as workflow artifacts. Both artifact actions are referenced by
+# a full commit, the release named beside it, never by a tag (upstream's releases are not immutable), and a download
+# whose bytes do not match the digest recorded at upload fails its job (digest-mismatch: error). The artifact names,
+# what each upload selects, where each download extracts and what the consuming steps read there are held by
+# test/ArtifactActionsWorkflow.test.ts (docs/CI_Artifact_Actions.md).
 on:
   pull_request:
   push:
@@ -95,7 +100,7 @@ jobs:
 
       - name: Upload the build's record and ELFs
         if: always() && needs.changes.outputs.rebuild == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canonical-build-${{ matrix.runner }}
           path: ${{ runner.temp }}/canonical
@@ -110,10 +115,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Download the builds
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: canonical-build-*
           path: builds
+          digest-mismatch: error
 
       - name: Released cargo-prove v6.3.1, verified against its published digest
         run: |
@@ -157,7 +163,7 @@ jobs:
 
       - name: Upload the recompute records
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vkey-recompute
           path: recompute
@@ -188,9 +194,10 @@ jobs:
         run: npm ci
 
       - name: Download the builds and recomputes
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
+          digest-mismatch: error
 
       - name: Compare every host and the recompute with the designation (two hosts required)
         run: |
@@ -205,7 +212,7 @@ jobs:
 
       - name: Upload the observation and its raw records (the committed evidence's layout)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canonical-rebuild-evidence
           path: |
