@@ -854,7 +854,8 @@ export function artifactOperations(files: WorkflowFiles): { operations: Located[
 
 /**
  * Whether `text` matches a pattern whose only special characters are `*` (any run of characters, none included) and
- * `?` (any one character). Matched character by character: no pattern is turned into a regular expression.
+ * `?` (any one character). Matched character by character: no pattern is turned into a regular expression. Only
+ * the pattern is read for wildcards: in `text` every character is itself, a `*` or a `?` included.
  */
 function wildcardMatch(pattern: string, text: string): boolean {
   let p = 0;
@@ -862,7 +863,9 @@ function wildcardMatch(pattern: string, text: string): boolean {
   let star = -1;
   let resume = 0;
   while (t < text.length) {
-    if (p < pattern.length && (pattern[p] === "?" || pattern[p] === text[t])) {
+    // The pattern's `*` is never a literal: without that test it would match a `*` in the text as that one
+    // character, not as the start of a run.
+    if (p < pattern.length && pattern[p] !== "*" && (pattern[p] === "?" || pattern[p] === text[t])) {
       p += 1;
       t += 1;
     } else if (p < pattern.length && pattern[p] === "*") {
@@ -882,7 +885,10 @@ function wildcardMatch(pattern: string, text: string): boolean {
   return p === pattern.length;
 }
 
-/** The names an upload step gives its artifacts: one per matrix cell when the name reads the matrix. */
+/**
+ * The names an upload step gives its artifacts: one per matrix cell when the name reads the matrix as
+ * `${{ matrix.<key> }}`. Any other expression in a name is left as written.
+ */
 function uploadedNames(operation: ArtifactOperation, job: Job): string[] {
   const template = operation.inputs.name ?? "artifact";
   if (!/\$\{\{\s*matrix\./.test(template)) return [template];
@@ -907,12 +913,19 @@ export interface Extraction {
  * The upstream action's documented rule (its README: "Download All Artifacts", and the `name`, `pattern` and
  * `merge-multiple` inputs), for the inputs it is read for here: with a `name`, that one artifact is extracted into
  * `path` itself; otherwise every selected artifact gets a directory named after it under `path`, unless
- * `merge-multiple` is true. An input or a pattern form this function does not read (`artifact-ids`, a pattern with
- * braces, brackets or a negation) throws: no layout is derived from a rule that was not restated.
+ * `merge-multiple` is true.
+ *
+ * It throws, and derives no layout, for `artifact-ids`, for a `merge-multiple` other than `true` and `false`, for a
+ * `name` or `pattern` that is empty or has a character outside `A-Z`, `a-z`, `0-9`, `.`, `_`, `-`, `*` and `?` (so
+ * for braces, brackets and a negation), and for a pattern set against an artifact name that starts with a dot. It
+ * does not look at the download's other inputs, nor at any input of an upload but its `name`: the inventory states
+ * every input of every artifact step, and a changed one is reported there.
  *
  * One assumption beyond the README, which says only that the artifacts of the run are downloaded: the artifacts
  * that exist when a download runs are those of the jobs its own job needs, and of the jobs those need. An upload in
- * a job with no such order is returned as `unordered`, never silently counted in or out.
+ * a job with no such order is returned as `unordered`, never silently counted in or out. An upload in the
+ * download's own job is not counted: in the workflows read here each comes after its download, and one added or
+ * moved before it is reported by the step list, not by this function.
  */
 export function extraction(
   files: WorkflowFiles,
@@ -949,6 +962,14 @@ export function extraction(
   const selects = (artifact: string): boolean => {
     if (name !== undefined) return artifact === name;
     if (pattern === undefined) return true;
+    // The pinned release depends on minimatch (its package.json), where a wildcard takes a name's leading dot only
+    // when asked to; neither the README nor anything read here says how the action asks. Not restated, so refused,
+    // and for every pattern: a wider refusal than the doubt needs.
+    if (artifact.startsWith(".")) {
+      throw new Error(
+        `how a pattern reads the artifact name ${artifact}, which starts with a dot, is not read by this model`,
+      );
+    }
     return wildcardMatch(pattern, artifact);
   };
   const uploads = operations.filter((op) => op.workflow === download.workflow && op.kind === "upload");

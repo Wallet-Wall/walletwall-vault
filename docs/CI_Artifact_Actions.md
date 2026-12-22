@@ -64,11 +64,12 @@ each recompute record. The test derives the directories from the upload names, t
 and fails when a consuming step reads a directory no artifact is extracted to, or when a downloaded artifact is read
 by nothing.
 
-The rule it derives them by is the upstream README's, restated for the inputs used here (`name`, `pattern` with `*`
-and `?`, `path`, `merge-multiple`); it refuses to derive anything from an input it does not restate, such as
-`artifact-ids`. It adds one assumption the README does not state: the artifacts that exist when a download runs are
-those of the jobs its own job needs. An upload in a job with no order to the download is reported, not counted in or
-out.
+The rule it derives them by is the upstream README's, restated for `name`, `pattern` with `*` and `?`, `path` and
+`merge-multiple`. It derives nothing from `artifact-ids`, from a pattern of another form, or from a pattern set against
+an artifact name that starts with a dot. It does not look at the other inputs: the inventory states every input of
+every artifact step, and a changed one is reported there. It adds one assumption the README does not state: the
+artifacts that exist when a download runs are those of the jobs its own job needs. An upload in a job with no order to
+the download is reported, not counted in or out.
 
 ## What changed against the releases used before
 

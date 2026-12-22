@@ -263,7 +263,8 @@ describe("Workflow artifact contract — the committed workflows", function () {
 });
 
 describe("Workflow artifact contract — the extraction rule, on small workflows", function () {
-  const workflow = (download: string[]) =>
+  type Names = { notes?: string; beside?: string };
+  const workflow = (download: string[], names: Names = {}) =>
     [
       "on:",
       "  pull_request:",
@@ -287,7 +288,7 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
       "      - name: Upload notes",
       "        uses: actions/upload-artifact@v0",
       "        with:",
-      "          name: notes",
+      `          name: ${names.notes ?? "notes"}`,
       "          path: notes.txt",
       "  beside:",
       "    runs-on: ubuntu-latest",
@@ -295,7 +296,7 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
       "      - name: Upload beside",
       "        uses: actions/upload-artifact@v0",
       "        with:",
-      "          name: out-beside",
+      `          name: ${names.beside ?? "out-beside"}`,
       "          path: beside.txt",
       "  use:",
       "    needs: [build, notes]",
@@ -315,8 +316,9 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
       "          name: out-later",
       "          path: later.txt",
     ].join("\n");
-  const layout = (download: string[]) => {
-    const files = { "small.yml": workflow(download) };
+  /** The layout of the small workflow's download; `names` renames what the `notes` and `beside` jobs upload. */
+  const layout = (download: string[], names?: Names) => {
+    const files = { "small.yml": workflow(download, names) };
     const { operations, unread } = artifactOperations(files);
     expect(unread).to.deep.equal([]);
     return extraction(
@@ -353,7 +355,8 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
     });
     expect(layout(["pattern: nothing-*", "path: in"]).directories).to.deep.equal({});
     // `*` is any run of characters, `?` any one, and every other character is itself: a dot is no wildcard.
-    const selected = (pattern: string) => Object.keys(layout([`pattern: "${pattern}"`, "path: in"]).directories);
+    const selected = (pattern: string, names?: Names) =>
+      Object.keys(layout([`pattern: "${pattern}"`, "path: in"], names).directories);
     expect(selected("*")).to.deep.equal(["out-linux", "out-macos", "notes"]);
     expect(selected("*-linux")).to.deep.equal(["out-linux"]);
     expect(selected("out-*s")).to.deep.equal(["out-macos"]);
@@ -364,6 +367,53 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
     expect(selected("notes?")).to.deep.equal([]);
     expect(selected("out.linux")).to.deep.equal([]);
     expect(selected("out-linu")).to.deep.equal([]);
+    expect(selected("*-lin")).to.deep.equal([]);
+    // A `*` may take nothing, at the end, at the start or between; letter case is read as written, on either side.
+    expect(selected("notes*")).to.deep.equal(["notes"]);
+    expect(selected("*notes")).to.deep.equal(["notes"]);
+    expect(selected("no*tes")).to.deep.equal(["notes"]);
+    expect(selected("Notes")).to.deep.equal([]);
+    expect(selected("OUT-*")).to.deep.equal([]);
+    expect(selected("notes", { notes: "Notes" })).to.deep.equal([]);
+  });
+
+  it("reads a wildcard only in the pattern: in an artifact's name a `*` or a `?` is that character", function () {
+    const selected = (pattern: string, notesName: string) =>
+      Object.keys(layout([`pattern: "${pattern}"`, "path: in"], { notes: `"${notesName}"` }).directories);
+    expect(selected("*", "*x")).to.deep.equal(["out-linux", "out-macos", "*x"]);
+    expect(selected("a*", "a*b")).to.deep.equal(["a*b"]);
+    expect(selected("a?b", "a*b")).to.deep.equal(["a*b"]);
+    expect(selected("a*b", "a?b")).to.deep.equal(["a?b"]);
+    expect(selected("*.*", "a*.b")).to.deep.equal(["a*.b"]);
+    expect(selected("a?", "a*b")).to.deep.equal([]);
+    expect(selected("*b", "a*c")).to.deep.equal([]);
+    // In the name it stands for nothing else: another character of the pattern does not match it, and one that ends
+    // the name is not left out of it.
+    expect(selected("axb", "a?b")).to.deep.equal([]);
+    expect(selected("axb", "a*b")).to.deep.equal([]);
+    expect(selected("a", "a*")).to.deep.equal([]);
+    expect(selected("a", "a?")).to.deep.equal([]);
+  });
+
+  it("refuses a pattern against an artifact name that starts with a dot, and reads such a name without one", function () {
+    const dotted = { notes: ".notes" };
+    expect(() => layout(['pattern: "*"', "path: in"], dotted)).to.throw(
+      /\.notes, which starts with a dot, is not read/,
+    );
+    expect(() => layout(['pattern: ".n*"', "path: in"], dotted)).to.throw(/starts with a dot/);
+    // Whatever the pattern: one with no wildcard, which could not match the name, is refused too.
+    expect(() => layout(["pattern: zzz", "path: in"], dotted)).to.throw(/\.notes, which starts with a dot/);
+    expect(layout(["name: .notes", "path: in"], dotted).directories).to.deep.equal({ ".notes": "in" });
+    expect(layout(["path: in"], dotted).directories).to.deep.equal({
+      "out-linux": "in/out-linux",
+      "out-macos": "in/out-macos",
+      ".notes": "in/.notes",
+    });
+    // The same for an upload in a job with no order to the download: refused, not left out of `unordered`.
+    const beside = { beside: ".beside" };
+    expect(() => layout(['pattern: "*"', "path: in"], beside)).to.throw(/\.beside, which starts with a dot/);
+    expect(() => layout(["pattern: zzz", "path: in"], beside)).to.throw(/\.beside, which starts with a dot/);
+    expect(layout(["path: in"], beside).unordered).to.deep.equal([".beside"]);
   });
 
   it("extracts one artifact selected by name into the path itself, and merges when asked", function () {
@@ -378,7 +428,7 @@ describe("Workflow artifact contract — the extraction rule, on small workflows
     });
   });
 
-  it("derives nothing from an input or a pattern form it does not read", function () {
+  it("derives nothing from artifact-ids, a merge-multiple other than true and false, or another form of pattern", function () {
     expect(() => layout(["artifact-ids: 12345", "path: in"])).to.throw(/artifact-ids is not read by this model/);
     expect(() => layout(["pattern: out-*", "path: in", 'merge-multiple: "True"'])).to.throw(/merge-multiple/);
     expect(() => layout(['pattern: "{out,notes}*"', "path: in"])).to.throw(/selector/);
@@ -405,7 +455,7 @@ describe("Workflow artifact contract — controls: each change is reported", fun
         () => withoutStep(CANONICAL, "Upload the recompute records"),
         [
           new RegExp(
-            `INVENTORY: missing artifact operation: ${CANONICAL} job vkey-recompute ${step("Upload the recompute records")}`,
+            `INVENTORY: missing artifact operation: ${quoted(CANONICAL)} job vkey-recompute ${step("Upload the recompute records")}`,
           ),
           /STEPS: sp1-canonical-build\.yml job vkey-recompute runs the steps /,
         ],
@@ -600,7 +650,11 @@ describe("Workflow artifact contract — controls: each change is reported", fun
       [
         "the RustSec upload is of another file than the one measured and reconciled",
         () => edited(RUSTSEC, "path: ${{ runner.temp }}/rustsec-live.json", "path: ${{ runner.temp }}/rustsec.json"),
-        [/INVENTORY: .* input path is /, /SOURCE: rustsec-audit\.yml job drift uploads rustsec-live-observation/],
+        [
+          /INVENTORY: .* input path is /,
+          /SOURCE: rustsec-audit\.yml job drift uploads rustsec-live-observation, but no step of the job has --out "\$RUNNER_TEMP\/rustsec\.json"/,
+          /SOURCE: rustsec-audit\.yml job drift uploads rustsec-live-observation, but no step of the job has --live "\$RUNNER_TEMP\/rustsec\.json"/,
+        ],
       ],
       [
         "the stateful receipt uploaded is not the file the job compared with the committed one",
@@ -1856,6 +1910,71 @@ describe("Workflow artifact contract — controls: each change is reported", fun
         ],
       ],
       [
+        "another action is moved to the major release tag just below the stated one",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@v6\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@v6: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action's major tag is written with a capital letter",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@V7\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@V7: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action's major tag is written as a number alone",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@7\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@7: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action's major tag is written as a full ref",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@refs/tags/v7\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@refs\/tags\/v7: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action's major tag has more digits than a release number is read with",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@v10000\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@v10000: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
         "the commit-held Slither action is named by the start of its commit",
         () =>
           edited(
@@ -1879,6 +1998,32 @@ describe("Workflow artifact contract — controls: each change is reported", fun
         [
           notStated(RUSTSEC, "drift", "Set up Node.js"),
           /AUTHORITY: rustsec-audit\.yml job drift uses actions\/setup-node@v7\.0\.0: actions\/setup-node is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action is named by a minor release tag",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@v7.1\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@v7\.1: actions\/checkout is named by a major release tag, v7 or later/,
+        ],
+      ],
+      [
+        "another action is named by a pre-release of its major tag",
+        () =>
+          edited(
+            RUSTSEC,
+            "      - name: Checkout repository\n        uses: actions/checkout@v7\n",
+            "      - name: Checkout repository\n        uses: actions/checkout@v7-beta\n",
+          ),
+        [
+          notStated(RUSTSEC, "drift", "Checkout repository"),
+          /AUTHORITY: rustsec-audit\.yml job drift uses actions\/checkout@v7-beta: actions\/checkout is named by a major release tag, v7 or later/,
         ],
       ],
       [
