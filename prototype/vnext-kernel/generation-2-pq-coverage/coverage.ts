@@ -803,6 +803,8 @@ export interface ClosureSpec {
   readonly verifierEntryPoint: string;
   /** Which functions, by name, belong to which section 2 path. Complete, or the derivation refuses. */
   readonly functions: Readonly<Record<string, string>>;
+  /** What decides which verifier this closure can have, where it is not simply fixed at construction. */
+  readonly verifierRoot?: string;
   /** For each function that can refuse on classical signatures alone: what bounds it. Required for every such one. */
   readonly classicalRefusalBounds?: Readonly<Record<string, string>>;
   /** For each authority path, the executed tests that show it enforced: a refusal and an acceptance. */
@@ -941,6 +943,30 @@ export const CLOSURES: readonly ClosureSpec[] = [
           "two seats of the current roster with both factors each and all three incoming seats' proofs of possession: the roster is replaced, and the superseded roster can neither initiate nor withdraw",
       },
     },
+  },  {
+    id: "gen2-pq-verifier-closure",
+    title: "Post-quantum verifier replacement closure",
+    contract: "VaultPqVerifierClosurePrototype",
+    source: "prototype/vnext-kernel/generation-2-pq-verifier-closure/contracts/VaultPqVerifierClosurePrototype.sol",
+    test: "prototype/vnext-kernel/generation-2-pq-verifier-closure/test/Gen2PqVerifierClosure.test.ts",
+    verifierVariable: "pqVerifier",
+    verifierClass: "ZKNOX_dilithium65",
+    verifierEntryPoint: "verify(bytes,bytes,bytes,bytes)",
+    verifierRoot:
+      "the vault itself: the verifier is replaceable, to an address whose runtime code hash is one of two fixed at construction (admissibleVerifierCodeHash0, admissibleVerifierCodeHash1). Admissibility is a code hash named at an unsigned genesis, not a finding that the code is sound",
+    functions: { constructor: "GENESIS", spend: "SPEND", replaceVerifier: "VERIFIER_REPLACEMENT" },
+    executed: {
+      spend: {
+        classicalOnlyRefused: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+        validAccepted: "spend: both factors of the credential over the whole message move the asset",
+      },
+      replaceVerifier: {
+        classicalOnlyRefused:
+          "replaceVerifier: the ECDSA signature valid and NO ML-DSA-65 signature under the verifier in place is refused by the post-quantum check",
+        validAccepted:
+          "the credential's ECDSA signature, its ML-DSA-65 signature under the verifier in place and its ML-DSA-65 signature under the incoming verifier: the verifier is replaced, its generation advances, and the credential spends under the new one",
+      },
+    },
   },
 ];
 
@@ -1048,7 +1074,7 @@ export function deriveClosure(spec: ClosureSpec, classes: PathClasses = loadPath
   const verifier: VerifierFacts = {
     interfaceSignature: spec.verifierEntryPoint,
     messageArgumentType,
-    root: "none: the verifier is named at construction and is immutable",
+    root: spec.verifierRoot ?? "none: the verifier is named at construction and is immutable",
     rootCreates: [spec.verifierClass],
     className: spec.verifierClass,
     classVerifySignature: spec.verifierEntryPoint,

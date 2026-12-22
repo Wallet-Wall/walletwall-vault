@@ -153,5 +153,6 @@ npx hardhat --config prototype/vnext-kernel/generation-2-pq-credential-closure/h
 ```
 
 Like the spend closure and the verifier spike, this suite has its own isolated build. The "Experimental PQ
-Closures" job of the vNext Kernel workflow runs all three through `generation-2-pq-coverage/run-closure-suites.ts`.
+Closures" job of the vNext Kernel workflow runs every closure suite and the spike through
+`generation-2-pq-coverage/run-closure-suites.ts`.
 That is regression coverage of an experimental prototype: not review, not assurance, and no admission row reads it.
