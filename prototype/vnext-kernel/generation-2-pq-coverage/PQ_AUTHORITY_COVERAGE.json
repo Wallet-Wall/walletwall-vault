@@ -4037,7 +4037,7 @@
       "title": "Post-quantum delayed recovery closure",
       "contract": "VaultPqDelayedRecoveryClosurePrototype",
       "source": "prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol",
-      "sourceSha256": "e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245",
+      "sourceSha256": "b77110bfe2b75c9cc66c3a1a78b64fd68cb3cb78b87e5de590111bad9c124f8a",
       "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
       "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
       "verifierClass": "ZKNOX_dilithium65",
@@ -4376,13 +4376,262 @@
         "refusalsUnderUnreviewedCheck": [],
         "classicalRefusals": []
       }
+    },
+    {
+      "id": "gen2-pq-verifier-recovery-closure",
+      "title": "Post-quantum verifier-independent recovery closure",
+      "contract": "VaultPqVerifierRecoveryClosurePrototype",
+      "source": "prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/contracts/VaultPqVerifierRecoveryClosurePrototype.sol",
+      "sourceSha256": "fe7162f826b31a6128538787a5bfde7e27ed688039f2536b0ee63fa178c7077d",
+      "maturity": "Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.",
+      "ciCoverage": "the \"Experimental PQ Closures\" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/test/Gen2PqVerifierRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance",
+      "verifierClass": "ZKNOX_dilithium65",
+      "verifierClassStanding": "ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review",
+      "verifierEntryPoint": "verify(bytes,bytes,bytes,bytes)",
+      "notes": [
+        "`initiateVerifierRecovery` and the execution of the request it records are also the section 2 path \"Verifier replacement and arming\": that execution writes the verifier with the credential, in one call",
+        "On `initiateVerifierRecovery` every post-quantum check is made by the INCOMING verifier, which therefore validates its own installation. The verifier in place is asked one thing, a known answer, and must fail it. On every other path the verifier in place is the one asked; at execution it is the verifier the request names",
+        "`cancelRecoveryByQuorum` is checked by the verifier in place, so it cannot succeed while that verifier is unavailable"
+      ],
+      "rows": [
+        {
+          "function": "cancelRecovery",
+          "signature": "cancelRecovery(uint256,uint64,bytes)",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "cancelNonce",
+            "challengesUsed",
+            "classicalCancellationSecondsUsed",
+            "recovery"
+          ],
+          "coverage": "CLASSICAL_REFUSAL",
+          "reasons": [
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "cancelRecoveryByQuorum",
+          "signature": "cancelRecoveryByQuorum(uint256,uint64,uint8[2],bytes[4])",
+          "pathClass": "REFUSAL_RECOVERY_CANCELLATION",
+          "kind": "REFUSAL",
+          "section2": "an act that can only refuse: the cancellation of a recovery",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqUnder"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianNonce",
+            "recovery"
+          ],
+          "coverage": "REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "two seats with both factors each withdraw the request, and it costs the credential none of its count"
+          }
+        },
+        {
+          "function": "constructor",
+          "signature": "constructor(address,address,bytes32,address,bytes,address[3],bytes[3],bytes,bytes32,uint64[4])",
+          "pathClass": "GENESIS",
+          "kind": "GENESIS",
+          "section2": "none of its own: the birth of every authority the table's rows then change",
+          "verifierCall": "NONE",
+          "verifierCallVia": [],
+          "whatAnswers": "NOTHING",
+          "classicalChecks": [],
+          "stateEffects": [
+            "asset",
+            "challengeLimit",
+            "credential",
+            "eligibleVerifierCodeHash0",
+            "eligibleVerifierCodeHash1",
+            "guardians",
+            "knownAnswerBlobHash0",
+            "knownAnswerBlobHash1",
+            "knownAnswerCommitment",
+            "knownAnswerHandle0",
+            "knownAnswerHandle1",
+            "pqVerifier",
+            "pqVerifierCodeHash",
+            "probeGas",
+            "recoveryDelay",
+            "recoveryExpiry"
+          ],
+          "coverage": "UNSIGNED_GENESIS",
+          "reasons": [
+            "no signature of any kind is checked: the authority is whatever the creation call names",
+            "no call edge to the verifier interface: no post-quantum material can be consulted"
+          ],
+          "enforcement": "NOT_APPLICABLE",
+          "executed": null
+        },
+        {
+          "function": "executeRecovery",
+          "signature": "executeRecovery(bytes,bytes)",
+          "pathClass": "RECOVERY_EXECUTION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqUnder"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "challengesUsed",
+            "classicalCancellationSecondsUsed",
+            "credential",
+            "credentialGeneration",
+            "pqVerifier",
+            "pqVerifierCodeHash",
+            "recovery",
+            "retiredVerifier",
+            "verifierGeneration"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the check of the verifier the request names",
+            "validAccepted": "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again"
+          }
+        },
+        {
+          "function": "initiateRecovery",
+          "signature": "initiateRecovery(address,bytes,uint256,uint64,uint8[2],bytes[4])",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqUnder"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianNonce",
+            "recovery"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check",
+            "validAccepted": "an ordinary recovery, two guardian seats with both factors each, replaces the credential after the delay and leaves the verifier where it was"
+          }
+        },
+        {
+          "function": "initiateVerifierRecovery",
+          "signature": "initiateVerifierRecovery(address,bytes,address,bytes,uint256,uint64,uint8[2],bytes[4])",
+          "pathClass": "RECOVERY_INITIATION",
+          "kind": "SUFFICIENT",
+          "section2": "Recovery initiation and execution",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqUnder"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "guardianNonce",
+            "recovery"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "initiateVerifierRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the incoming verifier's check",
+            "validAccepted": "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again"
+          }
+        },
+        {
+          "function": "spend",
+          "signature": "spend(address,uint256,uint256,uint64,bytes,bytes)",
+          "pathClass": "SPEND",
+          "kind": "SUFFICIENT",
+          "section2": "Spend (`execute`)",
+          "verifierCall": "THROUGH_INTERNAL",
+          "verifierCallVia": [
+            "_pqUnder"
+          ],
+          "whatAnswers": "POST_QUANTUM_SIGNATURE_UNREVIEWED",
+          "classicalChecks": [
+            "ecrecover (secp256k1)"
+          ],
+          "stateEffects": [
+            "spendNonce"
+          ],
+          "coverage": "EXPERIMENTAL_PQ_CHECK_UNREVIEWED",
+          "reasons": [
+            "the only admissible verifier class (ZKNOX_dilithium65) is not a registered post-quantum class: it is an experimental one that verifies a signature and that nobody independent has reviewed, so it is not in the sound register"
+          ],
+          "enforcement": "IMPLEMENTED_AND_EXECUTED",
+          "executed": {
+            "classicalOnlyRefused": "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check",
+            "validAccepted": "spend: both factors of the credential over the whole message move the asset"
+          }
+        }
+      ],
+      "summary": {
+        "authorityPaths": 7,
+        "experimentalPostQuantumCheckUnreviewed": [
+          "spend",
+          "initiateRecovery",
+          "initiateVerifierRecovery",
+          "executeRecovery"
+        ],
+        "postQuantumSignatureVerified": [],
+        "noVerifierReached": [
+          "constructor",
+          "cancelRecovery"
+        ],
+        "refusalsUnderUnreviewedCheck": [
+          "cancelRecoveryByQuorum"
+        ],
+        "classicalRefusals": [
+          {
+            "function": "cancelRecovery",
+            "bound": "counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected"
+          }
+        ]
+      }
     }
   ],
   "totals": {
     "subjects": 4,
     "authorityPaths": 59,
     "postQuantumSignatureVerified": 0,
-    "experimentalClosurePathsWithUnreviewedCheck": 12
+    "experimentalClosurePathsWithUnreviewedCheck": 16
   },
   "doesNotEstablish": [
     "That a path with a call to the verifier consults it in every state. The call is syntactic; when the check applies is argued by executed tests.",

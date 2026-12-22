@@ -124,6 +124,19 @@ The spend closure's trust model, unchanged, and **none of it established here**.
 | Code identities are strong enough | 256-bit Keccak hashes | `G2-PQ-DEPLOYMENT-IDENTITY` |
 | A guardian quorum is honest | It can take the vault in one call. See the first row of "What it deliberately does not have" | `G2-PQ-GUARDIAN`, `G2-PQ-REFUSAL-BOUND` |
 
+## Conventions, stated
+
+Answering the WalletWall Quantum Lab's stateful conformance 02, whose findings are taken one by one in
+[`../generation-2-pq-coverage/QUANTUM_LAB_STATEFUL_02_DISPOSITION.md`](../generation-2-pq-coverage/QUANTUM_LAB_STATEFUL_02_DISPOSITION.md).
+This closure's contract is unchanged.
+
+- **Deadlines are inclusive.** Every act is accepted in the second of its deadline and refused one second later.
+- **A superseded credential or roster holds no authority.** Either can be appointed again only as any party can: by
+  the current quorum, under the current generations, on its own fresh proof of possession.
+- **Error arguments.** `BadGuardianSignature` and `GuardianPqRejected` carry the roster seat. `BadIncomingSignature`
+  and `IncomingPqRejected` carry the incoming seat in a roster replacement, and a constant 0 for an incoming
+  credential, which has no seat.
+
 ## Reproducing
 
 ```bash

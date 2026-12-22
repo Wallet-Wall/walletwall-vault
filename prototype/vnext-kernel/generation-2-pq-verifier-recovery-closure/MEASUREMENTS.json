@@ -1,0 +1,40 @@
+{
+  "_WARNING": "EXPERIMENTAL. Measured on a local simulated EVM (Hardhat EDR, Osaka rules). Not a cost claim for any network; Base costs are not measured.",
+  "schema": "gen2-pq-verifier-recovery-closure/measurements.v1",
+  "experimentalParameters": {
+    "_WARNING": "Constructor arguments of this deployment. The delay, window and limit are read from the admission candidate's source for a like-for-like comparison; the probe allowance is this suite's. Not admitted parameters, and not the requirement's cumulative bound, which no decision has selected.",
+    "recoveryDelaySeconds": 604800,
+    "recoveryExpirySeconds": 1209600,
+    "challengeLimit": 2,
+    "probeGas": 3000000
+  },
+  "initiateVerifierRecovery": {
+    "verifierInPlace": "a stub that reverts on every call",
+    "mlDsa65VerificationsByTheIncomingVerifier": 4,
+    "of": "the known answer, the damaged known answer, and two guardian approvals",
+    "gasUsed": 7359656,
+    "leastGasLimitThatCompletes": 7359656,
+    "calldataBytes": 10852
+  },
+  "executeRecovery": {
+    "installs": "the credential and the verifier",
+    "mlDsa65VerificationsPerCall": 1,
+    "gasUsed": 1971142,
+    "leastGasLimitThatCompletes": 2023942,
+    "calldataBytes": 3556
+  },
+  "cancelRecovery": {
+    "mlDsa65VerificationsPerCall": 0,
+    "gasUsed": 104223
+  },
+  "spendAfterRecovery": {
+    "mlDsa65VerificationsPerCall": 1,
+    "gasUsed": 1877751
+  },
+  "limits": {
+    "eip7825TransactionGasCap": 16777216,
+    "headroomUnderTheCapForAnInitiation": 9417560,
+    "closureRuntimeBytes": 17249,
+    "eip170CodeSizeLimit": 24576
+  }
+}

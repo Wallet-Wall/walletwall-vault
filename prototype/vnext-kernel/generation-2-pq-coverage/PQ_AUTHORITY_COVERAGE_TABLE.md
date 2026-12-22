@@ -7,7 +7,7 @@
 
 **Paths on which a post-quantum signature is verified, over all 4 kernels: 0 of 59.**
 
-Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 12. They are not part of the count above.
+Outside every kernel, experimental closure paths with an implemented, executed and **unreviewed** post-quantum check: 16. They are not part of the count above.
 
 ## What a kernel can ask, and what answers
 
@@ -219,7 +219,7 @@ These are not kernels and not candidates. They are counted apart from everything
 
 ### Post-quantum delayed recovery closure (`VaultPqDelayedRecoveryClosurePrototype`)
 
-- Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `e8fa5b97179a74b1406ae4931379c5c2bb547b8c913c69f9efee5437f8d03245`.
+- Source: `prototype/vnext-kernel/generation-2-pq-recovery-closure/contracts/VaultPqDelayedRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `b77110bfe2b75c9cc66c3a1a78b64fd68cb3cb78b87e5de590111bad9c124f8a`.
 - Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
 - Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
 - CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-recovery-closure/test/Gen2PqRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
@@ -248,6 +248,28 @@ These are not kernels and not candidates. They are counted apart from everything
 | `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
 | `replaceVerifier` | Verifier replacement and arming | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "replaceVerifier: the ECDSA signature valid and NO ML-DSA-65 signature under the verifier in place is refused by the post-quantum check"; acceptance: "the credential's ECDSA signature, its ML-DSA-65 signature under the verifier in place and its ML-DSA-65 signature under the incoming verifier: the verifier is replaced, its generation advances, and the credential spends under the new one" |
 | `spend` | Spend (`execute`) | through `_pqBy` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
+### Post-quantum verifier-independent recovery closure (`VaultPqVerifierRecoveryClosurePrototype`)
+
+- Source: `prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/contracts/VaultPqVerifierRecoveryClosurePrototype.sol`; SHA-256 of the LF-normalised text `fe7162f826b31a6128538787a5bfde7e27ed688039f2536b0ee63fa178c7077d`.
+- Maturity: Experimental: code outside any admitted candidate. Not Implemented in a candidate, not Enforced, not Assured.
+- Verifier: `ZKNOX_dilithium65`, entry point `verify(bytes,bytes,bytes,bytes)`. ML-DSA-65 (FIPS 204), the third-party verifier pinned in pq-verifier-spike/; partial conformance evidence, no independent review.
+- CI: the "Experimental PQ Closures" job of .github/workflows/vnext-kernel-assurance.yml runs prototype/vnext-kernel/generation-2-pq-verifier-recovery-closure/test/Gen2PqVerifierRecoveryClosure.test.ts: regression coverage of an experimental prototype, which is not review and not assurance.
+
+| Function | Section 2 path | Verifier call | What answers | Coverage | Enforcement | Shown by |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cancelRecovery` | an act that can only refuse: the cancellation of a recovery | none | nothing | `CLASSICAL_REFUSAL` | n/a | nothing |
+| `cancelRecoveryByQuorum` | an act that can only refuse: the cancellation of a recovery | through `_pqUnder` | an ML-DSA-65 verification, unreviewed | `REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "cancelRecoveryByQuorum: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "two seats with both factors each withdraw the request, and it costs the credential none of its count" |
+| `constructor` | none of its own: the birth of every authority the table's rows then change | none | nothing | `UNSIGNED_GENESIS` | n/a | nothing |
+| `executeRecovery` | Recovery initiation and execution | through `_pqUnder` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "executeRecovery: the incoming ECDSA signature valid and NO incoming ML-DSA-65 signature is refused by the check of the verifier the request names"; acceptance: "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again" |
+| `initiateRecovery` | Recovery initiation and execution | through `_pqUnder` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "initiateRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the guardian post-quantum check"; acceptance: "an ordinary recovery, two guardian seats with both factors each, replaces the credential after the delay and leaves the verifier where it was" |
+| `initiateVerifierRecovery` | Recovery initiation and execution | through `_pqUnder` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "initiateVerifierRecovery: every ECDSA signature valid and NO guardian ML-DSA-65 signature is refused by the incoming verifier's check"; acceptance: "two guardian seats with both factors each, checked by the incoming verifier, record a request that installs nothing; after the delay the incoming credential's proof installs the credential and the verifier in one call, and the vault spends again" |
+| `spend` | Spend (`execute`) | through `_pqUnder` | an ML-DSA-65 verification, unreviewed | `EXPERIMENTAL_PQ_CHECK_UNREVIEWED` | implemented and executed | refusal: "spend: ECDSA valid and no ML-DSA-65 signature is refused by the post-quantum check"; acceptance: "spend: both factors of the credential over the whole message move the asset" |
+
+- Classical refusal `cancelRecovery`: counted in the contract: at most challengeLimit per epoch, and an epoch ends only when a recovery executes, which takes post-quantum signatures. challengeLimit is an experimental constructor parameter, not the requirement's admitted cumulative bound, which no decision has selected.
+- `initiateVerifierRecovery` and the execution of the request it records are also the section 2 path "Verifier replacement and arming": that execution writes the verifier with the credential, in one call
+- On `initiateVerifierRecovery` every post-quantum check is made by the INCOMING verifier, which therefore validates its own installation. The verifier in place is asked one thing, a known answer, and must fail it. On every other path the verifier in place is the one asked; at execution it is the verifier the request names
+- `cancelRecoveryByQuorum` is checked by the verifier in place, so it cannot succeed while that verifier is unavailable
 
 ## What this table does not establish
 

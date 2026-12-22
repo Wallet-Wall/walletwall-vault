@@ -473,7 +473,34 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
 
   describe("A6: experimental closures are counted apart, and never as verified", function () {
     it("one closure path carries an implemented, executed, unreviewed post-quantum check, and the kernels' count does not move", function () {
-      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(12);
+      expect(fresh.totals.experimentalClosurePathsWithUnreviewedCheck).to.equal(16);
+      const independent = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-verifier-recovery-closure")!;
+      const of = (name: string) => independent.rows.find((r) => r.function === name)!;
+      expect(independent.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
+        "executeRecovery",
+        "initiateRecovery",
+        "initiateVerifierRecovery",
+        "spend",
+      ]);
+      // An initiation, of either kind, installs nothing: the credential and the verifier are written by one function.
+      for (const name of ["initiateRecovery", "initiateVerifierRecovery"])
+        expect(of(name).stateEffects, name).to.deep.equal(["guardianNonce", "recovery"]);
+      expect(of("executeRecovery").stateEffects, "the credential and the verifier, together").to.include.members([
+        "credential",
+        "credentialGeneration",
+        "pqVerifier",
+        "pqVerifierCodeHash",
+        "verifierGeneration",
+      ]);
+      for (const r of independent.rows) {
+        if (r.function !== "constructor")
+          expect(r.stateEffects.filter((e) => e.startsWith("eligibleVerifierCodeHash") || e.startsWith("knownAnswer")), r.function).to.deep.equal([]);
+        if (r.function !== "constructor" && r.function !== "executeRecovery") expect(r.stateEffects, r.function).to.not.include("pqVerifier");
+        if (r.verifierCall !== "NONE") expect(r.verifierCallVia, r.function).to.deep.equal(["_pqUnder"]);
+      }
+      expect(of("cancelRecovery").coverage, "the classical cancellation reaches no verifier, so a dead one cannot stop it").to.equal("CLASSICAL_REFUSAL");
+      expect(of("cancelRecoveryByQuorum").coverage).to.equal("REFUSAL_EXPERIMENTAL_PQ_CHECK_UNREVIEWED");
+      expect(independent.notes!.join(" "), "the entry says which verifier is asked").to.match(/validates its own installation/);
       const replaceable = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-verifier-closure")!;
       const replaceVerifier = replaceable.rows.find((r) => r.function === "replaceVerifier")!;
       expect(replaceVerifier.pathClass).to.equal("VERIFIER_REPLACEMENT");
@@ -490,7 +517,7 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
       // In every other closure the verifier is written at construction and by nothing else.
       for (const c of fresh.experimentalClosures)
         for (const r of c.rows)
-          if (c.id !== "gen2-pq-verifier-closure" && r.function !== "constructor")
+          if (!["gen2-pq-verifier-closure", "gen2-pq-verifier-recovery-closure"].includes(c.id) && r.function !== "constructor")
             expect(r.stateEffects, c.id + "." + r.function).to.not.include("pqVerifier");
       const delayed = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-recovery-closure")!;
       const row = (name: string) => delayed.rows.find((r) => r.function === name)!;
@@ -525,7 +552,8 @@ describe("Generation-2 post-quantum authority-path coverage — the matrix", fun
       // A refusal is never counted among the paths with a check, and no other closure has a classical refusal.
       expect(delayed.summary.experimentalPostQuantumCheckUnreviewed).to.not.include("cancelRecoveryByQuorum");
       for (const c of fresh.experimentalClosures)
-        if (c.id !== "gen2-pq-recovery-closure") expect(c.summary.classicalRefusals, c.id).to.deep.equal([]);
+        if (!["gen2-pq-recovery-closure", "gen2-pq-verifier-recovery-closure"].includes(c.id))
+          expect(c.summary.classicalRefusals, c.id).to.deep.equal([]);
       const guardian = fresh.experimentalClosures.find((c) => c.id === "gen2-pq-guardian-closure")!;
       expect(guardian.summary.experimentalPostQuantumCheckUnreviewed.sort()).to.deep.equal([
         "recover",
